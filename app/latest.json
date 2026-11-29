@@ -1,11 +1,11 @@
 {
-    "versionCode":  7,
-    "versionName":  "1.3.1",
-    "apkUrl":  "https://fvkhweb.github.io/movie-site/app/WhatToWatch-1.3.1.apk",
-    "sha256":  "30448943598e6837202fbe22360001f7e01fc99267c0722d0ff9170966a2c177",
-    "size":  2764081,
+    "versionCode":  8,
+    "versionName":  "1.3.2",
+    "apkUrl":  "https://fvkhweb.github.io/movie-site/app/WhatToWatch-1.3.2.apk",
+    "sha256":  "a49af5527dd71587fd3fff62f40a004fd5539e16362c9c55ad5be6091d0e0c78",
+    "size":  3472577,
     "notes":  [
-                  "Новая иконка приложения: знак «?» с кнопкой play"
+                  "Аналитика использования приложения"
               ],
-    "publishedAt":  "2026-11-27T12:03:24Z"
+    "publishedAt":  "2026-11-29T09:25:10Z"
 }
