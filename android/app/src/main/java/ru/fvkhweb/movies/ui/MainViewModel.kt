@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.fvkhweb.movies.AppContainer
+import ru.fvkhweb.movies.analytics.Analytics
 import ru.fvkhweb.movies.data.CatalogRepository
 import ru.fvkhweb.movies.data.CatalogState
 import ru.fvkhweb.movies.data.FavoritesStore
@@ -82,6 +83,7 @@ class MainViewModel(
     }
 
     fun toggleFavorite(id: Long) {
+        Analytics.favorite(id, id !in favorites.value)
         viewModelScope.launch { favoritesStore.toggle(id) }
     }
 
@@ -91,26 +93,32 @@ class MainViewModel(
 
     fun setGenre(id: Int?) {
         _filters.update { it.copy(genre = id, actor = null) }
+        trackFilters()
     }
 
     fun setExcludeGenre(id: Int?) {
         _filters.update { it.copy(excludeGenre = id) }
+        trackFilters()
     }
 
     fun setYears(from: Int?, to: Int?) {
         _filters.update { it.copy(yearFrom = from, yearTo = to) }
+        trackFilters()
     }
 
     fun setRatingMin(value: Int?) {
         _filters.update { it.copy(ratingMin = value) }
+        trackFilters()
     }
 
     fun setSort(value: SortType) {
         _filters.update { it.copy(sort = value) }
+        trackFilters()
     }
 
     fun setActor(name: String?) {
         _filters.update { it.copy(actor = name, query = "") }
+        trackFilters()
     }
 
     fun cycleCountry(country: String) {
@@ -124,17 +132,29 @@ class MainViewModel(
             }
             current.copy(countryInclude = include, countryExclude = exclude)
         }
+        trackFilters()
     }
 
     fun clearCountries() {
         _filters.update { it.copy(countryInclude = emptySet(), countryExclude = emptySet()) }
+        trackFilters()
     }
 
     fun resetFilters() {
         _filters.update { FilterState(query = it.query, sort = it.sort) }
+        trackFilters()
     }
 
-    fun randomMovie(): Movie? = applyFilters(repository.state.value, _filters.value).randomOrNull()
+    fun randomMovie(): Movie? {
+        val movie = applyFilters(repository.state.value, _filters.value).randomOrNull()
+        Analytics.randomMovie(movie?.id)
+        return movie
+    }
+
+    private fun trackFilters() {
+        val current = _filters.value
+        Analytics.filterApply(current.activeFilters, current.sort.name, current.countryCount)
+    }
 
     companion object {
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {

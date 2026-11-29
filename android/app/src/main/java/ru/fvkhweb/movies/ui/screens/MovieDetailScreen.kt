@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -42,6 +43,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ru.fvkhweb.movies.analytics.Analytics
 import ru.fvkhweb.movies.data.Media
 import ru.fvkhweb.movies.data.model.CastMember
 import ru.fvkhweb.movies.data.model.Movie
@@ -112,7 +114,12 @@ fun MovieDetailScreen(
             .sortedWith(compareBy({ it.releaseKey.ifBlank { "9999-99-99" } }, { it.id }))
     }
 
+    LaunchedEffect(movie.id) {
+        Analytics.movieOpen(movie)
+    }
+
     val share: () -> Unit = {
+        Analytics.share(movie.id)
         val text = buildString {
             append(movie.title)
             movie.year?.takeIf { it.isNotBlank() }?.let { append(" ($it)") }
@@ -264,6 +271,7 @@ fun MovieDetailScreen(
                 )
                 movie.trailer?.takeIf { it.isNotBlank() }?.let { trailer ->
                     PrimaryButton("▶ Трейлер", onClick = {
+                        Analytics.trailer(movie.id)
                         val intent = Intent(
                             Intent.ACTION_VIEW,
                             Uri.parse("https://www.youtube.com/watch?v=$trailer"),
@@ -317,7 +325,10 @@ fun MovieDetailScreen(
                             movie = part,
                             number = index + 1,
                             current = part.id == movie.id,
-                            onClick = { onOpenMovie(part.id) },
+                            onClick = {
+                                Analytics.seriesOpen(part.id, movie.series?.id ?: 0)
+                                onOpenMovie(part.id)
+                            },
                         )
                     }
                 }
@@ -358,7 +369,13 @@ fun MovieDetailScreen(
                     horizontalArrangement = Arrangement.spacedBy(9.dp),
                 ) {
                     items(similar, key = { it.id }) { item ->
-                        RailCard(movie = item, onClick = { onOpenMovie(item.id) })
+                        RailCard(
+                            movie = item,
+                            onClick = {
+                                Analytics.similarOpen(item.id, movie.id)
+                                onOpenMovie(item.id)
+                            },
+                        )
                     }
                 }
             }

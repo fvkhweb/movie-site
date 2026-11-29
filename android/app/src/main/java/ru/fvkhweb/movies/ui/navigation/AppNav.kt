@@ -51,6 +51,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -72,6 +73,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import ru.fvkhweb.movies.AppContainer
+import ru.fvkhweb.movies.analytics.Analytics
 import ru.fvkhweb.movies.ui.MainViewModel
 import ru.fvkhweb.movies.ui.screens.CatalogScreen
 import ru.fvkhweb.movies.ui.screens.CollectionDetailScreen
@@ -127,6 +129,23 @@ fun MoviesApp(container: AppContainer) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+
+    LaunchedEffect(currentRoute) {
+        Analytics.screen(
+            when (currentRoute) {
+                Routes.HOME -> "home"
+                Routes.CATALOG -> "catalog"
+                Routes.GENRES -> "genres"
+                Routes.COLLECTIONS -> "collections"
+                Routes.FAVORITES -> "favorites"
+                Routes.MOVIE -> "movie_detail"
+                Routes.PERSON -> "person"
+                Routes.COLLECTION -> "collection_detail"
+                Routes.RAIL -> "rail"
+                else -> currentRoute
+            },
+        )
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),

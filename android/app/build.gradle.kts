@@ -16,6 +16,13 @@ val versionProps = readProps("version.properties")
 val appVersionCode = (versionProps.getProperty("versionCode") ?: "1").trim().toInt()
 val appVersionName = (versionProps.getProperty("versionName") ?: "1.0.0").trim()
 
+val localProps = readProps("local.properties")
+val appmetricaApiKey = (
+    localProps.getProperty("appmetrica.apiKey")
+        ?: System.getenv("APPMETRICA_API_KEY")
+        ?: ""
+).trim()
+
 val keystoreProps = readProps("keystore.properties")
 val releaseKeyFile = keystoreProps.getProperty("storeFile")
     ?.let { rootProject.file(it) }
@@ -50,6 +57,11 @@ android {
         versionName = appVersionName
         // Сборка rustore переопределяет на false: никаких обновлений с GitHub.
         buildConfigField("boolean", "AUTOUPDATE_ENABLED", "true")
+        buildConfigField(
+            "String",
+            "APPMETRICA_API_KEY",
+            "\"${appmetricaApiKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
+        )
     }
 
     signingConfigs {
@@ -128,6 +140,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.appmetrica.analytics)
 
     debugImplementation(libs.androidx.ui.tooling)
 }

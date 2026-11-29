@@ -19,6 +19,7 @@ import ru.fvkhweb.movies.data.CatalogApi
 import ru.fvkhweb.movies.data.CatalogRefreshWorker
 import ru.fvkhweb.movies.data.CatalogRepository
 import ru.fvkhweb.movies.data.FavoritesStore
+import ru.fvkhweb.movies.analytics.Analytics
 import ru.fvkhweb.movies.data.Media
 import ru.fvkhweb.movies.data.update.AppUpdater
 
@@ -56,6 +57,7 @@ class MoviesApplication : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        Analytics.activate(this, BuildConfig.APPMETRICA_API_KEY)
         container = AppContainer(this)
         scheduleCatalogRefresh()
     }
