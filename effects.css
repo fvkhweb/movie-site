@@ -1,0 +1,94 @@
+:root{--eff-head:76px;--eff-ease:cubic-bezier(.16,1,.3,1)}
+@media(max-width:650px){:root{--eff-head:62px}}
+
+html{overflow-x:clip}
+
+.eff-progress{position:fixed;inset:0 0 auto;height:2px;z-index:70;pointer-events:none}
+.eff-progress i{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:0 50%;background:linear-gradient(90deg,var(--blue),var(--blue2))}
+
+header{transition:transform .35s var(--eff-ease);will-change:transform}
+header.eff-head-hidden{transform:translateY(-100%)}
+
+.intro{position:relative;isolation:isolate;padding:58px 0 46px;min-height:430px}
+.intro-bg{position:absolute;z-index:0;left:50%;top:-18px;bottom:-18px;width:100vw;transform:translateX(-50%);overflow:hidden;border-radius:0 0 18px 18px;background:#0d1119}
+.intro-bg img{position:absolute;inset:-8%;width:116%;height:116%;object-fit:cover;object-position:center 25%;filter:saturate(.82) brightness(.68);transform:translate3d(0,var(--introY,0),0) scale(1.03)}
+.intro-bg:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(9,11,15,.96) 0%,rgba(9,11,15,.72) 40%,rgba(9,11,15,.2) 70%,rgba(9,11,15,.55) 100%),linear-gradient(0deg,var(--bg) 0%,rgba(9,11,15,.25) 40%,transparent 70%),radial-gradient(110% 90% at 80% 20%,rgba(50,104,255,.16),transparent 60%)}
+.intro > div:not(.intro-bg){position:relative;z-index:1}
+.intro h1{font-size:clamp(36px,5.4vw,74px);line-height:1.1;padding-top:.02em;text-shadow:0 10px 44px rgba(0,0,0,.6);animation:effIntroIn .9s var(--eff-ease) both}
+.intro .eyebrow,.intro-note{text-shadow:0 2px 18px rgba(0,0,0,.85)}
+.intro-note{color:#c3ccd8}
+@keyframes effIntroIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+
+.section-head,.coll-page-head .section-head{position:sticky;top:calc(var(--eff-head) + 4px);z-index:18;padding:10px 0 8px;margin:0 0 18px;background:linear-gradient(180deg,rgba(9,11,15,.97) 62%,rgba(9,11,15,0));backdrop-filter:blur(10px)}
+.section-head:after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,var(--line),transparent 75%)}
+
+#feature .feature-art img{height:112%;inset:-6% 0 auto;transform:translate3d(0,var(--featureY,0),0) scale(1.02);transition:transform .12s linear;will-change:transform}
+
+.movie .poster,.rail-card .poster,.coll-card .poster{clip-path:inset(0 0 100% 0);transition:clip-path .85s var(--eff-ease),border-color .3s}
+.movie.visible .poster,.rail-card.visible .poster,.coll-card.visible .poster{clip-path:inset(0)}
+
+.eff-marquee{position:relative;width:100vw;margin:10px 0 26px calc(50% - 50vw);overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#0b0e14;padding:12px 0;user-select:none}
+.eff-marquee-track{display:flex;width:max-content;will-change:transform}
+.eff-marquee-group{display:flex;align-items:center;gap:32px;padding-right:32px}
+.eff-marquee-group span{font:700 clamp(34px,5.4vw,74px)/1 Montserrat,Arial,sans-serif;letter-spacing:-.035em;color:transparent;-webkit-text-stroke:1px #3d4654;white-space:nowrap}
+.eff-marquee-group .dot{-webkit-text-stroke:0;color:var(--blue);font-size:.55em}
+
+#collectionsPage .eff-coll-layout{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(300px,.88fr);gap:44px;align-items:start}
+#collectionsPage .coll-tiles{display:block;padding:0;border-top:1px solid var(--line);counter-reset:coll}
+#collectionsPage .coll-tile{display:grid;grid-template-columns:54px minmax(0,1fr) 66px;grid-template-rows:auto auto;gap:3px 18px;align-items:center;padding:22px 48px 22px 8px;border-bottom:1px solid var(--line);position:relative;overflow:hidden;color:inherit;text-decoration:none;background:linear-gradient(90deg,rgba(50,104,255,.14),transparent 62%) no-repeat;background-size:0 100%;transition:background-size .4s var(--eff-ease)}
+#collectionsPage .coll-tile:before{content:counter(coll,decimal-leading-zero);counter-increment:coll;grid-column:1;grid-row:1/3;font:500 12px 'DM Mono';color:#586273;transition:color .25s}
+#collectionsPage .coll-tile:after{content:"→";position:absolute;right:14px;top:50%;transform:translate(-6px,-50%);opacity:0;color:#c9d2e2;font-size:17px;transition:opacity .3s,transform .3s}
+#collectionsPage .coll-tile:hover,#collectionsPage .coll-tile.is-active{background-size:100% 100%}
+#collectionsPage .coll-tile:hover:before,#collectionsPage .coll-tile.is-active:before{color:var(--blue2)}
+#collectionsPage .coll-tile:hover:after,#collectionsPage .coll-tile.is-active:after{opacity:1;transform:translate(0,-50%)}
+#collectionsPage .coll-cover{grid-column:3;grid-row:1/3;width:66px;height:94px;aspect-ratio:auto;display:block;border-radius:8px;overflow:hidden;background:var(--panel2);border:1px solid #ffffff14}
+#collectionsPage .coll-cover img{width:100%;height:100%;object-fit:cover;display:block;transform:none;filter:none}
+#collectionsPage .coll-cover img:not(:first-child){display:none}
+#collectionsPage .coll-cover-count{right:4px;bottom:4px;font-size:9px;padding:3px 5px}
+#collectionsPage .coll-tile-title{grid-column:2;grid-row:1;margin:0;font:600 clamp(18px,2vw,27px)/1.15 Unbounded;letter-spacing:-.04em;transition:transform .3s var(--eff-ease),color .25s}
+#collectionsPage .coll-tile:hover .coll-tile-title,#collectionsPage .coll-tile.is-active .coll-tile-title{transform:translateX(6px);color:#fff}
+#collectionsPage .coll-tile-meta{grid-column:2;grid-row:2;margin:0;font:600 9px Montserrat;letter-spacing:.9px;color:var(--muted);text-transform:uppercase}
+
+#collectionsPage .coll-preview{position:sticky;top:calc(var(--eff-head) + 82px);height:min(66vh,600px)}
+#collectionsPage .coll-preview-frame{position:relative;height:100%;border-radius:18px;overflow:hidden;border:1px solid #ffffff18;background:#0d1119;box-shadow:0 40px 100px rgba(0,0,0,.55),0 0 0 1px rgba(50,104,255,.06) inset}
+#collectionsPage .coll-layer{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.06);transition:opacity .65s var(--eff-ease),transform 1.6s var(--eff-ease);filter:saturate(.95)}
+#collectionsPage .coll-layer.is-on{opacity:1;transform:scale(1.02)}
+#collectionsPage .coll-preview-shade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(5,7,11,.94) 0%,rgba(5,7,11,.25) 38%,transparent 65%),linear-gradient(90deg,rgba(5,7,11,.35),transparent 45%)}
+#collectionsPage .coll-preview-caption{position:absolute;z-index:2;left:22px;right:22px;bottom:22px}
+#collectionsPage .coll-preview-caption span{display:block;font:600 9px Montserrat;letter-spacing:1.8px;color:var(--blue2);text-transform:uppercase;margin-bottom:8px}
+#collectionsPage .coll-preview-caption b{display:block;font:600 clamp(20px,2vw,28px)/1.16 Unbounded;letter-spacing:-.04em}
+#collectionsPage .coll-preview-count{position:absolute;z-index:2;right:16px;top:16px;min-width:34px;height:34px;padding:0 9px;display:grid;place-items:center;border:1px solid #ffffff24;border-radius:50%;background:rgba(5,7,11,.55);backdrop-filter:blur(8px);font:500 11px 'DM Mono';color:#e9eeff}
+
+@media(max-width:1100px){
+  #collectionsPage .eff-coll-layout{gap:30px}
+  #collectionsPage .coll-preview{height:min(62vh,540px)}
+}
+@media(max-width:900px){
+  .intro{min-height:380px;padding:44px 0 38px}
+  .intro h1{font-size:clamp(34px,5.6vw,62px)}
+  #collectionsPage .eff-coll-layout{grid-template-columns:1fr}
+  #collectionsPage .coll-preview{display:none}
+  #collectionsPage .coll-tile{grid-template-columns:42px minmax(0,1fr) 58px;gap:3px 14px;padding:20px 36px 20px 4px}
+  #collectionsPage .coll-cover{width:58px;height:82px}
+  #collectionsPage .coll-tile-title{font-size:18px}
+}
+@media(max-width:650px){
+  .intro{min-height:340px;padding:32px 0 28px}
+  .intro-bg{top:-10px;bottom:-10px;border-radius:0 0 12px 12px}
+  .intro h1{font-size:36px;line-height:1.12;letter-spacing:-2px}
+  .section-head,.coll-page-head .section-head{top:calc(var(--eff-head) + 2px);padding:8px 0 7px;margin-bottom:14px}
+  .eff-marquee{padding:10px 0}
+  #collectionsPage .coll-tile{grid-template-columns:32px minmax(0,1fr) 54px;gap:3px 10px;padding:16px 28px 16px 0}
+  #collectionsPage .coll-cover{width:54px;height:76px}
+  #collectionsPage .coll-tile-title{font-size:16px}
+  #collectionsPage .coll-tile-meta{font-size:8px;letter-spacing:.6px}
+  body[data-view="collections"] #collectionsPage,
+  body[data-view="collection"] #collectionsPage{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .movie .poster,.rail-card .poster,.coll-card .poster{clip-path:none!important}
+  .intro h1{animation:none}
+  .intro-bg img,#feature .feature-art img{transform:none!important}
+  .eff-marquee-track{transform:none!important}
+}
