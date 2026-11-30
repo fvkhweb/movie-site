@@ -87,10 +87,70 @@
     introImg.dataset.fallback = (feature && feature.dataset.fallback) || (poster && poster.dataset.fallback) || "";
   }
 
+  function highResBackdrop(movie) {
+    if (!movie) return "";
+    if (movie.backdrop) {
+      const proxy = typeof PROXY_IMG !== "undefined" ? PROXY_IMG : "https://wsrv.nl/?url=";
+      return `${proxy}image.tmdb.org/t/p/original${movie.backdrop}&w=2560&output=webp&q=80`;
+    }
+    if (movie.frame && typeof kpFrameSources === "function") {
+      const kp = kpFrameSources(movie.frame);
+      if (kp && kp.orig) return kp.orig;
+    }
+    return "";
+  }
+
+  function featuredId() {
+    const button = document.querySelector("#feature [data-open]");
+    return button ? Number(button.dataset.open) : 0;
+  }
+
+  function upgradeFeatureImage() {
+    const img = document.querySelector("#feature .feature-art img");
+    if (!img) return;
+    const id = featuredId();
+    if (!id || typeof movieById !== "function") return;
+    const movie = movieById(id);
+    const hi = highResBackdrop(movie);
+    if (!hi || img.getAttribute("src") === hi) return;
+    const chain = [img.getAttribute("src"), ...(img.dataset.fallback || "").split("|")].filter(Boolean);
+    img.dataset.fallback = [...new Set(chain)].join("|");
+    img.src = hi;
+  }
+
+  function upgradeMovieHero() {
+    const page = document.getElementById("moviePage");
+    if (!page || page.hidden) return;
+    const art = page.querySelector(".hero-art");
+    if (!art) return;
+    const match = location.hash.match(/^#movie\/(\d+)/);
+    if (!match || typeof movieById !== "function") return;
+    const movie = movieById(Number(match[1]));
+    const hi = highResBackdrop(movie);
+    if (!hi || art.getAttribute("src") === hi) return;
+    if (art.dataset.hiLoading === hi) return;
+    art.dataset.hiLoading = hi;
+    const pre = new Image();
+    pre.onload = () => {
+      art.dataset.hiLoading = "";
+      if (!art.isConnected) return;
+      art.src = hi;
+      art.hidden = false;
+    };
+    pre.onerror = () => {
+      art.dataset.hiLoading = "";
+    };
+    pre.src = hi;
+  }
+
   function observeFeature() {
     const feature = document.getElementById("feature");
+    const onChange = () => {
+      upgradeFeatureImage();
+      updateIntroBg();
+    };
     if (feature) {
-      new MutationObserver(updateIntroBg).observe(feature, {
+      new MutationObserver(onChange).observe(feature, {
         childList: true,
         subtree: true,
         attributes: true,
@@ -101,8 +161,21 @@
     if (grid) {
       new MutationObserver(updateIntroBg).observe(grid, { childList: true, subtree: true });
     }
-    window.addEventListener("load", updateIntroBg, { once: true });
-    setTimeout(updateIntroBg, 300);
+    window.addEventListener("load", onChange, { once: true });
+    setTimeout(onChange, 300);
+  }
+
+  function observeMoviePage() {
+    const page = document.getElementById("moviePage");
+    if (!page) return;
+    new MutationObserver(upgradeMovieHero).observe(page, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["src"]
+    });
+    window.addEventListener("hashchange", () => setTimeout(upgradeMovieHero, 300));
+    setTimeout(upgradeMovieHero, 300);
   }
 
   function previewMarkup() {
@@ -280,6 +353,7 @@
     injectIntroBg();
     observeFeature();
     observeCollections();
+    observeMoviePage();
     window.addEventListener("resize", measureMarquee, { passive: true });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureMarquee).catch(() => {});
     requestAnimationFrame(frame);
