@@ -63,8 +63,7 @@ html{overflow-x:clip}
   #collectionsPage .coll-tile-title{font-size:18px}
 }
 @media(max-width:650px){
-  .intro{min-height:340px;padding:32px 0 28px}
-  .intro-bg{top:-10px;bottom:-10px;border-radius:0 0 12px 12px}
+  .intro{padding:32px 0 28px}
   .intro h1{font-size:36px;line-height:1.12;letter-spacing:-2px}
   .eff-marquee{padding:10px 0}
   #collectionsPage .coll-tile{grid-template-columns:32px minmax(0,1fr) 54px;gap:3px 10px;padding:16px 28px 16px 0}
@@ -102,6 +101,6 @@ body[data-view="movie"] .hero-thumb{width:236px}
 }
 
 @media(prefers-reduced-motion:reduce){
-  .intro-bg img,#feature .feature-art img{transform:none!important}
+  #feature .feature-art img{transform:none!important}
   .eff-marquee-track{transform:none!important}
 }
