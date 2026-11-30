@@ -79,6 +79,32 @@ html{overflow-x:clip}
   body[data-view="collection"] #collectionsPage{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
 }
 
+/* Страница фильма: кадр 16:9 в рамке, по бокам остаются поля */
+body[data-view="movie"] .movie-hero{
+  width:min(1600px,calc(100vw - 160px));
+  margin:22px auto 0;
+  max-height:none;
+  border:1px solid #ffffff1e;
+  border-radius:16px;
+  box-shadow:0 34px 90px rgba(0,0,0,.55);
+}
+body[data-view="movie"] .hero-art{object-position:center}
+body[data-view="movie"] .hero-shade{background:linear-gradient(0deg,rgba(9,11,15,.55) 0%,transparent 34%)}
+body[data-view="movie"] .movie-head{margin:26px auto 0}
+body[data-view="movie"] .hero-thumb{width:236px}
+
+@media(max-width:900px){
+  body[data-view="movie"] .movie-hero{width:calc(100vw - 32px);height:auto;aspect-ratio:16/9;margin-top:14px;border-radius:14px}
+  body[data-view="movie"] .movie-head{margin:20px auto 0}
+  body[data-view="movie"] .hero-thumb{width:168px}
+}
+@media(max-width:650px){
+  body[data-view="movie"] .movie-hero{width:calc(100vw - 24px);border-radius:12px}
+  body[data-view="movie"] .movie-back{left:10px;top:10px}
+  body[data-view="movie"] .movie-head{margin:16px auto 0}
+  body[data-view="movie"] .hero-thumb{width:140px}
+}
+
 @media(prefers-reduced-motion:reduce){
   .intro-bg img,#feature .feature-art img{transform:none!important}
   .eff-marquee-track{transform:none!important}
