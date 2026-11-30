@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://mc.yandex.ru; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://mc.yandex.ru https://yandex.ru; frame-src https://www.youtube.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://mc.yandex.ru; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://mc.yandex.ru https://yandex.ru https://gxrobwzdcgigvnchpzua.supabase.co; frame-src https://www.youtube.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="description" content="Каталог фильмов: жанры, годы, рейтинг, актёры, подборки. С постерами и кадрами на русском.">
   <link rel="canonical" href="https://fvkhweb.github.io/movie-site/">
@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://cdn.statically.io">
   <link rel="dns-prefetch" href="https://image.tmdb.org">
   <link rel="stylesheet" href="fonts/fonts.css?v=97c82220">
-  <link rel="stylesheet" href="style.css?v=662b8a47">
+  <link rel="stylesheet" href="style.css?v=e803c044">
 </head>
 <body>
   <header>
@@ -140,6 +140,19 @@
 
     <section class="catalog-section" id="saved">
       <div class="section-head"><div class="section-title">ТВОЙ СПИСОК</div><div class="section-meta">BOOKMARKS / SAVED</div></div>
+      <div class="sync" id="syncPanel">
+        <span class="sync-dot" id="syncDot"></span>
+        <span class="sync-text" id="syncText">Синхронизация не подключена</span>
+        <button class="sync-btn" id="syncConnect" type="button">Подключить телефон</button>
+        <button class="sync-btn" id="syncDisconnect" type="button" hidden>Отключить</button>
+        <form class="sync-form" id="syncForm" hidden>
+          <input class="sync-input" id="syncCode" placeholder="K7F2-9QLM" maxlength="11" autocomplete="off" spellcheck="false" aria-label="Код синхронизации">
+          <button class="sync-btn primary" type="submit">Подключить</button>
+          <button class="sync-btn" id="syncCreate" type="button">Создать новый код</button>
+          <button class="sync-btn" id="syncCancel" type="button">Отмена</button>
+          <span class="sync-error" id="syncError"></span>
+        </form>
+      </div>
       <div class="grid" id="savedGrid"></div>
       <div id="savedEmpty" class="empty" hidden>Нажми на сердечко у фильма, чтобы сохранить его здесь.</div>
     </section>
@@ -169,7 +182,7 @@
     <a href="#saved" data-tab="saved"><span>♡</span>Избранное</a>
   </nav>
 
-  <script src="app.js?v=61ae0aba"></script>
+  <script src="app.js?v=6645cffa"></script>
   <script>
     if ("serviceWorker" in navigator) {
       addEventListener("load", () => navigator.serviceWorker.register("sw.js"));

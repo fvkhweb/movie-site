@@ -135,6 +135,25 @@ header{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:
 .movie-title{font-size:13px;font-weight:800;margin:11px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .movie-sub{font:500 11px/1.4 Montserrat;letter-spacing:.15px;color:var(--muted)}
 .empty{grid-column:1/-1;padding:50px 20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px}
+
+/* ── Синхронизация избранного ── */
+.sync{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0 0 18px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:#4a5462;flex:none}
+.sync-dot.ok{background:#3ecf8e}
+.sync-dot.syncing{background:var(--blue)}
+.sync-dot.error{background:#e05d5d}
+.sync-text{font:600 12px Montserrat;color:var(--muted);letter-spacing:.2px}
+.sync-btn{margin-left:auto;border:1px solid #384252;background:transparent;color:#dce2eb;border-radius:6px;padding:8px 12px;font:800 11px Montserrat;cursor:pointer}
+.sync-btn:hover{border-color:var(--blue);color:#fff}
+.sync-btn.primary{border-color:var(--blue);background:var(--blue);color:#fff}
+.sync-btn[hidden]{display:none}
+.sync-form{display:flex;align-items:center;flex-wrap:wrap;gap:8px;width:100%}
+.sync-form[hidden]{display:none}
+.sync-form .sync-btn{margin-left:0}
+.sync-input{flex:1 1 150px;min-width:0;background:#0b0f14;border:1px solid #384252;border-radius:6px;color:#fff;padding:9px 11px;font:800 13px 'DM Mono',monospace;letter-spacing:2px;text-transform:uppercase}
+.sync-input:focus{outline:none;border-color:var(--blue)}
+.sync-error{flex:1 1 100%;font:600 11px Montserrat;color:#e05d5d}
+.sync-error:empty{display:none}
 .sentinel{height:1px}
 .skeleton{aspect-ratio:2/3;border-radius:9px;background:linear-gradient(100deg,#131820 40%,#1a2130 50%,#131820 60%);background-size:200% 100%;animation:shimmer 1.4s infinite}
 @keyframes shimmer{to{background-position:-200% 0}}

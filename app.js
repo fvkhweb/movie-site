@@ -39,6 +39,189 @@ function readFavorites() {
   }
 }
 
+/* ── Синхронизация избранного между устройствами ──────
+   Список хранится картой «id → [метка времени, 1/0]»: так телефон и ПК
+   могут добавлять фильмы независимо, ничего не затирая. Слияние делает
+   сервер (Supabase) по каждому фильму отдельно, побеждает свежая запись. */
+const SYNC_URL = "https://gxrobwzdcgigvnchpzua.supabase.co/rest/v1/rpc/sync_favorites";
+const SYNC_KEY = "sb_publishable_A-vN74EpVcnv89QUaZQ20Q_NnscwT1R";
+const SYNC_MAP_KEY = "favorites.map";
+const SYNC_CODE_KEY = "favorites.code";
+// Без похожих символов: код вводят руками и диктуют голосом.
+const SYNC_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+let syncCode = "";
+try {
+  const saved = (localStorage.getItem(SYNC_CODE_KEY) || "").replace(/[^A-Z0-9]/g, "");
+  if (saved.length === 10) syncCode = saved;
+} catch {}
+let syncBusy = false;
+let syncTimer = 0;
+let syncState = syncCode ? "idle" : "off";
+
+function favMap() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(SYNC_MAP_KEY) || "null");
+    if (parsed && parsed.m && typeof parsed.m === "object") return parsed.m;
+  } catch {}
+  // Первый запуск после обновления: старый массив превращаем в карту.
+  const map = {};
+  for (const id of state.favorites) map[id] = [0, 1];
+  return map;
+}
+
+function saveFavMap(map) {
+  try {
+    localStorage.setItem(SYNC_MAP_KEY, JSON.stringify({ v: 1, m: map }));
+  } catch {}
+}
+
+function applyFavMap(map) {
+  const ids = Object.keys(map)
+    .filter((id) => Array.isArray(map[id]) && Number(map[id][1]) === 1)
+    .sort((a, b) => Number(map[b][0]) - Number(map[a][0]))
+    .map(Number)
+    .filter((id) => Number.isFinite(id));
+  state.favorites = ids;
+  saveFavorites(ids);
+  updateFavBadge();
+  paintFavorites();
+  if (state.movies.length) renderSaved();
+}
+
+function syncCodeText() {
+  return syncCode ? `${syncCode.slice(0, 5)}-${syncCode.slice(5)}` : "";
+}
+
+function renderSyncPanel() {
+  const text = el("syncText");
+  if (!text) return;
+  const labels = {
+    off: "Синхронизация не подключена",
+    idle: "Подключено",
+    syncing: "Синхронизируем…",
+    ok: `Синхронизировано · ${syncCodeText()}`,
+    error: "Не удалось связаться — попробуем позже",
+    offline: "Нет сети — синхронизируем позже",
+  };
+  text.textContent = labels[syncState] || labels.idle;
+  const dot = el("syncDot");
+  if (dot) dot.className = `sync-dot ${syncState}`;
+  el("syncConnect").hidden = !!syncCode;
+  el("syncDisconnect").hidden = !syncCode;
+}
+
+function setSyncState(next) {
+  syncState = next;
+  renderSyncPanel();
+}
+
+function normalizeSyncCode(raw) {
+  return String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+function newSyncCode() {
+  const bytes = new Uint8Array(10);
+  crypto.getRandomValues(bytes);
+  let out = "";
+  // 256 делится на 32 без остатка, поэтому смещения вероятностей нет.
+  for (const b of bytes) out += SYNC_ALPHABET[b % SYNC_ALPHABET.length];
+  return out;
+}
+
+async function syncNow() {
+  if (!syncCode || syncBusy) return;
+  if (navigator.onLine === false) {
+    setSyncState("offline");
+    return;
+  }
+  syncBusy = true;
+  setSyncState("syncing");
+  try {
+    const res = await fetch(SYNC_URL, {
+      method: "POST",
+      headers: {
+        apikey: SYNC_KEY,
+        Authorization: `Bearer ${SYNC_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ p_code: syncCode, p_map: favMap() }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const map = data && data.m;
+    if (!map || typeof map !== "object") throw new Error("bad payload");
+    saveFavMap(map);
+    applyFavMap(map);
+    setSyncState("ok");
+  } catch {
+    setSyncState("error");
+  } finally {
+    syncBusy = false;
+  }
+}
+
+function scheduleSync() {
+  if (!syncCode) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow, 2500);
+}
+
+function connectSync(code) {
+  syncCode = code;
+  try {
+    localStorage.setItem(SYNC_CODE_KEY, code);
+  } catch {}
+  setSyncState("idle");
+  syncNow();
+}
+
+function disconnectSync() {
+  syncCode = "";
+  try {
+    localStorage.removeItem(SYNC_CODE_KEY);
+  } catch {}
+  setSyncState("off");
+}
+
+function bindSync() {
+  if (!el("syncPanel")) return;
+  renderSyncPanel();
+  el("syncConnect").onclick = () => {
+    el("syncForm").hidden = false;
+    el("syncCode").focus();
+  };
+  el("syncCancel").onclick = () => {
+    el("syncForm").hidden = true;
+    el("syncError").textContent = "";
+  };
+  el("syncCreate").onclick = () => {
+    const code = newSyncCode();
+    el("syncCode").value = `${code.slice(0, 5)}-${code.slice(5)}`;
+    el("syncForm").hidden = true;
+    connectSync(code);
+  };
+  el("syncForm").onsubmit = (event) => {
+    event.preventDefault();
+    const code = normalizeSyncCode(el("syncCode").value);
+    if (code.length !== 10 || [...code].some((c) => !SYNC_ALPHABET.includes(c))) {
+      el("syncError").textContent = "Код — 10 символов, например K7F2-9QLM";
+      return;
+    }
+    el("syncError").textContent = "";
+    el("syncForm").hidden = true;
+    connectSync(code);
+  };
+  el("syncDisconnect").onclick = () => {
+    if (confirm("Отключить синхронизацию? Список на этом устройстве останется.")) disconnectSync();
+  };
+  // Вернулись на вкладку или появилась сеть — подтягиваем изменения.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") syncNow();
+  });
+  window.addEventListener("online", syncNow);
+}
+
 const state = {
   movies: [],
   genres: [],
@@ -283,6 +466,8 @@ async function loadData() {
   renderFeature();
   renderGenres();
   renderRails();
+  // Список с сервера подтягиваем после отрисовки, чтобы он сразу лёг в сетку
+  if (syncCode) syncNow();
   // Прямая ссылка на фильм: страницу можно отрисовать только после загрузки базы
   if (currentMovieId() !== null) renderMoviePage(currentMovieId());
   if (document.body.dataset.view === "rails") renderRailsPage();
@@ -1202,26 +1387,34 @@ function updateFavBadge() {
 
 /* ── Избранное ─────────────────────────────────────── */
 
+function paintFavorites() {
+  document.querySelectorAll(".heart").forEach((b) => {
+    const active = state.favorites.includes(Number(b.dataset.id));
+    b.classList.toggle("saved", active);
+    b.textContent = active ? "♥" : "♡";
+  });
+  document.querySelectorAll(".fav-btn").forEach((b) => {
+    const active = state.favorites.includes(Number(b.dataset.id));
+    b.classList.toggle("active", active);
+    b.textContent = active ? "♥ В избранном" : "＋ В избранное";
+  });
+  document.querySelectorAll("#feature [data-heart]").forEach((b) => {
+    b.textContent = state.favorites.includes(Number(b.dataset.heart)) ? "♥ В избранном" : "＋ В избранное";
+  });
+}
+
 function toggleFavorite(id) {
   const i = state.favorites.indexOf(id);
   if (i === -1) state.favorites.push(id);
   else state.favorites.splice(i, 1);
   saveFavorites(state.favorites);
+  // Карта для синхронизации: отметка «добавлен/удалён» с временем.
+  const map = favMap();
+  map[id] = [Date.now(), i === -1 ? 1 : 0];
+  saveFavMap(map);
+  scheduleSync();
   updateFavBadge();
-  // Обновим сердечки везде
-  document.querySelectorAll(`.heart[data-id="${id}"]`).forEach((b) => {
-    const active = state.favorites.includes(id);
-    b.classList.toggle("saved", active);
-    b.textContent = active ? "♥" : "♡";
-  });
-  document.querySelectorAll(`.fav-btn[data-id="${id}"]`).forEach((b) => {
-    const active = state.favorites.includes(id);
-    b.classList.toggle("active", active);
-    b.textContent = active ? "♥ В избранном" : "＋ В избранное";
-  });
-  document.querySelectorAll(`#feature [data-heart]`).forEach((b) => {
-    b.textContent = state.favorites.includes(id) ? "♥ В избранном" : "＋ В избранное";
-  });
+  paintFavorites();
   renderSaved();
   renderFeature();
 }
@@ -1760,6 +1953,7 @@ function bindEvents() {
   });
 
   bindMovieBodyActions(el("moviePage"));
+  bindSync();
 
   // Поворот телефона/ресайз меняет размер батча каталога.
   // Пересчитываем на каждое событие, но перерисовываем только если
