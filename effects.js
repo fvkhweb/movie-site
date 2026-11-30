@@ -350,7 +350,6 @@
   function init() {
     injectProgress();
     injectMarquee();
-    injectIntroBg();
     observeFeature();
     observeCollections();
     observeMoviePage();
