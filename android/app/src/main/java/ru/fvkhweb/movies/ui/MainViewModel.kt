@@ -5,24 +5,47 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import java.security.SecureRandom
 import java.text.Collator
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.json.JSONObject
 import ru.fvkhweb.movies.AppContainer
 import ru.fvkhweb.movies.analytics.Analytics
 import ru.fvkhweb.movies.data.CatalogRepository
 import ru.fvkhweb.movies.data.CatalogState
 import ru.fvkhweb.movies.data.FavoritesStore
+import ru.fvkhweb.movies.data.SyncApi
 import ru.fvkhweb.movies.data.model.Movie
+
+/** Состояние синхронизации избранного: от него зависит плашка на экране списка. */
+enum class SyncStatus { OFF, IDLE, SYNCING, OK, ERROR }
+
+private const val SYNC_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+fun normalizeSyncCode(raw: String): String = raw.uppercase().filter { it.isLetterOrDigit() }
+
+fun isValidSyncCode(code: String): Boolean =
+    code.length == 10 && code.all { it in SYNC_ALPHABET }
+
+fun formatSyncCode(code: String): String =
+    if (code.length == 10) "${code.take(5)}-${code.drop(5)}" else code
+
 
 enum class SortType(val label: String) {
     POPULARITY("Сначала популярные"),
@@ -56,6 +79,7 @@ data class FilterState(
 class MainViewModel(
     private val repository: CatalogRepository,
     private val favoritesStore: FavoritesStore,
+    private val syncApi: SyncApi,
 ) : ViewModel() {
 
     val catalog: StateFlow<CatalogState> = repository.state
@@ -65,6 +89,15 @@ class MainViewModel(
         SharingStarted.WhileSubscribed(5_000),
         emptySet(),
     )
+
+    private val _syncCode = MutableStateFlow<String?>(null)
+    val syncCode: StateFlow<String?> = _syncCode.asStateFlow()
+
+    private val _syncStatus = MutableStateFlow(SyncStatus.OFF)
+    val syncStatus: StateFlow<SyncStatus> = _syncStatus.asStateFlow()
+
+    private val syncMutex = Mutex()
+    private var syncJob: Job? = null
 
     private val _filters = MutableStateFlow(FilterState())
     val filters: StateFlow<FilterState> = _filters.asStateFlow()
@@ -76,6 +109,12 @@ class MainViewModel(
 
     init {
         viewModelScope.launch { repository.start() }
+        viewModelScope.launch {
+            val saved = favoritesStore.code.first()
+            _syncCode.value = saved
+            _syncStatus.value = if (saved == null) SyncStatus.OFF else SyncStatus.IDLE
+            if (saved != null) syncOnce()
+        }
     }
 
     fun refresh() {
@@ -84,7 +123,74 @@ class MainViewModel(
 
     fun toggleFavorite(id: Long) {
         Analytics.favorite(id, id !in favorites.value)
-        viewModelScope.launch { favoritesStore.toggle(id) }
+        viewModelScope.launch {
+            favoritesStore.toggle(id)
+            scheduleSync()
+        }
+    }
+
+    /** Подключение к паре по коду с сайта. Возвращает false, если код не подходит. */
+    fun connectSync(raw: String): Boolean {
+        val code = normalizeSyncCode(raw)
+        if (!isValidSyncCode(code)) return false
+        viewModelScope.launch {
+            favoritesStore.setCode(code)
+            _syncCode.value = code
+            _syncStatus.value = SyncStatus.IDLE
+            syncOnce()
+        }
+        return true
+    }
+
+    /** Новый код пары: текущий список уедет на сервер и появится на другом устройстве. */
+    fun createSyncCode(): String {
+        val random = SecureRandom()
+        val code = buildString {
+            repeat(10) { append(SYNC_ALPHABET[random.nextInt(SYNC_ALPHABET.length)]) }
+        }
+        connectSync(code)
+        return code
+    }
+
+    fun disconnectSync() {
+        syncJob?.cancel()
+        viewModelScope.launch {
+            favoritesStore.setCode(null)
+            _syncCode.value = null
+            _syncStatus.value = SyncStatus.OFF
+        }
+    }
+
+    /** Ручной синк: при открытии списка, возврате в приложение, по кнопке. */
+    fun syncNow() {
+        if (_syncCode.value == null) return
+        viewModelScope.launch { syncOnce() }
+    }
+
+    private fun scheduleSync() {
+        if (_syncCode.value == null) return
+        syncJob?.cancel()
+        syncJob = viewModelScope.launch {
+            delay(2_500)
+            syncOnce()
+        }
+    }
+
+    private suspend fun syncOnce() {
+        val code = _syncCode.value ?: return
+        syncMutex.withLock {
+            _syncStatus.value = SyncStatus.SYNCING
+            try {
+                val local = favoritesStore.readMap()
+                val remote = syncApi.sync(code, local).optJSONObject("m") ?: JSONObject()
+                favoritesStore.applyMap(remote)
+                _syncStatus.value = SyncStatus.OK
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _syncStatus.value = SyncStatus.ERROR
+            }
+        }
     }
 
     fun setQuery(value: String) {
@@ -158,7 +264,7 @@ class MainViewModel(
 
     companion object {
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { MainViewModel(container.repository, container.favorites) }
+            initializer { MainViewModel(container.repository, container.favorites, container.sync) }
         }
 
         private val ruCollator: Collator = Collator.getInstance(Locale("ru", "RU"))

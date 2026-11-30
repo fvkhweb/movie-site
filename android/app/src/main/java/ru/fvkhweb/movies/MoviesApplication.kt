@@ -21,6 +21,7 @@ import ru.fvkhweb.movies.data.CatalogRepository
 import ru.fvkhweb.movies.data.FavoritesStore
 import ru.fvkhweb.movies.analytics.Analytics
 import ru.fvkhweb.movies.data.Media
+import ru.fvkhweb.movies.data.SyncApi
 import ru.fvkhweb.movies.data.update.AppUpdater
 
 class AppContainer(context: Context) {
@@ -34,6 +35,7 @@ class AppContainer(context: Context) {
     val api = CatalogApi(client, Media.BASE)
     val repository = CatalogRepository(context, api)
     val favorites = FavoritesStore(context)
+    val sync = SyncApi(client)
 
     /** Скачивание APK — отдельный клиент без HTTP-кэша. В сборке RuStore его нет. */
     val updater: AppUpdater? = if (BuildConfig.AUTOUPDATE_ENABLED) {

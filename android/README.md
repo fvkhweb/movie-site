@@ -111,6 +111,7 @@ CatalogRepository ──► StateFlow<CatalogState> ──► MainViewModel ─�
 | Версия | `versionCode` / `versionName` в `version.properties` |
 | Адрес данных | `Media.BASE` в `data/Media.kt` |
 | Адрес манифеста обновлений | `AppUpdater.MANIFEST_URL` в `data/update/AppUpdater.kt` |
+| Адрес синхронизации избранного | `SyncApi.URL` в `data/SyncApi.kt` |
 
 ## Ограничения
 
