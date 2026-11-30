@@ -7,7 +7,6 @@
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let bar = null;
-  let headerEl = null;
   let marqueeTrack = null;
   let marqueeHalf = 0;
   let marqueeX = 0;
@@ -221,12 +220,14 @@
     if (!layers.length || !source) return;
     const current = layers.find((img) => img.classList.contains("is-on"));
     const target = layers.find((img) => img !== current) || layers[0];
-    if (!target || target.dataset.src === source) return;
-
-    target.dataset.src = source;
+    if (!target) return;
     const apply = () => {
       layers.forEach((img) => img.classList.toggle("is-on", img === target));
     };
+    if (target.getAttribute("src") === source) {
+      apply();
+      return;
+    }
     target.onload = apply;
     target.onerror = () => {
       if (fallback && target.getAttribute("src") !== fallback) target.src = fallback;
@@ -241,11 +242,6 @@
     const max = Math.max(1, document.documentElement.scrollHeight - vh);
 
     if (bar) bar.style.transform = `scaleX(${clamp(y / max, 0, 1)})`;
-
-    if (!reduceMotion && headerEl) {
-      if (y > 140 && y > lastY + 3) headerEl.classList.add("eff-head-hidden");
-      else if (y < 90 || y < lastY - 4) headerEl.classList.remove("eff-head-hidden");
-    }
 
     if (!reduceMotion) {
       const ib = $(".intro-bg img");
@@ -279,7 +275,6 @@
   }
 
   function init() {
-    headerEl = document.querySelector("header");
     injectProgress();
     injectMarquee();
     injectIntroBg();
