@@ -16,12 +16,10 @@
   let collBound = false;
   let collFrame = 0;
 
+  const MARQUEE_WORDS = ["ИЩИ", "ВЫБИРАЙ", "СМОТРИ", "СОХРАНЯЙ", "ДЕЛИСЬ"];
   const marqueeGroup = () => `
     <div class="eff-marquee-group">
-      <span>СМОТРИ</span><span class="dot">·</span>
-      <span>ВЫБИРАЙ</span><span class="dot">·</span>
-      <span>СОХРАНЯЙ</span><span class="dot">·</span>
-      <span>СМОТРИ</span><span class="dot">·</span>
+      ${MARQUEE_WORDS.map((w) => `<span>${w}</span><span class="dot">·</span>`).join("")}
     </div>`;
 
   function injectProgress() {
@@ -42,7 +40,7 @@
     const node = document.createElement("div");
     node.className = "eff-marquee";
     node.setAttribute("aria-hidden", "true");
-    node.innerHTML = `<div class="eff-marquee-track">${marqueeGroup()}${marqueeGroup()}</div>`;
+    node.innerHTML = `<div class="eff-marquee-track">${marqueeGroup()}${marqueeGroup()}${marqueeGroup()}</div>`;
     anchor.parentNode.insertBefore(node, anchor);
     marqueeTrack = $(".eff-marquee-track", node);
     measureMarquee();
@@ -50,7 +48,18 @@
 
   function measureMarquee() {
     if (!marqueeTrack) return;
-    marqueeHalf = marqueeTrack.scrollWidth / 2;
+    const first = marqueeTrack.children[0];
+    const second = marqueeTrack.children[1];
+    if (!first || !second) return;
+    const width = second.offsetLeft - first.offsetLeft;
+    if (!width) return;
+    marqueeHalf = width;
+    // После смены шрифта ширина группы меняется — держим сдвиг в её пределах,
+    // иначе на стыке появляется пустота и слова «исчезают».
+    if (marqueeX) {
+      marqueeX = -((-marqueeX) % width);
+      marqueeTrack.style.transform = `translate3d(${marqueeX.toFixed(1)}px,0,0)`;
+    }
   }
 
   function injectIntroBg() {

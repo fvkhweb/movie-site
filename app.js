@@ -1915,6 +1915,17 @@ function bindEvents() {
     if (el("countryPopover").hidden) openCountryPopover();
     else closeCountryPopover();
   });
+  // Колесо внутри списка стран не должно листать страницу на краях списка.
+  el("countryChips").addEventListener(
+    "wheel",
+    (e) => {
+      const grid = e.currentTarget;
+      const atTop = grid.scrollTop <= 0 && e.deltaY < 0;
+      const atBottom = grid.scrollTop + grid.clientHeight >= grid.scrollHeight - 1 && e.deltaY > 0;
+      if (atTop || atBottom) e.preventDefault();
+    },
+    { passive: false }
+  );
   el("countryClear").addEventListener("click", clearCountries);
   document.addEventListener("click", (e) => {
     if (!e.target.closest("#countryDropdown")) closeCountryPopover();
@@ -1924,19 +1935,19 @@ function bindEvents() {
   });
 
   el("filterToggle").addEventListener("click", () => {
-    const body = el("findbarBody");
+    const panel = el("filterPanel");
     const btn = el("filterToggle");
-    const collapsed = body.classList.contains("is-collapsed");
+    const collapsed = panel.classList.contains("is-collapsed");
     if (!collapsed) {
-      body.classList.add("is-collapsing");
+      panel.classList.add("is-collapsing");
       setTimeout(() => {
-        body.classList.remove("is-collapsing");
-        body.classList.add("is-collapsed");
+        panel.classList.remove("is-collapsing");
+        panel.classList.add("is-collapsed");
       }, 170);
     } else {
-      body.classList.remove("is-collapsed");
-      body.classList.add("is-expanding");
-      setTimeout(() => body.classList.remove("is-expanding"), 300);
+      panel.classList.remove("is-collapsed");
+      panel.classList.add("is-expanding");
+      setTimeout(() => panel.classList.remove("is-expanding"), 300);
     }
     btn.setAttribute("aria-expanded", String(collapsed));
     btn.firstChild.textContent = collapsed ? "Скрыть фильтры " : "Показать фильтры ";

@@ -56,7 +56,7 @@ header{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:
 /* ── Фильтр по странам: широкий выпадающий список ── */
 .country-dropdown{position:relative}
 .country-badge{display:inline;min-width:0;height:auto;padding:0;border-radius:0;background:none;color:var(--blue2);font:700 11px Manrope,Arial,sans-serif}
-.country-popover{position:fixed;z-index:45;left:50%;transform:translateX(-50%);top:150px;width:min(840px,calc(100vw - 32px));max-height:min(72vh,560px);display:flex;flex-direction:column;background:#11161f;border:1px solid #303949;border-radius:14px;box-shadow:0 28px 80px rgba(0,0,0,.7);padding:14px}
+.country-popover{position:fixed;z-index:45;left:50%;transform:translateX(-50%);top:150px;width:min(840px,calc(100vw - 32px));max-height:min(72vh,560px);display:flex;flex-direction:column;overscroll-behavior:contain;background:#11161f;border:1px solid #303949;border-radius:14px;box-shadow:0 28px 80px rgba(0,0,0,.7);padding:14px}
 .country-popover[hidden]{display:none}
 .country-popover-head{display:flex;gap:10px;margin-bottom:12px;flex:none}
 .country-search{height:40px;flex:1;background:#0d1119;border:1px solid var(--line);border-radius:8px;color:#e6ebf3;padding:0 13px;outline:0;font-size:13px}
@@ -64,7 +64,7 @@ header{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:
 .country-search::placeholder{color:#667080}
 .country-clear{height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:transparent;color:#c6ccd5;font-size:12px;white-space:nowrap}
 .country-clear:hover{border-color:var(--blue);color:#fff}
-.country-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 6px;overflow:auto;padding:2px 4px 6px 0;scrollbar-width:thin}
+.country-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 6px;overflow:auto;overscroll-behavior:contain;padding:2px 4px 6px 0;scrollbar-width:thin}
 .country-option{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid transparent;border-radius:7px;background:transparent;color:#c6ccd5;font-size:12px;text-align:left;min-width:0;transition:background .15s,border-color .15s,color .15s}
 .country-option .cname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .country-option .mark{flex:none;width:15px;text-align:center;font-weight:700;color:#5b6675}
@@ -468,7 +468,7 @@ body[data-view="collection"] footer{display:none}
 .chev{flex:none;transition:transform .3s cubic-bezier(.16,1,.3,1)}
 #filterToggle[aria-expanded="true"] .chev,#countryToggle[aria-expanded="true"] .chev{transform:rotate(180deg)}
 .findbar-body{display:grid;gap:16px;min-width:0}
-.findbar-body.is-collapsed{display:none}
+.findbar .filterpanel.is-collapsed{display:none}
 
 .findbar .toolbar{margin:0}
 .findbar .searchbox{height:48px;border-radius:11px;background:rgba(9,12,18,.72);transition:border-color .25s,box-shadow .25s}
@@ -641,8 +641,8 @@ body[data-view="collection"] footer{display:none}
 .anim.visible{opacity:1;transform:none}
 #moviePage:not([hidden]),#collectionsPage:not([hidden]),#railsPage:not([hidden]){animation:pageIn .35s cubic-bezier(.16,1,.3,1) both}
 @keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.findbar-body.is-collapsing{opacity:0;transform:translateY(-6px);transition:opacity .18s ease,transform .18s ease}
-.findbar-body.is-expanding{animation:findbarIn .28s cubic-bezier(.16,1,.3,1) both}
+.findbar .filterpanel.is-collapsing{opacity:0;transform:translateY(-6px);transition:opacity .18s ease,transform .18s ease}
+.findbar .filterpanel.is-expanding{animation:findbarIn .28s cubic-bezier(.16,1,.3,1) both}
 @keyframes findbarIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){
   .anim,.findbar-body.is-expanding,#moviePage:not([hidden]),#collectionsPage:not([hidden]),#railsPage:not([hidden]){animation:none;transition:none;transform:none;opacity:1}
