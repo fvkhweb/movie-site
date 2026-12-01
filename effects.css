@@ -26,7 +26,7 @@ html{overflow-x:clip}
 #collectionsPage .eff-coll-layout{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(300px,.88fr);gap:44px;align-items:start}
 #collectionsPage .coll-tiles{display:block;padding:0;border-top:1px solid var(--line);counter-reset:coll}
 #collectionsPage .coll-tile{display:grid;grid-template-columns:54px minmax(0,1fr) 66px;grid-template-rows:auto auto;gap:3px 18px;align-items:center;padding:22px 48px 22px 8px;border-bottom:1px solid var(--line);position:relative;overflow:hidden;color:inherit;text-decoration:none;background:linear-gradient(90deg,rgba(50,104,255,.14),transparent 62%) no-repeat;background-size:0 100%;transition:background-size .4s var(--eff-ease)}
-#collectionsPage .coll-tile:before{content:counter(coll,decimal-leading-zero);counter-increment:coll;grid-column:1;grid-row:1/3;font:500 12px 'DM Mono';color:#586273;transition:color .25s}
+#collectionsPage .coll-tile:before{content:counter(coll,decimal-leading-zero);counter-increment:coll;grid-column:1;grid-row:1/3;font:500 12px Montserrat;color:#586273;transition:color .25s}
 #collectionsPage .coll-tile:after{content:"→";position:absolute;right:14px;top:50%;transform:translate(-6px,-50%);opacity:0;color:#c9d2e2;font-size:17px;transition:opacity .3s,transform .3s}
 #collectionsPage .coll-tile:hover,#collectionsPage .coll-tile.is-active{background-size:100% 100%}
 #collectionsPage .coll-tile:hover:before,#collectionsPage .coll-tile.is-active:before{color:var(--blue2)}
@@ -47,7 +47,7 @@ html{overflow-x:clip}
 #collectionsPage .coll-preview-caption{position:absolute;z-index:2;left:22px;right:22px;bottom:22px}
 #collectionsPage .coll-preview-caption span{display:block;font:600 9px Montserrat;letter-spacing:1.8px;color:var(--blue2);text-transform:uppercase;margin-bottom:8px}
 #collectionsPage .coll-preview-caption b{display:block;font:600 clamp(20px,2vw,28px)/1.16 Unbounded;letter-spacing:-.04em}
-#collectionsPage .coll-preview-count{position:absolute;z-index:2;right:16px;top:16px;min-width:34px;height:34px;padding:0 9px;display:grid;place-items:center;border:1px solid #ffffff24;border-radius:50%;background:rgba(5,7,11,.55);backdrop-filter:blur(8px);font:500 11px 'DM Mono';color:#e9eeff}
+#collectionsPage .coll-preview-count{position:absolute;z-index:2;right:16px;top:16px;min-width:34px;height:34px;padding:0 9px;display:grid;place-items:center;border:1px solid #ffffff24;border-radius:50%;background:rgba(5,7,11,.55);backdrop-filter:blur(8px);font:500 11px Montserrat;color:#e9eeff}
 
 @media(max-width:1100px){
   #collectionsPage .eff-coll-layout{gap:30px}

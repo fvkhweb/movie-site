@@ -1419,6 +1419,8 @@ function paintFavorites() {
     b.setAttribute("aria-pressed", String(active));
     b.setAttribute("aria-label", active ? "Убрать из избранного" : "В избранное");
     b.title = active ? "Убрать из избранного" : "В избранное";
+    const label = b.querySelector("span");
+    if (label) label.textContent = active ? "В избранном" : "В избранное";
   });
   document.querySelectorAll("#feature [data-heart]").forEach((b) => {
     b.textContent = state.favorites.includes(Number(b.dataset.heart)) ? "♥ В избранном" : "♡ В избранное";
@@ -1561,8 +1563,8 @@ function moviePageHtml(m) {
     .join("");
 
   const metaItems = [
-    m.rating ? `<span class="mi score">★ ${Number(m.rating).toFixed(1)}</span>` : "",
-    m.kp_rating ? `<span class="mi">КП ${Number(m.kp_rating).toFixed(1)}</span>` : "",
+    m.rating ? `<span class="mi score ${ratingClass(m.rating)}">★ ${Number(m.rating).toFixed(1)}</span>` : "",
+    m.kp_rating ? `<span class="mi kp ${ratingClass(m.kp_rating)}">КП ${Number(m.kp_rating).toFixed(1)}</span>` : "",
     m.year ? `<span class="mi">${escapeHtml(String(m.year))}</span>` : "",
     m.runtime ? `<span class="mi">${runtimeLabel(m.runtime)}</span>` : "",
     (m.countries || []).length ? `<span class="mi">${escapeHtml(m.countries.map(countryLabel).join(", "))}</span>` : "",
@@ -1653,7 +1655,7 @@ function moviePageHtml(m) {
       ${metaStrip}
       <div class="chips">${genreChips}</div>
       <div class="movie-actions">
-        <button class="fav-btn ${isFav ? "active" : ""}" data-id="${m.id}" title="${isFav ? "Убрать из избранного" : "В избранное"}" aria-label="${isFav ? "Убрать из избранного" : "В избранное"}" aria-pressed="${isFav}">${HEART_SVG}</button>
+        <button class="fav-btn ${isFav ? "active" : ""}" data-id="${m.id}" title="${isFav ? "Убрать из избранного" : "В избранное"}" aria-label="${isFav ? "Убрать из избранного" : "В избранное"}" aria-pressed="${isFav}">${HEART_SVG}<span>${isFav ? "В избранном" : "В избранное"}</span></button>
         ${m.trailer ? `<button class="primary trailer-btn" data-trailer="${escapeAttr(m.trailer)}">▶ Трейлер</button>` : ""}
         <button class="movie-action share-btn" data-share="${m.id}" title="Скопировать постоянную ссылку на фильм">Поделиться</button>
       </div>
