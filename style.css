@@ -32,7 +32,7 @@ header{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:
 /* ── Интро ── */
 .intro{display:grid;grid-template-columns:1fr auto;align-items:end;gap:30px;margin-bottom:34px}
 .eyebrow{font:600 11px Montserrat;letter-spacing:2px;color:var(--blue2);text-transform:uppercase;margin-bottom:18px}
-.intro h1{font:700 clamp(34px,5.2vw,66px)/1.08 Unbounded;margin:0;letter-spacing:-3px;max-width:850px}
+.intro h1{font:700 clamp(34px,5.2vw,66px)/1.08 Unbounded;margin:0;letter-spacing:-3px;max-width:1100px}
 .intro h1 em{font-style:normal;color:var(--blue)}
 .intro-note{font-size:12px;line-height:1.7;color:var(--muted);max-width:190px;padding-bottom:7px}
 

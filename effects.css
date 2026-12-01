@@ -9,7 +9,7 @@ html{overflow-x:clip}
 
 
 .intro{position:relative;padding:58px 0 46px}
-.intro h1{font-size:clamp(36px,5.4vw,74px);line-height:1.1;padding-top:.02em;text-shadow:0 10px 44px rgba(0,0,0,.6)}
+.intro h1{font-size:clamp(34px,5.6vw,80px);line-height:1.08;letter-spacing:-.05em;padding-top:.02em;text-shadow:0 18px 60px rgba(0,0,0,.45)}
 .intro .eyebrow,.intro-note{text-shadow:0 2px 18px rgba(0,0,0,.85)}
 .intro-note{color:#c3ccd8}
 
@@ -53,9 +53,13 @@ html{overflow-x:clip}
   #collectionsPage .eff-coll-layout{gap:30px}
   #collectionsPage .coll-preview{height:min(62vh,540px)}
 }
+@media(max-width:1100px){
+  .intro{display:block}
+  .intro-note{max-width:340px;margin-top:12px}
+}
 @media(max-width:900px){
   .intro{min-height:380px;padding:44px 0 38px}
-  .intro h1{font-size:clamp(34px,5.6vw,62px)}
+  .intro h1{font-size:clamp(30px,6vw,56px)}
   #collectionsPage .eff-coll-layout{grid-template-columns:1fr}
   #collectionsPage .coll-preview{display:none}
   #collectionsPage .coll-tile{grid-template-columns:42px minmax(0,1fr) 58px;gap:3px 14px;padding:20px 36px 20px 4px}
@@ -64,7 +68,7 @@ html{overflow-x:clip}
 }
 @media(max-width:650px){
   .intro{padding:32px 0 28px}
-  .intro h1{font-size:36px;line-height:1.12;letter-spacing:-2px}
+  .intro h1{font-size:36px;line-height:1.12;letter-spacing:-.04em}
   .eff-marquee{padding:10px 0}
   #collectionsPage .coll-tile{grid-template-columns:32px minmax(0,1fr) 54px;gap:3px 10px;padding:16px 28px 16px 0}
   #collectionsPage .coll-cover{width:54px;height:76px}
