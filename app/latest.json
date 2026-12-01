@@ -1,13 +1,15 @@
 {
-    "versionCode":  9,
-    "versionName":  "1.4.0",
-    "apkUrl":  "https://fvkhweb.github.io/movie-site/app/WhatToWatch-1.4.0.apk",
-    "sha256":  "8f1c975916881116d60b15d4fc3afb4853123246b86b3106abc2406327e4da47",
+    "versionCode":  10,
+    "versionName":  "1.5.0",
+    "apkUrl":  "https://fvkhweb.github.io/movie-site/app/WhatToWatch-1.5.0.apk",
+    "sha256":  "8bf900b00c52fd042353bf9be854ad96640657e4e33499a5e110c400f3bb5302",
     "size":  3488961,
     "notes":  [
-                  "Общий список избранного с сайтом",
-                  "Подключение по коду пары, без аккаунта",
-                  "Синхронизация при открытии и после изменения списка"
+                  "Нижняя панель — стеклянный остров",
+                  "Фильтр «вышел / не вышел»",
+                  "Избранное — по дате добавления",
+                  "Без эмодзи в заголовках",
+                  "Короткий заголовок серии"
               ],
-    "publishedAt":  "2026-11-30T12:58:10Z"
+    "publishedAt":  "2026-12-01T14:59:19Z"
 }
