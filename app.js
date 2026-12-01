@@ -296,6 +296,13 @@ function isFarUpcoming(m) {
   return d !== null && d > SOON_DAYS;
 }
 
+// Фильм ещё не вышел: дата премьеры в будущем или известен только будущий год.
+function isUpcoming(m) {
+  if (isUnreleased(m)) return true;
+  const y = parseInt(m && m.year, 10);
+  return !(m && m.release_date) && Number.isFinite(y) && y > new Date().getFullYear();
+}
+
 /* ── Утилиты ───────────────────────────────────────── */
 
 function escapeHtml(v) {
@@ -785,8 +792,8 @@ function filteredList() {
     // Дальние премьеры не мешают каталогу: они живут в блоке «Скоро в кино».
     // Исключение — явный поиск по названию: человек ищет конкретный фильм.
     if (!q && state.status !== "soon" && isFarUpcoming(m)) return false;
-    if (state.status === "released" && isUnreleased(m)) return false;
-    if (state.status === "soon" && !isUnreleased(m)) return false;
+    if (state.status === "released" && isUpcoming(m)) return false;
+    if (state.status === "soon" && !isUpcoming(m)) return false;
     const countries = m.countries || [];
     if (state.countryExclude.size && countries.some((c) => state.countryExclude.has(c))) return false;
     if (state.countryInclude.size && !countries.some((c) => state.countryInclude.has(c))) return false;
@@ -951,8 +958,8 @@ function cardHtml(m, opts = {}) {
   const isFav = state.favorites.includes(m.id);
   const rating = m.rating ? Number(m.rating).toFixed(1) : "";
   const genreName = (state.genres.find((g) => g.id === (m.genres || [])[0]) || {}).name || "";
-  const soon = isSoonRelease(m);
-  const sub = (opts.date || soon) && m.release_date
+  const upcoming = isUpcoming(m);
+  const sub = (opts.date || upcoming) && m.release_date
     ? `В КИНО ${fmtDateRu(m.release_date).toUpperCase()}`
     : [m.year || "", genreName ? genreName.toUpperCase() : ""].filter(Boolean).map(escapeHtml).join(" &nbsp;·&nbsp; ");
 
@@ -964,7 +971,7 @@ function cardHtml(m, opts = {}) {
              src="${escapeAttr(local)}" ${fallback ? `data-fallback="${escapeAttr(fallback)}"` : ""}>
         ${rating ? `<span class="poster-rating">★ ${rating}</span>` : ""}
         ${opts.rank ? `<span class="poster-rank">${String(opts.rank).padStart(3, "0")}</span>` : ""}
-        ${soon && !opts.date ? `<span class="poster-soon">СКОРО В КИНО</span>` : ""}
+        ${upcoming && !opts.date ? `<span class="poster-soon">СКОРО В КИНО</span>` : ""}
       </div>
       <div class="movie-title">${escapeHtml(m.title || "Без названия")}</div>
       <div class="movie-sub">${sub}</div>
