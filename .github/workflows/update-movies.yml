@@ -63,6 +63,11 @@ jobs:
           POISKKINO_API_KEY: ${{ secrets.POISKKINO_API_KEY }}
           KP_UNOFFICIAL_API_KEY: ${{ secrets.KP_UNOFFICIAL_API_KEY }}
           KP_AUDIT_LIMIT: ${{ inputs.audit_limit || '0' }}
+          # Дозаполняем series у архивных карточек, у которых коллекция TMDB
+          # появилась позже первого импорта («Мальчишник 2», «Мачо и ботан 2»).
+          # Проверка идёт по популярности, 1200 карточек за прогон: ~5 ночей на
+          # весь архив. Карточкам без коллекции ставится series_checked.
+          SERIES_BACKFILL_LIMIT: "1200"
       - run: python scripts/bump_assets.py
       - run: python scripts/validate.py
       - run: python scripts/generate_pages.py

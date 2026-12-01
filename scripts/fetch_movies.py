@@ -3,6 +3,8 @@ import os, json, time, re, datetime, random, requests
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.parse import quote
 
+from similar import repair_similar
+
 TMDB_API_KEY = os.environ["TMDB_API_KEY"]
 POISKKINO_API_KEY = os.environ.get("POISKKINO_API_KEY", "")
 
@@ -45,6 +47,11 @@ KPU_MAX_REQUESTS = int(os.environ.get("KP_UNOFFICIAL_MAX_REQUESTS", "400"))
 KP_MIN_MATCH_SCORE = 6
 KP_HIGH_MATCH_SCORE = 8
 KPU_PREMIUM_LOGGED = set()
+
+# Сколько старых карточек за прогон дозаполнить коллекцией TMDB (поле series).
+# Поле появилось позже первых импортов, поэтому архивные фильмы остались без
+# серии, хотя части у них есть. 0 — не дозаполнять.
+SERIES_BACKFILL_LIMIT = int(os.environ.get("SERIES_BACKFILL_LIMIT", "0"))
 
 # ── Импорт каталога из Кинопоиска ──────────────────────────────
 # 0 — импорт выключен. Для теста запускать workflow вручную с import_limit=1000.
@@ -455,6 +462,42 @@ def enrich_movie(m):
         "similar": get_recommendations(m["id"]),
         "trailer": get_trailer(m["id"]),
     }
+
+
+def backfill_series(movies, limit):
+    """Дозаполняет series у архивных карточек.
+
+    Поле появилось позже первых импортов: фильмы, попавшие в каталог до него,
+    так и остались без коллекции, хотя части у них есть (например, «Мальчишник 2»
+    и «Мачо и ботан»). Детали TMDB для старых фильмов больше не запрашиваются,
+    поэтому идём отдельным проходом по самым популярным из них. Карточкам без
+    коллекции ставим series_checked, чтобы не перепроверять их каждый прогон.
+    """
+    if limit <= 0:
+        return
+    todo = [m for m in movies if not m.get("series") and not m.get("series_checked")]
+    if not todo:
+        print("серии: все карточки проверены")
+        return
+    todo.sort(key=lambda m: (-(m.get("popularity") or 0), m["id"]))
+    todo = todo[:limit]
+    found = 0
+    with ThreadPoolExecutor(max_workers=API_WORKERS) as ex:
+        futures = {ex.submit(tmdb_get, f"/movie/{m['id']}"): m for m in todo}
+        for future in as_completed(futures):
+            movie = futures[future]
+            details = future.result() or {}
+            collection = details.get("belongs_to_collection") or {}
+            if collection.get("id"):
+                movie["series"] = {
+                    "id": collection["id"],
+                    "name": collection.get("name") or "",
+                }
+                movie.pop("series_checked", None)
+                found += 1
+            else:
+                movie["series_checked"] = True
+    print(f"серии: коллекция нашлась у {found} из {len(todo)} карточек")
 
 
 def get_kp_unofficial(title, year, original_title="", director="", imdb_id=""):
@@ -1155,87 +1198,6 @@ def prune_list_ids(lists, dropped):
             lists[key] = [mid for mid in value if mid not in dropped]
 
 
-MIN_SIMILAR = 4
-MAX_SIMILAR = 6
-# TMDB отдаёт рейтинг без учёта числа голосов: у свежих релизов он держится
-# на 10.0 при паре оценок и вытесняет из «Похожего» всё остальное. Поэтому
-# в добор пускаем только фильмы с внятным числом голосов, считаем
-# байесовскую оценку и добираем разные фильмы, а не один и тот же топ жанра.
-FALLBACK_MIN_VOTES = 100
-FALLBACK_MIN_RATING = 5.5
-FALLBACK_POOL = 50
-FALLBACK_BAYES_M = 300
-FALLBACK_BAYES_C = 6.2
-
-
-def fallback_score(cand, year):
-    """Оценка для добора: рейтинг с поправкой на число голосов и бонус
-    за близость года. None — фильм слишком плохой или без голосов."""
-    votes = cand.get("vote_count") or 0
-    rating = cand.get("rating") or 0
-    if votes < FALLBACK_MIN_VOTES or rating < FALLBACK_MIN_RATING:
-        return None
-    score = (votes * rating + FALLBACK_BAYES_M * FALLBACK_BAYES_C) / (
-        votes + FALLBACK_BAYES_M
-    )
-    gap = abs((norm_year(cand.get("year")) or 0) - year)
-    return score - min(gap, 20) * 0.04
-
-
-def repair_similar(movies):
-    """Оставляет в «Похожее» только фильмы каталога, выкидывает части той же
-    серии и, если рекомендаций меньше четырёх, добирает фильмы того же жанра
-    с учётом числа голосов. Добор детерминированно перемешивается по id
-    фильма: списки не повторяются, но и не меняются между прогонами."""
-    ids = {m["id"]: m for m in movies}
-    by_genre = {}
-    for movie in movies:
-        for genre in movie.get("genres") or []:
-            by_genre.setdefault(genre, []).append(movie)
-
-    for movie in movies:
-        series_id = (movie.get("series") or {}).get("id")
-        similar = []
-        for sid in movie.get("similar") or []:
-            cand = ids.get(sid)
-            if not cand or sid == movie["id"] or sid in similar:
-                continue
-            if series_id and (cand.get("series") or {}).get("id") == series_id:
-                continue
-            # Старые списки могли набраться мусора от прежнего добора:
-            # фильм без внятного числа голосов в «Похожее» не пускаем.
-            votes = cand.get("vote_count")
-            if votes is not None and votes < FALLBACK_MIN_VOTES:
-                continue
-            similar.append(sid)
-
-        if len(similar) < MIN_SIMILAR:
-            year = norm_year(movie.get("year")) or 0
-            pool = {}
-            for genre in movie.get("genres") or []:
-                for cand in by_genre.get(genre, []):
-                    cid = cand["id"]
-                    if cid == movie["id"] or cid in similar:
-                        continue
-                    if series_id and (cand.get("series") or {}).get("id") == series_id:
-                        continue
-                    score = fallback_score(cand, year)
-                    if score is not None:
-                        pool[cid] = (score, cand)
-            ranked = sorted(pool.values(), key=lambda item: (-item[0], item[1]["id"]))
-            ranked = ranked[:FALLBACK_POOL]
-            need = min(MAX_SIMILAR - len(similar), len(ranked))
-            if need > 0:
-                picks = random.Random(movie["id"]).sample(ranked, need)
-                picks.sort(key=lambda item: (-item[0], item[1]["id"]))
-                similar.extend(cand["id"] for _, cand in picks)
-
-        if similar:
-            movie["similar"] = similar[:MAX_SIMILAR]
-        else:
-            movie.pop("similar", None)
-
-
 def kp_doc_to_movie(doc):
     """Карточка kinopoisk.dev -> наша схема movies.json."""
     kp_id = doc.get("id")
@@ -1713,7 +1675,10 @@ def build_catalog():
     print(f"постеры: {sum(1 for m in movies if m['poster'])}/{len(movies)}")
 
     # «Похожее» ссылается только на фильмы каталога, иначе блок пустует
-    repair_similar(movies)
+    backfill_series(movies, SERIES_BACKFILL_LIMIT)
+    # cast ещё внутри карточек (в cast.json он разложится ниже) — общие актёры
+    # помогают «Похожему» не превращаться в случайный топ жанра.
+    repair_similar(movies, {m["id"]: m.get("cast") for m in movies})
     linked = sum(len(m.get("similar") or []) for m in movies)
     print(f"похожее: {linked} ссылок")
 
