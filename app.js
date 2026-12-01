@@ -11,7 +11,7 @@ let PAGE_SIZE = pageSize();
 const PROXY_IMG = "https://wsrv.nl/?url=";
 const PROXY_IMG_2 = "https://images.weserv.nl/?url=";
 const FILM_BASE = "https://fvkhweb.github.io/movie-site";
-const DATA_VERSION = "0a6b7d1c"; // bump при изменении формата данных — сбрасывает кэш файлов data/*
+const DATA_VERSION = "79acb7be"; // bump при изменении формата данных — сбрасывает кэш файлов data/*
 
 // Битое или старое значение в localStorage не должно ронять весь сайт
 function saveFavorites(ids) {
@@ -37,6 +37,49 @@ function readFavorites() {
   } catch {
     return [];
   }
+}
+
+/* Отметки «просмотрено» и настройки раздела — только на этом устройстве.
+   В синхронизацию не уходят: её формат карты [время, 1/0] менять нельзя. */
+const SAVED_WATCHED_KEY = "favorites.watched";
+const SAVED_SORT_KEY = "favorites.sort";
+const SAVED_TAB_KEY = "favorites.tab";
+
+function readWatched() {
+  try {
+    const raw = localStorage.getItem(SAVED_WATCHED_KEY);
+    if (!raw) return new Set();
+    const value = JSON.parse(raw);
+    if (!Array.isArray(value)) return new Set();
+    const ids = new Set();
+    for (const item of value) {
+      const id = Number(item);
+      if (Number.isFinite(id)) ids.add(id);
+    }
+    return ids;
+  } catch {
+    return new Set();
+  }
+}
+
+function saveWatched(ids) {
+  try {
+    localStorage.setItem(SAVED_WATCHED_KEY, JSON.stringify([...ids]));
+  } catch {}
+}
+
+function readSavedPref(key, fallback, allowed) {
+  try {
+    const value = localStorage.getItem(key);
+    if (value && allowed.includes(value)) return value;
+  } catch {}
+  return fallback;
+}
+
+function saveSavedPref(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {}
 }
 
 /* ── Синхронизация избранного между устройствами ──────
@@ -84,6 +127,7 @@ function applyFavMap(map) {
     .filter((id) => Number.isFinite(id));
   state.favorites = ids;
   saveFavorites(ids);
+  pruneWatched();
   updateFavBadge();
   paintFavorites();
   if (state.movies.length) renderSaved();
@@ -238,6 +282,9 @@ const state = {
   countryExclude: new Set(), // исключить эти страны
   countryQuery: "", // поиск по списку стран
   favorites: readFavorites(),
+  watched: readWatched(),
+  savedTab: readSavedPref(SAVED_TAB_KEY, "want", ["want", "watched"]),
+  savedSort: readSavedPref(SAVED_SORT_KEY, "added_desc", ["added_desc", "added_asc"]),
   limit: PAGE_SIZE,
   actor: "",    // фильтр «фильмы актёра»
   homeScroll: 0, // позиция прокрутки до перехода на страницу фильма
@@ -959,13 +1006,19 @@ function cardHtml(m, opts = {}) {
   const rating = m.rating ? Number(m.rating).toFixed(1) : "";
   const genreName = (state.genres.find((g) => g.id === (m.genres || [])[0]) || {}).name || "";
   const upcoming = isUpcoming(m);
+  const savedTitle = escapeAttr(m.title || "Без названия");
+  const savedAction = opts.saved === "watched"
+    ? `<button class="saved-mark" type="button" data-watch="${m.id}" data-watched="1" aria-label="Вернуть «${savedTitle}» в список к просмотру"><span aria-hidden="true">↩</span>Вернуть</button>`
+    : opts.saved === "want"
+      ? `<button class="saved-mark" type="button" data-watch="${m.id}" data-watched="0" aria-label="Отметить «${savedTitle}» просмотренным"><span aria-hidden="true">✓</span>Просмотрено</button>`
+      : "";
   const sub = (opts.date || upcoming) && m.release_date
     ? `В КИНО ${fmtDateRu(m.release_date).toUpperCase()}`
     : [m.year || "", genreName ? genreName.toUpperCase() : ""].filter(Boolean).map(escapeHtml).join(" &nbsp;·&nbsp; ");
 
   return `
   <article class="movie anim" data-id="${m.id}">
-    <a class="movie-link" href="#movie/${m.id}" aria-label="Открыть «${escapeAttr(m.title || "Без названия")}»">
+    <a class="movie-link" href="#movie/${m.id}" aria-label="Открыть «${savedTitle}»">
       <div class="poster">
         <img alt="${escapeAttr(m.title || "")}" loading="lazy" decoding="async"
              src="${escapeAttr(local)}" ${fallback ? `data-fallback="${escapeAttr(fallback)}"` : ""}>
@@ -977,6 +1030,7 @@ function cardHtml(m, opts = {}) {
       <div class="movie-sub">${sub}</div>
     </a>
         <button class="heart ${isFav ? "saved" : ""}" data-id="${m.id}" aria-label="${isFav ? "Убрать из избранного" : "В избранное"}" aria-pressed="${isFav}">${HEART_SVG}</button>
+        ${savedAction}
   </article>`;
 }
 
@@ -1353,13 +1407,88 @@ function renderRails() {
 
 /* ── «Твой список» ─────────────────────────────────── */
 
+// Старым избранным без отметки времени даём синтетический порядок:
+// так сортировка по дате добавления не сваливает их в случайную кучу.
+function ensureFavoriteTimestamps() {
+  const map = favMap();
+  let changed = false;
+  state.favorites.forEach((id, index) => {
+    const row = map[id];
+    if (!Array.isArray(row)) {
+      map[id] = [index + 1, 1];
+      changed = true;
+    } else if (!Number(row[0])) {
+      row[0] = index + 1;
+      changed = true;
+    }
+  });
+  if (changed) saveFavMap(map);
+}
+
+function pruneWatched() {
+  let changed = false;
+  for (const id of state.watched) {
+    if (!state.favorites.includes(id)) {
+      state.watched.delete(id);
+      changed = true;
+    }
+  }
+  if (changed) saveWatched(state.watched);
+}
+
+function favoriteAddedAt(map, id) {
+  const row = map[id];
+  return Array.isArray(row) ? Number(row[0]) || 0 : 0;
+}
+
+function sortSavedList(list, map) {
+  const dir = state.savedSort === "added_asc" ? 1 : -1;
+  return list.slice().sort((a, b) => {
+    const ta = favoriteAddedAt(map, a.id);
+    const tb = favoriteAddedAt(map, b.id);
+    // Array.prototype.sort стабилен: при равных датах сохраняется порядок списка.
+    return ta === tb ? 0 : (ta - tb) * dir;
+  });
+}
+
 function renderSaved() {
   const grid = el("savedGrid");
   if (!grid) return;
-  const list = state.favorites.map(movieById).filter(Boolean);
-  grid.innerHTML = list.map(cardHtml).join("");
+  const all = state.favorites.map(movieById).filter(Boolean);
+  const watched = all.filter((m) => state.watched.has(m.id));
+  const want = all.filter((m) => !state.watched.has(m.id));
+  const isWatched = state.savedTab === "watched";
+  const list = sortSavedList(isWatched ? watched : want, favMap());
+
+  grid.innerHTML = list.map((m) => cardHtml(m, { saved: isWatched ? "watched" : "want" })).join("");
   reveal(grid);
-  el("savedEmpty").hidden = list.length > 0;
+
+  const wantCount = el("savedWantCount");
+  if (wantCount) wantCount.textContent = want.length;
+  const watchedCount = el("savedWatchedCount");
+  if (watchedCount) watchedCount.textContent = watched.length;
+
+  document.querySelectorAll("[data-saved-tab]").forEach((tab) => {
+    const active = tab.dataset.savedTab === state.savedTab;
+    tab.classList.toggle("is-active", active);
+    tab.setAttribute("aria-pressed", String(active));
+  });
+
+  const empty = el("savedEmpty");
+  if (empty) {
+    empty.hidden = list.length > 0;
+    if (!all.length) empty.textContent = "Нажми на сердечко у фильма, чтобы сохранить его здесь.";
+    else if (isWatched) empty.textContent = "Здесь появятся фильмы из избранного, которые ты отметил просмотренными.";
+    else empty.textContent = "Все фильмы из списка отмечены просмотренными. Загляни во вкладку «Просмотрено».";
+  }
+}
+
+function toggleWatched(id) {
+  if (!state.favorites.includes(id)) return;
+  if (state.watched.has(id)) state.watched.delete(id);
+  else state.watched.add(id);
+  saveWatched(state.watched);
+  renderSaved();
 }
 
 function renderMore() {
@@ -1440,8 +1569,13 @@ function paintFavorites() {
 
 function toggleFavorite(id) {
   const i = state.favorites.indexOf(id);
-  if (i === -1) state.favorites.push(id);
-  else state.favorites.splice(i, 1);
+  if (i === -1) {
+    state.favorites.push(id);
+  } else {
+    state.favorites.splice(i, 1);
+    // Убранный из избранного фильм не должен оставаться в «Просмотрено».
+    if (state.watched.delete(id)) saveWatched(state.watched);
+  }
   saveFavorites(state.favorites);
   // Карта для синхронизации: отметка «добавлен/удалён» с временем.
   const map = favMap();
@@ -1921,6 +2055,27 @@ function bindEvents() {
 
   el("randomBtn").addEventListener("click", openRandom);
 
+  const savedTabs = el("savedTabs");
+  if (savedTabs) {
+    savedTabs.addEventListener("click", (e) => {
+      const tab = e.target.closest("[data-saved-tab]");
+      if (!tab) return;
+      state.savedTab = tab.dataset.savedTab === "watched" ? "watched" : "want";
+      saveSavedPref(SAVED_TAB_KEY, state.savedTab);
+      renderSaved();
+    });
+  }
+
+  const savedSort = el("savedSort");
+  if (savedSort) {
+    savedSort.value = state.savedSort;
+    savedSort.addEventListener("change", () => {
+      state.savedSort = savedSort.value === "added_asc" ? "added_asc" : "added_desc";
+      saveSavedPref(SAVED_SORT_KEY, state.savedSort);
+      renderSaved();
+    });
+  }
+
   el("countrySearch").addEventListener("input", () => {
     state.countryQuery = el("countrySearch").value;
     renderCountryChips();
@@ -2034,6 +2189,12 @@ function bindEvents() {
       setTimeout(() => heart.classList.remove("is-pop"), 600);
       return;
     }
+    const watch = e.target.closest("[data-watch]");
+    if (watch) {
+      e.preventDefault();
+      toggleWatched(Number(watch.dataset.watch));
+      return;
+    }
     const featOpen = e.target.closest("#feature [data-open]");
     if (featOpen) {
       openMovie(Number(featOpen.dataset.open));
@@ -2073,6 +2234,8 @@ function bindEvents() {
 document.addEventListener("DOMContentLoaded", () => {
   // Скелетоны на время загрузки данных
   el("grid").innerHTML = Array.from({ length: 12 }, () => '<div class="skeleton"></div>').join("");
+  ensureFavoriteTimestamps();
+  pruneWatched();
   bindEvents();
   window.addEventListener("hashchange", route);
   route();

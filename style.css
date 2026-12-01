@@ -154,6 +154,29 @@ header{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:
 .sync-input:focus{outline:none;border-color:var(--blue)}
 .sync-error{flex:1 1 100%;font:600 11px Montserrat;color:#e05d5d}
 .sync-error:empty{display:none}
+
+/* ── Избранное: разделы и сортировка ── */
+.saved-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 18px}
+.saved-tabs{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}
+.saved-tab{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:6px;background:transparent;color:#9ca6b5;padding:8px 13px;font:700 11px Montserrat;letter-spacing:.3px;cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
+.saved-tab:hover{color:#fff}
+.saved-tab.is-active{background:var(--blue);color:#fff;box-shadow:0 0 16px rgba(50,104,255,.28)}
+.saved-count{min-width:19px;padding:1px 5px;border-radius:100px;background:#ffffff14;font-size:10px;text-align:center;line-height:1.7}
+.saved-tab.is-active .saved-count{background:#ffffff2b}
+.saved-sort{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font:500 11px Montserrat;letter-spacing:.3px}
+.saved-sort select{height:34px;border:1px solid var(--line);border-radius:7px;background:#0d1119;color:#dce2eb;padding:0 30px 0 10px;font:500 12px Montserrat;outline:0;cursor:pointer}
+.saved-sort select:focus{border-color:var(--blue)}
+.saved-mark{display:inline-flex;align-items:center;gap:6px;margin-top:9px;padding:6px 10px;border:1px solid #384252;border-radius:6px;background:transparent;color:#c6ccd5;font:700 10.5px Montserrat;letter-spacing:.2px;cursor:pointer;transition:border-color .2s,color .2s,background .2s}
+.saved-mark:hover{border-color:var(--blue2);color:#fff;background:rgba(50,104,255,.1)}
+.saved-mark span{font-size:12px;line-height:1}
+@media(max-width:650px){
+  .saved-toolbar{align-items:stretch}
+  .saved-tabs{width:100%}
+  .saved-tab{flex:1;justify-content:center}
+  .saved-sort{display:grid;grid-template-columns:auto minmax(0,1fr);width:100%}
+  .saved-sort select{width:100%;min-width:0}
+}
+
 .sentinel{height:1px}
 .skeleton{aspect-ratio:2/3;border-radius:9px;background:linear-gradient(100deg,#131820 40%,#1a2130 50%,#131820 60%);background-size:200% 100%;animation:shimmer 1.4s infinite}
 @keyframes shimmer{to{background-position:-200% 0}}
