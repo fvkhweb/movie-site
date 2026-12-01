@@ -1567,7 +1567,6 @@ function moviePageHtml(m) {
   ].filter(Boolean);
   const metaBottom = [
     (m.countries || []).length ? `<span class="mi">${escapeHtml(m.countries.map(countryLabel).join(", "))}</span>` : "",
-    m.director ? `<span class="mi">${escapeHtml(m.director)}</span>` : "",
   ].filter(Boolean);
   const metaStrip =
     metaTop.length || metaBottom.length
@@ -1653,6 +1652,7 @@ function moviePageHtml(m) {
     <div class="hero-text">
       ${premiere ? `<div class="tag">${premiere}</div>` : ""}
       <h1>${escapeHtml(m.title || "Без названия")}</h1>
+      ${m.director ? `<p class="movie-byline">Режиссёр: <b>${escapeHtml(m.director)}</b></p>` : ""}
       <p class="movie-sub">${escapeHtml(m.original_title || "")}</p>
       ${metaStrip}
       <div class="chips">${genreChips}</div>
