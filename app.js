@@ -232,6 +232,7 @@ const state = {
   collId: null, // открытая подборка (#collections/<id>)
   genre: "",    // активный жанр (чипсы)
   genreExclude: new Set(), // исключённые жанры (чипсы, второй клик)
+  status: "",   // показ: все / вышедшие / премьеры
   countries: [], // страны из данных: [{ name, label, count }]
   countryInclude: new Set(), // показывать только эти страны
   countryExclude: new Set(), // исключить эти страны
@@ -704,7 +705,7 @@ function onCountryScroll() {
 }
 
 function updateFilterHighlight() {
-  el("filterToggle").classList.toggle("has-genre", !!state.genre || state.genreExclude.size > 0);
+  el("filterToggle").classList.toggle("has-genre", !!state.genre || state.genreExclude.size > 0 || !!state.status);
   el("countryToggle").classList.toggle(
     "has-country",
     state.countryInclude.size > 0 || state.countryExclude.size > 0
@@ -737,6 +738,7 @@ function filterSignature() {
   return [
     state.genre,
     state.actor,
+    state.status,
     [...state.countryInclude].sort().join(","),
     [...state.countryExclude].sort().join(","),
     el("search").value,
@@ -782,7 +784,9 @@ function filteredList() {
   list = list.filter((m) => {
     // Дальние премьеры не мешают каталогу: они живут в блоке «Скоро в кино».
     // Исключение — явный поиск по названию: человек ищет конкретный фильм.
-    if (!q && isFarUpcoming(m)) return false;
+    if (!q && state.status !== "soon" && isFarUpcoming(m)) return false;
+    if (state.status === "released" && isUnreleased(m)) return false;
+    if (state.status === "soon" && !isUnreleased(m)) return false;
     const countries = m.countries || [];
     if (state.countryExclude.size && countries.some((c) => state.countryExclude.has(c))) return false;
     if (state.countryInclude.size && !countries.some((c) => state.countryInclude.has(c))) return false;
@@ -1960,6 +1964,17 @@ function bindEvents() {
     btn.firstChild.textContent = collapsed ? "Скрыть фильтры " : "Показать фильтры ";
   });
 
+  const statusChips = el("statusChips");
+  if (statusChips) {
+    statusChips.addEventListener("click", (e) => {
+      const seg = e.target.closest(".seg");
+      if (!seg) return;
+      statusChips.querySelectorAll(".seg").forEach((b) => b.classList.toggle("is-active", b === seg));
+      state.status = seg.dataset.status || "";
+      render();
+    });
+  }
+
   const ratingChips = el("ratingChips");
   if (ratingChips) {
     ratingChips.addEventListener("click", (e) => {
@@ -1975,6 +1990,8 @@ function bindEvents() {
     el("search").value = "";
     el("clearSearch").hidden = true;
     state.genreExclude.clear();
+    state.status = "";
+    document.querySelectorAll("#statusChips .seg").forEach((b) => b.classList.toggle("is-active", !b.dataset.status));
     el("yearFrom").value = "";
     el("yearTo").value = "";
     el("ratingMin").value = "";

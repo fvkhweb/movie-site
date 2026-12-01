@@ -96,6 +96,13 @@
             <p class="findbar-hint">Клик — включить · ещё раз — исключить · третий — снять</p>
 
             <div class="findbar-meta">
+              <span class="metafield-label">Показ</span>
+              <div class="segmented" id="statusChips" role="group" aria-label="Статус выхода">
+                <button class="seg is-active" type="button" data-status="">Все</button>
+                <button class="seg" type="button" data-status="released">Вышли</button>
+                <button class="seg" type="button" data-status="soon">Скоро</button>
+              </div>
+
               <span class="metafield-label">Рейтинг</span>
               <div class="segmented" id="ratingChips" role="group" aria-label="Минимальный рейтинг">
                 <button class="seg is-active" type="button" data-rating="">Любой</button>
@@ -212,7 +219,7 @@
     <a href="#saved" data-tab="saved"><span>♡</span>Избранное</a>
   </nav>
 
-  <script src="app.js?v=dir8"></script>
+  <script src="app.js?v=status11"></script>
   <script src="effects.js?v=11"></script>
   <script>
     if ("serviceWorker" in navigator) {
