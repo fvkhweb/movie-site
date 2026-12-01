@@ -182,9 +182,9 @@ fun CatalogScreen(
                     active = filters.activeFilters > 0,
                 )
                 SecondaryButton(
-                    text = "🎲",
+                    text = "Рандом",
                     onClick = { viewModel.randomMovie()?.let { onOpenMovie(it.id) } },
-                    modifier = Modifier.width(48.dp),
+                    modifier = Modifier.width(112.dp),
                 )
             }
 
@@ -308,6 +308,7 @@ fun CatalogScreen(
                 onGenre = viewModel::setGenre,
                 onExcludeGenre = viewModel::setExcludeGenre,
                 onRating = viewModel::setRatingMin,
+                onReleased = viewModel::setReleased,
                 onYears = viewModel::setYears,
                 onReset = viewModel::resetFilters,
                 onDone = { showFilters = false },
@@ -563,6 +564,7 @@ private fun FilterPanel(
     onGenre: (Int?) -> Unit,
     onExcludeGenre: (Int?) -> Unit,
     onRating: (Int?) -> Unit,
+    onReleased: (Boolean?) -> Unit,
     onYears: (Int?, Int?) -> Unit,
     onReset: () -> Unit,
     onDone: () -> Unit,
@@ -603,6 +605,13 @@ private fun FilterPanel(
                     onRating(if (filters.ratingMin == value) null else value)
                 })
             }
+        }
+
+        Text("СТАТУС", style = AppText.monoWide, color = Muted, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            Chip("Все", filters.released == null, onClick = { onReleased(null) })
+            Chip("Вышел", filters.released == true, onClick = { onReleased(true) })
+            Chip("Не вышел", filters.released == false, onClick = { onReleased(false) })
         }
 
         Row(

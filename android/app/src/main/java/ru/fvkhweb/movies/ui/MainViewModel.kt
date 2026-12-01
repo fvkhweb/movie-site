@@ -64,13 +64,15 @@ data class FilterState(
     val yearFrom: Int? = null,
     val yearTo: Int? = null,
     val ratingMin: Int? = null,
+    /** true — только вышедшие, false — только те, что ещё не вышли, null — все. */
+    val released: Boolean? = null,
     val sort: SortType = SortType.POPULARITY,
     val actor: String? = null,
     val countryInclude: Set<String> = emptySet(),
     val countryExclude: Set<String> = emptySet(),
 ) {
     val activeFilters: Int
-        get() = listOfNotNull(genre, excludeGenre, yearFrom, yearTo, ratingMin).size
+        get() = listOfNotNull(genre, excludeGenre, yearFrom, yearTo, ratingMin, released).size
 
     val countryCount: Int
         get() = countryInclude.size + countryExclude.size
@@ -88,6 +90,13 @@ class MainViewModel(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000),
         emptySet(),
+    )
+
+    /** Избранное в порядке добавления: свежие сверху. */
+    val favoriteOrder: StateFlow<List<Long>> = favoritesStore.order.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        emptyList(),
     )
 
     private val _syncCode = MutableStateFlow<String?>(null)
@@ -217,6 +226,11 @@ class MainViewModel(
         trackFilters()
     }
 
+    fun setReleased(value: Boolean?) {
+        _filters.update { it.copy(released = value) }
+        trackFilters()
+    }
+
     fun setSort(value: SortType) {
         _filters.update { it.copy(sort = value) }
         trackFilters()
@@ -292,7 +306,7 @@ class MainViewModel(
 
                 // Дальние премьеры не мешают каталогу: они живут в блоке «Скоро в кино».
                 // Исключение — явный поиск по названию: человек ищет конкретный фильм.
-                if (query.isEmpty() && Movie.isFarUpcoming(movie.releaseDate)) return@filter false
+                if (query.isEmpty() && filters.released != false && Movie.isFarUpcoming(movie.releaseDate)) return@filter false
 
                 if (filters.excludeGenre != null && movie.genres.contains(filters.excludeGenre)) return@filter false
                 if (filters.genre != null && !movie.genres.contains(filters.genre)) return@filter false
@@ -301,6 +315,12 @@ class MainViewModel(
                 if (filters.yearFrom != null && (year == null || year < filters.yearFrom)) return@filter false
                 if (filters.yearTo != null && (year == null || year > filters.yearTo)) return@filter false
                 if (filters.ratingMin != null && (movie.rating ?: 0.0) < filters.ratingMin) return@filter false
+
+                if (filters.released != null) {
+                    val upcoming = isUnreleased(movie.releaseDate)
+                    if (filters.released == true && upcoming) return@filter false
+                    if (filters.released == false && !upcoming) return@filter false
+                }
 
                 if (query.isNotEmpty()) {
                     val inTitle = movie.title.contains(lower, ignoreCase = true) ||

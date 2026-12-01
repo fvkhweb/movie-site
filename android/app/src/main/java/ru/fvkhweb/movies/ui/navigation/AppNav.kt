@@ -56,7 +56,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -120,8 +122,8 @@ private val tabs = listOf(
 
 private val tabRoutes = tabs.map { it.route }.toSet()
 private val tabInactive = Color(0xFF8B95A6)
-private val dockShape = RoundedCornerShape(22.dp)
-private val pillShape = RoundedCornerShape(17.dp)
+private val dockShape = RoundedCornerShape(26.dp)
+private val pillShape = RoundedCornerShape(20.dp)
 
 @Composable
 fun MoviesApp(container: AppContainer) {
@@ -302,26 +304,36 @@ private fun NavHostController.navigateTab(route: String) {
 
 @Composable
 private fun AppTabBar(currentRoute: String?, onSelect: (String) -> Unit) {
-    Column(
+    Box(
         Modifier
             .fillMaxWidth()
-            .background(Bg)
-            .navigationBarsPadding(),
+            .navigationBarsPadding()
+            .padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 10.dp),
+        contentAlignment = Alignment.Center,
     ) {
+        // Свечение под островом: даёт ощущение стекла, а не плоской плашки.
         Box(
             Modifier
+                .matchParentSize()
+                .blur(26.dp)
+                .background(Blue.copy(alpha = 0.13f), RoundedCornerShape(34.dp)),
+        )
+        Row(
+            Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 8.dp),
+                .height(66.dp)
+                .shadow(20.dp, dockShape, clip = false)
+                .clip(dockShape)
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color(0xFF202838).copy(alpha = 0.72f),
+                        0.5f to Color(0xFF141A25).copy(alpha = 0.78f),
+                        1f to Color(0xFF0B0F16).copy(alpha = 0.88f),
+                    ),
+                )
+                .border(1.dp, Color.White.copy(alpha = 0.08f), dockShape)
+                .padding(6.dp),
         ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .height(66.dp)
-                    .clip(dockShape)
-                    .background(Panel.copy(alpha = 0.96f))
-                    .border(1.dp, Line.copy(alpha = 0.9f), dockShape)
-                    .padding(6.dp),
-            ) {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     val itemWidth = maxWidth / tabs.size
                     val activeIndex = tabs.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
@@ -356,7 +368,6 @@ private fun AppTabBar(currentRoute: String?, onSelect: (String) -> Unit) {
                 }
             }
         }
-    }
 }
 
 @Composable

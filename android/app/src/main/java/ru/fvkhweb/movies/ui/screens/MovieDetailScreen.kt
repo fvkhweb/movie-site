@@ -76,6 +76,9 @@ import ru.fvkhweb.movies.ui.theme.Soft
 import ru.fvkhweb.movies.ui.theme.White
 import java.util.Locale
 
+/** «Мстители (Коллекция)» → «Мстители»: в заголовке серии хвост лишний. */
+private val COLLECTION_SUFFIX = Regex("\\s*\\((?:коллекция|collection)\\)\\s*", RegexOption.IGNORE_CASE)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MovieDetailScreen(
@@ -294,7 +297,7 @@ fun MovieDetailScreen(
         if (movie.facts.isNotEmpty()) {
             item {
                 Column(Modifier.padding(horizontal = 16.dp)) {
-                    SectionHead("💡 ИНТЕРЕСНЫЕ ФАКТЫ", "FACTS")
+                    SectionHead("ИНТЕРЕСНЫЕ ФАКТЫ", "FACTS")
                     movie.facts.take(6).forEach { fact ->
                         Row(Modifier.padding(bottom = 8.dp)) {
                             Text("— ", style = AppText.bodySmall, color = Blue2)
@@ -306,11 +309,14 @@ fun MovieDetailScreen(
         }
 
         if (series.size > 1) {
-            val seriesName = movie.series?.name?.takeIf { it.isNotBlank() }
+            val seriesName = movie.series?.name
+                ?.replace(COLLECTION_SUFFIX, "")
+                ?.trim()
+                ?.takeIf { it.isNotBlank() }
                 ?.uppercase(Locale.getDefault()) ?: "ФИЛЬМЫ"
             item {
                 SectionHead(
-                    "🎬 СЕРИЯ «$seriesName»",
+                    "СЕРИЯ «$seriesName»",
                     "SERIES",
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
@@ -358,7 +364,7 @@ fun MovieDetailScreen(
         if (similar.isNotEmpty()) {
             item {
                 SectionHead(
-                    "🎯 ПОХОЖЕЕ",
+                    "ПОХОЖЕЕ",
                     "SIMILAR",
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )

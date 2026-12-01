@@ -76,7 +76,7 @@ fun FavoritesScreen(
     onOpenMovie: (Long) -> Unit,
 ) {
     val state by viewModel.catalog.collectAsState()
-    val favorites by viewModel.favorites.collectAsState()
+    val favoriteOrder by viewModel.favoriteOrder.collectAsState()
     val syncCode by viewModel.syncCode.collectAsState()
     val syncStatus by viewModel.syncStatus.collectAsState()
 
@@ -85,8 +85,10 @@ fun FavoritesScreen(
     // Открыли список — подтянули изменения с другого устройства.
     LaunchedEffect(Unit) { viewModel.syncNow() }
 
-    val ids = remember(favorites) { favorites.toList() }
-    val movies = remember(ids, state.moviesById) { ids.mapNotNull { state.moviesById[it] } }
+    // Порядок задаёт хранилище: последний добавленный фильм идёт первым.
+    val movies = remember(favoriteOrder, state.moviesById) {
+        favoriteOrder.mapNotNull { state.moviesById[it] }
+    }
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(gridColumns()),

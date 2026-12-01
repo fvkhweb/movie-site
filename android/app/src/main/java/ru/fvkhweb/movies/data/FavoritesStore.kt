@@ -43,6 +43,23 @@ class FavoritesStore(private val context: Context) {
     /** Код пары; null — синхронизация не подключена. */
     val code: Flow<String?> = data.map { prefs -> prefs[codeKey] }
 
+    /** Порядок избранного: последние добавленные — первыми. */
+    val order: Flow<List<Long>> = data.map { prefs ->
+        val map = readMap(prefs)
+        val keys = map.keys()
+        val items = ArrayList<Pair<Long, Long>>()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            val value = map.optJSONArray(key) ?: continue
+            if (value.optInt(1) != 1) continue
+            val id = key.toLongOrNull() ?: continue
+            items.add(id to value.optLong(0, 0L))
+        }
+        items
+            .sortedWith(compareByDescending<Pair<Long, Long>> { it.second }.thenByDescending { it.first })
+            .map { it.first }
+    }
+
     suspend fun toggle(id: Long) {
         context.favoritesDataStore.edit { prefs ->
             val current = prefs[idsKey].orEmpty()
