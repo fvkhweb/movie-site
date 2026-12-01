@@ -579,39 +579,30 @@ body[data-view="collection"] footer{display:none}
 }
 .movie-actions .trailer-btn:hover{background:linear-gradient(180deg,#4f82ff,#3566ec);box-shadow:0 0 0 1px rgba(255,255,255,.14) inset,0 12px 30px rgba(50,104,255,.45),0 0 36px rgba(50,104,255,.4)}
 
-/* ── Сердце ── */
-.heart{
-  width:38px;height:38px;border-radius:50%;
+/* ── Сердце: круглая иконка как в референсе ── */
+.heart,.movie-actions .fav-btn{
+  width:42px;height:42px;border-radius:50%;
   border:1px solid #ffffff2b;background:rgba(5,7,11,.62);color:#e7ecf4;
-  backdrop-filter:blur(10px);
+  display:grid;place-items:center;backdrop-filter:blur(10px);
   transition:border-color .25s,background .25s,color .25s,transform .25s,box-shadow .25s;
 }
-.heart:hover{border-color:rgba(255,77,109,.65);color:#ff8fa3;background:rgba(255,77,109,.1);transform:scale(1.06)}
-.heart.saved{
+.heart{position:absolute;z-index:2;right:9px;top:9px}
+.movie-actions .fav-btn{position:relative;width:46px;height:46px;flex:none}
+.heart svg,.movie-actions .fav-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;transition:fill .25s,stroke .25s}
+.movie-actions .fav-btn svg{width:19px;height:19px}
+.heart:hover,.movie-actions .fav-btn:hover{border-color:rgba(255,77,109,.65);color:#ff8fa3;background:rgba(255,77,109,.1);transform:scale(1.06)}
+.heart.saved,.movie-actions .fav-btn.active{
   color:#ff4d6d;border-color:rgba(255,77,109,.6);background:rgba(255,77,109,.14);
   box-shadow:0 0 20px rgba(255,77,109,.25);
 }
-.movie-actions .fav-btn{
-  display:inline-flex;align-items:center;gap:9px;height:46px;padding:0 18px;border-radius:10px;
-  border:1px solid rgba(109,145,255,.34);
-  background:linear-gradient(180deg,rgba(50,104,255,.12),rgba(50,104,255,.04));
-  color:#e8eeff;font-size:13px;font-weight:700;
-  box-shadow:0 0 0 1px rgba(50,104,255,.06) inset,0 0 16px rgba(50,104,255,.1);
-  transition:border-color .25s,background .25s,box-shadow .25s,color .25s,transform .2s;
+.heart.saved svg,.movie-actions .fav-btn.active svg{fill:#ff4d6d;stroke:#ff4d6d}
+.heart.is-pop,.movie-actions .fav-btn.is-pop{animation:heartPop .45s cubic-bezier(.16,1,.3,1)}
+.heart.is-pop::after,.movie-actions .fav-btn.is-pop::after{
+  content:"";position:absolute;inset:-2px;border-radius:50%;
+  border:1px solid rgba(255,77,109,.8);animation:heartRing .5s ease-out forwards;
 }
-.movie-actions .fav-btn:hover{border-color:var(--blue2);color:#fff;transform:translateY(-1px);box-shadow:0 0 0 1px rgba(109,145,255,.25) inset,0 0 24px rgba(50,104,255,.35)}
-.movie-actions .fav-btn .fav-heart{fill:none;stroke:currentColor;transition:fill .25s,stroke .25s}
-.movie-actions .fav-btn.active{
-  border-color:rgba(255,77,109,.6);color:#fff;background:rgba(255,77,109,.14);
-  box-shadow:0 0 22px rgba(255,77,109,.22);
-}
-.movie-actions .fav-btn.active .fav-heart{fill:#ff4d6d;stroke:#ff4d6d}
-.movie-actions .fav-btn.is-pop .fav-heart{animation:heartPop .5s cubic-bezier(.16,1,.3,1)}
-@keyframes heartPop{0%{transform:scale(1)}35%{transform:scale(1.35)}60%{transform:scale(.9)}100%{transform:scale(1)}}
-.movie-actions .fav-btn.active{
-  border-color:rgba(255,77,109,.6);color:#fff;background:rgba(255,77,109,.16);
-  box-shadow:0 0 22px rgba(255,77,109,.2);text-shadow:0 0 14px rgba(255,77,109,.45);
-}
+@keyframes heartPop{0%{transform:scale(1)}35%{transform:scale(1.3)}60%{transform:scale(.92)}100%{transform:scale(1)}}
+@keyframes heartRing{from{transform:scale(.9);opacity:.9}to{transform:scale(1.7);opacity:0}}
 #feature [data-heart].saved{border-color:rgba(255,77,109,.6);color:#ffb3c1;background:rgba(255,77,109,.14)}
 
 /* ── Shiny: «О фильме» в блоке редакции ── */

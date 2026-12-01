@@ -244,6 +244,9 @@ const state = {
 
 const el = (id) => document.getElementById(id);
 
+const HEART_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>';
+
 /* ── Даты релиза ───────────────────────────────────── */
 
 // Фильм, до премьеры которого не больше недели, ещё показываем в каталоге
@@ -962,7 +965,7 @@ function cardHtml(m, opts = {}) {
       <div class="movie-title">${escapeHtml(m.title || "Без названия")}</div>
       <div class="movie-sub">${sub}</div>
     </a>
-    <button class="heart ${isFav ? "saved" : ""}" data-id="${m.id}" aria-label="${isFav ? "Убрать из избранного" : "В избранное"}">${isFav ? "♥" : "♡"}</button>
+        <button class="heart ${isFav ? "saved" : ""}" data-id="${m.id}" aria-label="${isFav ? "Убрать из избранного" : "В избранное"}" aria-pressed="${isFav}">${HEART_SVG}</button>
   </article>`;
 }
 
@@ -1407,15 +1410,15 @@ function paintFavorites() {
   document.querySelectorAll(".heart").forEach((b) => {
     const active = state.favorites.includes(Number(b.dataset.id));
     b.classList.toggle("saved", active);
-    b.textContent = active ? "♥" : "♡";
+    b.setAttribute("aria-pressed", String(active));
+    b.setAttribute("aria-label", active ? "Убрать из избранного" : "В избранное");
   });
   document.querySelectorAll(".fav-btn").forEach((b) => {
     const active = state.favorites.includes(Number(b.dataset.id));
     b.classList.toggle("active", active);
     b.setAttribute("aria-pressed", String(active));
-    const label = b.querySelector("span");
-    if (label) label.textContent = active ? "В избранном" : "В избранное";
-    else b.textContent = active ? "♥ В избранном" : "♡ В избранное";
+    b.setAttribute("aria-label", active ? "Убрать из избранного" : "В избранное");
+    b.title = active ? "Убрать из избранного" : "В избранное";
   });
   document.querySelectorAll("#feature [data-heart]").forEach((b) => {
     b.textContent = state.favorites.includes(Number(b.dataset.heart)) ? "♥ В избранном" : "♡ В избранное";
@@ -1650,7 +1653,7 @@ function moviePageHtml(m) {
       ${metaStrip}
       <div class="chips">${genreChips}</div>
       <div class="movie-actions">
-        <button class="fav-btn ${isFav ? "active" : ""}" data-id="${m.id}" title="В избранное" aria-pressed="${isFav}"><svg class="fav-heart" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>${isFav ? "В избранном" : "В избранное"}</span></button>
+        <button class="fav-btn ${isFav ? "active" : ""}" data-id="${m.id}" title="${isFav ? "Убрать из избранного" : "В избранное"}" aria-label="${isFav ? "Убрать из избранного" : "В избранное"}" aria-pressed="${isFav}">${HEART_SVG}</button>
         ${m.trailer ? `<button class="primary trailer-btn" data-trailer="${escapeAttr(m.trailer)}">▶ Трейлер</button>` : ""}
         <button class="movie-action share-btn" data-share="${m.id}" title="Скопировать постоянную ссылку на фильм">Поделиться</button>
       </div>
@@ -1997,6 +2000,10 @@ function bindEvents() {
     if (heart) {
       e.stopPropagation();
       toggleFavorite(Number(heart.dataset.id));
+      heart.classList.remove("is-pop");
+      void heart.offsetWidth;
+      heart.classList.add("is-pop");
+      setTimeout(() => heart.classList.remove("is-pop"), 600);
       return;
     }
     const featOpen = e.target.closest("#feature [data-open]");
