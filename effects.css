@@ -20,7 +20,7 @@ html{overflow-x:clip}
 .eff-marquee{position:relative;width:100vw;margin:10px 0 26px calc(50% - 50vw);overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#0b0e14;padding:12px 0;user-select:none}
 .eff-marquee-track{display:flex;width:max-content;will-change:transform}
 .eff-marquee-group{display:flex;align-items:center;gap:32px;padding-right:32px}
-.eff-marquee-group span{font:700 clamp(34px,5.4vw,74px)/1 Onest,Arial,sans-serif;letter-spacing:-.035em;color:transparent;-webkit-text-stroke:1px #3d4654;white-space:nowrap}
+.eff-marquee-group span{font:700 clamp(34px,5.4vw,74px)/1 Montserrat,Arial,sans-serif;letter-spacing:-.035em;color:transparent;-webkit-text-stroke:1px #3d4654;white-space:nowrap}
 .eff-marquee-group .dot{-webkit-text-stroke:0;color:var(--blue);font-size:.55em}
 
 #collectionsPage .eff-coll-layout{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(300px,.88fr);gap:44px;align-items:start}
