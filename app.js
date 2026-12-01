@@ -231,6 +231,7 @@ const state = {
   collections: [], // пользовательские подборки (data/collections.json)
   collId: null, // открытая подборка (#collections/<id>)
   genre: "",    // активный жанр (чипсы)
+  genreExclude: new Set(), // исключённые жанры (чипсы, второй клик)
   countries: [], // страны из данных: [{ name, label, count }]
   countryInclude: new Set(), // показывать только эти страны
   countryExclude: new Set(), // исключить эти страны
@@ -501,13 +502,6 @@ function fillControls() {
   // предлагаться в выпадающих списках
   const maxYear = Math.min(Math.max(...years), new Date().getFullYear());
 
-  state.genres.forEach((g) => {
-    const opt = document.createElement("option");
-    opt.value = g.id;
-    opt.textContent = "не: " + g.name;
-    el("genreExclude").appendChild(opt);
-  });
-
   for (const sel of [el("yearFrom"), el("yearTo")]) {
     for (let y = maxYear; y >= minYear; y--) {
       const opt = document.createElement("option");
@@ -540,16 +534,39 @@ function buildChips() {
   chips.addEventListener("click", (e) => {
     const chip = e.target.closest(".chip");
     if (!chip) return;
-    setGenre(chip.dataset.genre);
+    toggleGenreChip(chip.dataset.genre);
   });
+}
+
+function paintGenreChips() {
+  document.querySelectorAll("#chips .chip").forEach((c) => {
+    const id = c.dataset.genre;
+    c.classList.toggle("active", id === state.genre);
+    c.classList.toggle("excluded", Boolean(id) && state.genreExclude.has(Number(id)));
+  });
+}
+
+function toggleGenreChip(rawId) {
+  const id = rawId ? Number(rawId) : 0;
+  if (!id) {
+    state.genre = "";
+    state.genreExclude.clear();
+  } else if (state.genre === rawId) {
+    state.genre = "";
+    state.genreExclude.add(id);
+  } else if (state.genreExclude.has(id)) {
+    state.genreExclude.delete(id);
+  } else {
+    state.genre = rawId;
+  }
+  paintGenreChips();
+  updateFilterHighlight();
+  render();
 }
 
 function setGenre(genreId) {
   state.genre = genreId;
-  document.querySelectorAll("#chips .chip").forEach((c) =>
-    c.classList.toggle("active", c.dataset.genre === genreId)
-  );
-  // жанр и страны живут внутри панели «Фильтры» — подсвечиваем кнопку
+  paintGenreChips();
   updateFilterHighlight();
   render();
 }
@@ -684,7 +701,7 @@ function onCountryScroll() {
 }
 
 function updateFilterHighlight() {
-  el("filterToggle").classList.toggle("has-genre", !!state.genre);
+  el("filterToggle").classList.toggle("has-genre", !!state.genre || state.genreExclude.size > 0);
   el("countryToggle").classList.toggle(
     "has-country",
     state.countryInclude.size > 0 || state.countryExclude.size > 0
@@ -720,7 +737,7 @@ function filterSignature() {
     [...state.countryInclude].sort().join(","),
     [...state.countryExclude].sort().join(","),
     el("search").value,
-    el("genreExclude").value,
+    [...state.genreExclude].sort((a, b) => a - b).join(","),
     el("yearFrom").value,
     el("yearTo").value,
     el("ratingMin").value,
@@ -743,7 +760,6 @@ function filteredList() {
 
   const q = normalizeSearch(el("search").value);
   const genre = state.genre;
-  const genreExclude = el("genreExclude").value;
   const yFrom = el("yearFrom").value;
   const yTo = el("yearTo").value;
   const ratingMin = el("ratingMin").value;
@@ -768,7 +784,7 @@ function filteredList() {
     if (state.countryExclude.size && countries.some((c) => state.countryExclude.has(c))) return false;
     if (state.countryInclude.size && !countries.some((c) => state.countryInclude.has(c))) return false;
     // state.actor уже отфильтровал list выше; здесь применяем остальные фильтры.
-    if (genreExclude && (m.genres || []).includes(Number(genreExclude))) return false;
+    if (state.genreExclude.size && (m.genres || []).some((g) => state.genreExclude.has(g))) return false;
     if (genre && !(m.genres || []).includes(Number(genre))) return false;
     if (yFrom && parseInt(m.year, 10) < Number(yFrom)) return false;
     if (yTo && parseInt(m.year, 10) > Number(yTo)) return false;
@@ -1054,7 +1070,7 @@ function renderFeature() {
       <p>${escapeHtml(movieDescription(m))}</p>
       <div class="feature-actions">
         <button class="primary" data-open="${m.id}">О фильме <span>↗</span></button>
-        <button class="secondary" data-heart="${m.id}">${isFav ? "♥ В избранном" : "＋ В избранное"}</button>
+        <button class="secondary" data-heart="${m.id}">${isFav ? "♥ В избранном" : "♡ В избранное"}</button>
       </div>
     </div>`;
   feature.hidden = false;
@@ -1396,10 +1412,10 @@ function paintFavorites() {
   document.querySelectorAll(".fav-btn").forEach((b) => {
     const active = state.favorites.includes(Number(b.dataset.id));
     b.classList.toggle("active", active);
-    b.textContent = active ? "♥ В избранном" : "＋ В избранное";
+    b.textContent = active ? "♥ В избранном" : "♡ В избранное";
   });
   document.querySelectorAll("#feature [data-heart]").forEach((b) => {
-    b.textContent = state.favorites.includes(Number(b.dataset.heart)) ? "♥ В избранном" : "＋ В избранное";
+    b.textContent = state.favorites.includes(Number(b.dataset.heart)) ? "♥ В избранном" : "♡ В избранное";
   });
 }
 
@@ -1538,15 +1554,15 @@ function moviePageHtml(m) {
     )
     .join("");
 
-  const ratings = [
-    m.rating
-      ? `<span class="rating-pill ${ratingClass(m.rating)}"><span class="label">TMDB</span><span class="val">★ ${Number(m.rating).toFixed(1)}</span></span>`
-      : "",
-    m.kp_rating
-      ? `<span class="rating-pill ${ratingClass(m.kp_rating)}"><span class="label">Кинопоиск</span><span class="val">★ ${Number(m.kp_rating).toFixed(1)}</span></span>`
-      : "",
-    m.runtime ? `<span class="rating-pill"><span class="label">Время</span><span class="val">${runtimeLabel(m.runtime)}</span></span>` : "",
-  ].filter(Boolean).join("");
+  const metaItems = [
+    m.rating ? `<span class="mi score">★ ${Number(m.rating).toFixed(1)}</span>` : "",
+    m.kp_rating ? `<span class="mi">КП ${Number(m.kp_rating).toFixed(1)}</span>` : "",
+    m.year ? `<span class="mi">${escapeHtml(String(m.year))}</span>` : "",
+    m.runtime ? `<span class="mi">${runtimeLabel(m.runtime)}</span>` : "",
+    (m.countries || []).length ? `<span class="mi">${escapeHtml(m.countries.map(countryLabel).join(", "))}</span>` : "",
+    m.director ? `<span class="mi">${escapeHtml(m.director)}</span>` : "",
+  ].filter(Boolean);
+  const metaStrip = metaItems.length ? `<div class="movie-meta-strip">${metaItems.join("")}</div>` : "";
 
   const cast = (state.cast && state.cast[String(m.id)]) || m.cast || [];
   const castHtml = cast.length
@@ -1626,13 +1642,12 @@ function moviePageHtml(m) {
     }
     <div class="hero-text">
       ${premiere ? `<div class="tag">${premiere}</div>` : ""}
-      <h1>${escapeHtml(m.title || "Без названия")}${m.year ? ` <span class="title-year">${escapeHtml(m.year)}</span>` : ""}</h1>
-      ${m.director ? `<p class="movie-byline">Режиссёр: <b>${escapeHtml(m.director)}</b></p>` : ""}
+      <h1>${escapeHtml(m.title || "Без названия")}</h1>
       <p class="movie-sub">${escapeHtml(m.original_title || "")}</p>
-      <div class="ratings">${ratings}</div>
+      ${metaStrip}
       <div class="chips">${genreChips}</div>
       <div class="movie-actions">
-        <button class="fav-btn ${isFav ? "active" : ""}" data-id="${m.id}" title="В избранное">${isFav ? "♥ В избранном" : "＋ В избранное"}</button>
+        <button class="fav-btn ${isFav ? "active" : ""}" data-id="${m.id}" title="В избранное">${isFav ? "♥ В избранном" : "♡ В избранное"}</button>
         ${m.trailer ? `<button class="primary trailer-btn" data-trailer="${escapeAttr(m.trailer)}">▶ Трейлер</button>` : ""}
         <button class="movie-action share-btn" data-share="${m.id}" title="Скопировать постоянную ссылку на фильм">Поделиться</button>
       </div>
@@ -1863,7 +1878,7 @@ function bindEvents() {
 
   // Поиск перерисовывает сетку на каждый символ — даём 150 мс на паузу.
   const renderSearch = debounce(render, 150);
-  for (const id of ["search", "genreExclude", "yearFrom", "yearTo", "ratingMin", "sortSelect"]) {
+  for (const id of ["search", "yearFrom", "yearTo", "ratingMin", "sortSelect"]) {
     const node = el(id);
     const handler = id === "search" ? renderSearch : render;
     node.addEventListener(node.tagName === "INPUT" ? "input" : "change", handler);
@@ -1902,18 +1917,44 @@ function bindEvents() {
   });
 
   el("filterToggle").addEventListener("click", () => {
-    const panel = el("filterPanel");
-    panel.hidden = !panel.hidden;
-    el("filterToggle").querySelector("span").textContent = panel.hidden ? "⌄" : "⌃";
+    const body = el("findbarBody");
+    const btn = el("filterToggle");
+    const collapsed = body.classList.contains("is-collapsed");
+    if (!collapsed) {
+      body.classList.add("is-collapsing");
+      setTimeout(() => {
+        body.classList.remove("is-collapsing");
+        body.classList.add("is-collapsed");
+      }, 170);
+    } else {
+      body.classList.remove("is-collapsed");
+      body.classList.add("is-expanding");
+      setTimeout(() => body.classList.remove("is-expanding"), 300);
+    }
+    btn.setAttribute("aria-expanded", String(collapsed));
+    btn.firstChild.textContent = collapsed ? "Скрыть фильтры " : "Показать фильтры ";
+    btn.querySelector("span").textContent = collapsed ? "⌃" : "⌄";
   });
+
+  const ratingChips = el("ratingChips");
+  if (ratingChips) {
+    ratingChips.addEventListener("click", (e) => {
+      const seg = e.target.closest(".seg");
+      if (!seg) return;
+      ratingChips.querySelectorAll(".seg").forEach((b) => b.classList.toggle("is-active", b === seg));
+      el("ratingMin").value = seg.dataset.rating || "";
+      render();
+    });
+  }
 
   el("resetBtn").addEventListener("click", () => {
     el("search").value = "";
     el("clearSearch").hidden = true;
-    el("genreExclude").value = "";
+    state.genreExclude.clear();
     el("yearFrom").value = "";
     el("yearTo").value = "";
     el("ratingMin").value = "";
+    document.querySelectorAll("#ratingChips .seg").forEach((b) => b.classList.toggle("is-active", !b.dataset.rating));
     el("sortSelect").value = "default";
     state.actor = "";
     clearCountries();

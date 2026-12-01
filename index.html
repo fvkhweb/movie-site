@@ -25,9 +25,9 @@
   <link rel="preconnect" href="https://imagetmdb.com">
   <link rel="preconnect" href="https://cdn.statically.io">
   <link rel="dns-prefetch" href="https://image.tmdb.org">
-  <link rel="stylesheet" href="fonts/fonts.css?v=97c82220">
-  <link rel="stylesheet" href="style.css?v=e803c044">
-  <link rel="stylesheet" href="effects.css?v=8">
+  <link rel="stylesheet" href="fonts/fonts.css?v=onest1">
+  <link rel="stylesheet" href="style.css?v=onest1">
+  <link rel="stylesheet" href="effects.css?v=9">
 </head>
 <body>
   <header>
@@ -58,56 +58,85 @@
       <div class="intro-note">Не бесконечный выбор.<br>Только фильмы, которые<br>стоит добавить в список.</div>
     </section>
 
-    <div class="toolbar">
-      <label class="searchbox">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
-        <input id="search" placeholder="Название фильма или актёр..." autocomplete="off">
-        <button id="clearSearch" class="iconbtn small" title="Очистить" hidden>✕</button>
-      </label>
-      <select class="select" id="sortSelect" title="Сортировка">
-        <option value="default">Сначала популярные</option>
-        <option value="rating_desc">По рейтингу</option>
-        <option value="kp_rating_desc">Рейтинг Кинопоиска</option>
-        <option value="year_desc">Сначала новые</option>
-        <option value="year_asc">Сначала старые</option>
-        <option value="title_asc">По названию</option>
-        <option value="runtime_desc">По длительности</option>
-      </select>
-      <button class="filtertoggle" id="randomBtn" title="Случайный фильм из текущей подборки">🎲 Случайный</button>
-      <button class="filtertoggle" id="filterToggle" title="Дополнительные фильтры">Фильтры <span>⌄</span></button>
-      <div class="country-dropdown" id="countryDropdown">
-        <button class="filtertoggle" id="countryToggle" aria-expanded="false" aria-haspopup="true" title="Фильтр по странам">
-          Страны <b class="country-badge" id="countryBadge" hidden>0</b> <span>⌄</span>
-        </button>
-        <div class="country-popover" id="countryPopover" hidden>
-          <div class="country-popover-head">
-            <input class="country-search" id="countrySearch" placeholder="Найти страну..." autocomplete="off">
-            <button type="button" class="country-clear" id="countryClear">Сбросить страны</button>
+    <section class="findbar" id="filters" aria-labelledby="findTitle">
+      <div class="wrap findbar-grid">
+        <div class="findbar-head">
+          <h2 id="findTitle">Найти фильм</h2>
+          <p>Жанр, рейтинг, страны и годы — без бесконечного скролла.</p>
+          <button class="findbar-collapse" id="filterToggle" type="button" aria-expanded="true" aria-controls="findbarBody">Скрыть фильтры <span>⌃</span></button>
+        </div>
+
+        <div class="findbar-body" id="findbarBody">
+          <div class="toolbar">
+            <label class="searchbox">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+              <input id="search" placeholder="Название фильма или актёр..." autocomplete="off">
+              <button id="clearSearch" class="iconbtn small" title="Очистить" hidden>✕</button>
+            </label>
+            <select class="select" id="sortSelect" title="Сортировка">
+              <option value="default">Сначала популярные</option>
+              <option value="rating_desc">По рейтингу</option>
+              <option value="kp_rating_desc">Рейтинг Кинопоиска</option>
+              <option value="year_desc">Сначала новые</option>
+              <option value="year_asc">Сначала старые</option>
+              <option value="title_asc">По названию</option>
+              <option value="runtime_desc">По длительности</option>
+            </select>
+            <button class="filtertoggle findbar-luck" id="randomBtn" title="Случайный фильм из текущей подборки">Мне повезёт</button>
           </div>
-          <div class="country-grid" id="countryChips"></div>
-          <div class="country-foot">
-            <span>Клик — включить · ещё раз — исключить · третий — снять</span>
-            <span class="country-foot-count" id="countrySummary"></span>
+
+          <div class="filterpanel" id="filterPanel">
+            <div class="findbar-genres">
+              <span class="findbar-label">Жанр</span>
+              <div class="chips" id="chips"></div>
+            </div>
+            <p class="findbar-hint">Клик — включить · ещё раз — исключить · третий — снять</p>
+
+            <div class="findbar-meta">
+              <span class="metafield-label">Рейтинг</span>
+              <div class="segmented" id="ratingChips" role="group" aria-label="Минимальный рейтинг">
+                <button class="seg is-active" type="button" data-rating="">Любой</button>
+                <button class="seg" type="button" data-rating="9">9+</button>
+                <button class="seg" type="button" data-rating="8">8+</button>
+                <button class="seg" type="button" data-rating="7">7+</button>
+                <button class="seg" type="button" data-rating="6">6+</button>
+                <button class="seg" type="button" data-rating="5">5+</button>
+              </div>
+              <select class="select sr-only" id="ratingMin" title="Рейтинг не ниже" tabindex="-1" aria-hidden="true">
+                <option value="">Любой рейтинг</option>
+                <option value="9">★ 9+</option>
+                <option value="8">★ 8+</option>
+                <option value="7">★ 7+</option>
+                <option value="6">★ 6+</option>
+                <option value="5">★ 5+</option>
+              </select>
+
+              <label class="yearfield">Год от <select id="yearFrom" title="Год от"><option value="">любой</option></select></label>
+              <label class="yearfield">Год до <select id="yearTo" title="Год до"><option value="">любой</option></select></label>
+
+              <div class="country-dropdown" id="countryDropdown">
+                <button class="filtertoggle findbar-country" id="countryToggle" aria-expanded="false" aria-haspopup="true" title="Фильтр по странам">
+                  Страны <b class="country-badge" id="countryBadge" hidden>0</b> <span>⌄</span>
+                </button>
+                <div class="country-popover" id="countryPopover" hidden>
+                  <div class="country-popover-head">
+                    <input class="country-search" id="countrySearch" placeholder="Найти страну..." autocomplete="off">
+                    <button type="button" class="country-clear" id="countryClear">Сбросить страны</button>
+                  </div>
+                  <div class="country-grid" id="countryChips"></div>
+                  <div class="country-foot">
+                    <span>Клик — включить · ещё раз — исключить · третий — снять</span>
+                    <span class="country-foot-count" id="countrySummary"></span>
+                  </div>
+                </div>
+              </div>
+
+              <button class="findbar-reset" id="resetBtn" title="Сбросить все фильтры">Сбросить</button>
+            </div>
           </div>
         </div>
       </div>
-      <button class="filtertoggle" id="resetBtn" title="Сбросить все фильтры">Сбросить <span>↺</span></button>
-    </div>
-
-    <div class="filterpanel" id="filterPanel" hidden>
-      <div class="chips" id="chips"></div>
-      <select class="select" id="ratingMin" title="Рейтинг не ниже">
-        <option value="">Любой рейтинг</option>
-        <option value="9">★ 9+</option>
-        <option value="8">★ 8+</option>
-        <option value="7">★ 7+</option>
-        <option value="6">★ 6+</option>
-        <option value="5">★ 5+</option>
-      </select>
-      <select class="select" id="yearFrom" title="Год от"><option value="">Год от</option></select>
-      <select class="select" id="yearTo" title="Год до"><option value="">Год до</option></select>
-      <select class="select" id="genreExclude" title="Исключить жанр"><option value="">Не исключать</option></select>
-    </div>
+    </section>
 
     <div class="section-head"><div class="section-title">ВЫБОР РЕДАКЦИИ</div><div class="section-meta">01 / FEATURED</div></div>
     <section class="feature" id="feature" hidden></section>
@@ -183,8 +212,8 @@
     <a href="#saved" data-tab="saved"><span>♡</span>Избранное</a>
   </nav>
 
-  <script src="app.js?v=6110284a"></script>
-  <script src="effects.js?v=8"></script>
+  <script src="app.js?v=panel1"></script>
+  <script src="effects.js?v=9"></script>
   <script>
     if ("serviceWorker" in navigator) {
       addEventListener("load", () => navigator.serviceWorker.register("sw.js"));
