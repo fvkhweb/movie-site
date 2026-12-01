@@ -1557,20 +1557,22 @@ function moviePageHtml(m) {
     .map((gid) => (state.genres.find((g) => g.id === gid) || {}).name)
     .filter(Boolean)
     .map((name) => `<span class="chip">${escapeHtml(name)}</span>`)
-    .concat(
-      (m.countries || []).map((c) => `<span class="chip chip-country">${escapeHtml(c)}</span>`)
-    )
     .join("");
 
-  const metaItems = [
+  const metaTop = [
     m.rating ? `<span class="mi score ${ratingClass(m.rating)}">★ ${Number(m.rating).toFixed(1)}</span>` : "",
     m.kp_rating ? `<span class="mi kp ${ratingClass(m.kp_rating)}">КП ${Number(m.kp_rating).toFixed(1)}</span>` : "",
     m.year ? `<span class="mi">${escapeHtml(String(m.year))}</span>` : "",
     m.runtime ? `<span class="mi">${runtimeLabel(m.runtime)}</span>` : "",
+  ].filter(Boolean);
+  const metaBottom = [
     (m.countries || []).length ? `<span class="mi">${escapeHtml(m.countries.map(countryLabel).join(", "))}</span>` : "",
     m.director ? `<span class="mi">${escapeHtml(m.director)}</span>` : "",
   ].filter(Boolean);
-  const metaStrip = metaItems.length ? `<div class="movie-meta-strip">${metaItems.join("")}</div>` : "";
+  const metaStrip =
+    metaTop.length || metaBottom.length
+      ? `<div class="movie-meta-strip">${metaTop.length ? `<div class="mi-row">${metaTop.join("")}</div>` : ""}${metaBottom.length ? `<div class="mi-row">${metaBottom.join("")}</div>` : ""}</div>`
+      : "";
 
   const cast = (state.cast && state.cast[String(m.id)]) || m.cast || [];
   const castHtml = cast.length

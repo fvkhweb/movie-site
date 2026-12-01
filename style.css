@@ -543,10 +543,11 @@ body[data-view="collection"] footer{display:none}
 
 /* ── Мета-строка фильма ── */
 .movie-meta-strip{
-  display:flex;flex-wrap:wrap;align-items:center;margin:14px 0 16px;
+  display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:14px 0 16px;
   font-family:Montserrat,Arial,sans-serif;font-size:12px;font-weight:600;
   letter-spacing:.7px;text-transform:uppercase;color:#aab4c3;
 }
+.mi-row{display:flex;flex-wrap:wrap;align-items:center}
 .movie-meta-strip .mi{position:relative;padding:0 18px;line-height:1.4;white-space:nowrap}
 .movie-meta-strip .mi:first-child{padding-left:0}
 .movie-meta-strip .mi+.mi::before{
