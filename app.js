@@ -1566,7 +1566,7 @@ function moviePageHtml(m) {
 
   const cast = (state.cast && state.cast[String(m.id)]) || m.cast || [];
   const castHtml = cast.length
-    ? `<div class="cast-section"><h3>В главных ролях</h3><div class="cast-row">${cast
+    ? `<div class="cast-section"><h3>Актёры</h3><div class="cast-row">${cast
         .map(
           (c) => `
       <div class="cast-card" data-actor="${escapeAttr(c.name)}" title="Фильмы актёра">
@@ -1576,7 +1576,7 @@ function moviePageHtml(m) {
                 const ps = personPhotoSources(c.photo);
                 return `<img alt="${escapeAttr(c.name)}" loading="lazy" src="${escapeAttr(ps.src)}" data-fallback="${escapeAttr(ps.fallback)}">`;
               })()
-            : `<div class="cast-photo-empty">🎭</div>`
+            : `<div class="cast-photo-empty">${escapeHtml((c.name || "?").trim().charAt(0).toUpperCase())}</div>`
         }
         <div class="cast-name">${escapeHtml(c.name)}</div>
         ${c.character ? `<div class="cast-role">${escapeHtml(c.character)}</div>` : ""}
@@ -1587,14 +1587,14 @@ function moviePageHtml(m) {
 
   const facts = (m.facts || []).slice(0, 5);
   const factsHtml = facts.length
-    ? `<div class="facts-section"><h3>💡 Интересные факты</h3><ul>${facts
+    ? `<div class="facts-section"><h3>Интересные факты</h3><ul>${facts
         .map((f) => `<li>${escapeHtml(f)}</li>`)
         .join("")}</ul></div>`
     : "";
 
   const similar = (m.similar || []).map(movieById).filter(Boolean).slice(0, 10);
   const similarHtml = similar.length
-    ? `<div class="similar-section"><h3>🎯 Похожее</h3><div class="similar-row">${similar
+    ? `<div class="similar-section"><h3>Похожее</h3><div class="similar-row">${similar
         .map(
           (s) => `
       <a class="similar-card" href="#movie/${s.id}" data-id="${s.id}">
@@ -1608,7 +1608,7 @@ function moviePageHtml(m) {
   const series = seriesParts(m);
   const seriesHtml =
     series.length > 1
-      ? `<div class="series-section"><h3>🎬 Серия «${escapeHtml((m.series && m.series.name) || "Фильмы")}»</h3><div class="series-row">${series
+      ? `<div class="series-section"><h3>Серия «${escapeHtml((m.series && m.series.name) || "Фильмы")}»</h3><div class="series-row">${series
           .map(
             (s, i) => `
       <a class="series-card${s.id === m.id ? " current" : ""}" href="#movie/${s.id}" data-id="${s.id}"${s.id === m.id ? ' aria-current="page"' : ""}>
@@ -1655,9 +1655,9 @@ function moviePageHtml(m) {
   </div>
   <div class="wrap movie-page-body">
     <div class="overview-block"><p class="overview">${escapeHtml(movieDescription(m) || "Описание отсутствует.")}</p></div>
+    ${castHtml}
     ${factsHtml}
     ${seriesHtml}
-    ${castHtml}
     ${similarHtml}
   </div>`;
 }

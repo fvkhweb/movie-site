@@ -636,3 +636,14 @@ button,input,select,textarea,.navlinks,.favcount,.eyebrow,.section-meta,.chip,.f
   .anim,.findbar-body.is-expanding,#moviePage:not([hidden]),#collectionsPage:not([hidden]),#railsPage:not([hidden]){animation:none;transition:none;transform:none;opacity:1}
   #feature .feature-actions .primary::before,#feature .feature-actions .primary::after{animation:none}
 }
+
+/* ── Актёры крупнее ── */
+.movie-page-body .cast-row{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:26px 18px}
+.movie-page-body .cast-card img,.movie-page-body .cast-photo-empty{width:132px;height:132px;border-radius:50%}
+.movie-page-body .cast-name{font-size:14.5px;margin-top:10px}
+.movie-page-body .cast-role{font-size:11px;margin-top:5px}
+@media(max-width:650px){
+  .movie-page-body .cast-row{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:20px 12px}
+  .movie-page-body .cast-card img,.movie-page-body .cast-photo-empty{width:104px;height:104px}
+  .movie-page-body .cast-name{font-size:13px}
+}
