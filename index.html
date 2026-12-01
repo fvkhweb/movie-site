@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://cdn.statically.io">
   <link rel="dns-prefetch" href="https://image.tmdb.org">
   <link rel="stylesheet" href="fonts/fonts.css?v=onest1">
-  <link rel="stylesheet" href="style.css?v=fonts2">
+  <link rel="stylesheet" href="style.css?v=btn3">
   <link rel="stylesheet" href="effects.css?v=10">
 </head>
 <body>
@@ -58,12 +58,15 @@
       <div class="intro-note">Не бесконечный выбор.<br>Только фильмы, которые<br>стоит добавить в список.</div>
     </section>
 
+    <div class="section-head"><div class="section-title">ВЫБОР РЕДАКЦИИ</div><div class="section-meta">01 / FEATURED</div></div>
+    <section class="feature" id="feature" hidden></section>
+
     <section class="findbar" id="filters" aria-labelledby="findTitle">
       <div class="wrap findbar-grid">
         <div class="findbar-head">
           <h2 id="findTitle">Найти фильм</h2>
           <p>Жанр, рейтинг, страны и годы — без бесконечного скролла.</p>
-          <button class="findbar-collapse" id="filterToggle" type="button" aria-expanded="true" aria-controls="findbarBody">Скрыть фильтры <span>⌃</span></button>
+          <button class="findbar-collapse" id="filterToggle" type="button" aria-expanded="true" aria-controls="findbarBody">Скрыть фильтры <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         </div>
 
         <div class="findbar-body" id="findbarBody">
@@ -116,7 +119,7 @@
 
               <div class="country-dropdown" id="countryDropdown">
                 <button class="filtertoggle findbar-country" id="countryToggle" aria-expanded="false" aria-haspopup="true" title="Фильтр по странам">
-                  Страны <b class="country-badge" id="countryBadge" hidden>0</b> <span>⌄</span>
+                  Страны <b class="country-badge" id="countryBadge" hidden>0</b> <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                 </button>
                 <div class="country-popover" id="countryPopover" hidden>
                   <div class="country-popover-head">
@@ -137,9 +140,6 @@
         </div>
       </div>
     </section>
-
-    <div class="section-head"><div class="section-title">ВЫБОР РЕДАКЦИИ</div><div class="section-meta">01 / FEATURED</div></div>
-    <section class="feature" id="feature" hidden></section>
 
     <section class="catalog-section" id="catalog">
       <div class="section-head">
@@ -212,7 +212,7 @@
     <a href="#saved" data-tab="saved"><span>♡</span>Избранное</a>
   </nav>
 
-  <script src="app.js?v=cast1"></script>
+  <script src="app.js?v=btn3"></script>
   <script src="effects.js?v=10"></script>
   <script>
     if ("serviceWorker" in navigator) {

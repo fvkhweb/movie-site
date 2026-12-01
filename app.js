@@ -1412,7 +1412,10 @@ function paintFavorites() {
   document.querySelectorAll(".fav-btn").forEach((b) => {
     const active = state.favorites.includes(Number(b.dataset.id));
     b.classList.toggle("active", active);
-    b.textContent = active ? "♥ В избранном" : "♡ В избранное";
+    b.setAttribute("aria-pressed", String(active));
+    const label = b.querySelector("span");
+    if (label) label.textContent = active ? "В избранном" : "В избранное";
+    else b.textContent = active ? "♥ В избранном" : "♡ В избранное";
   });
   document.querySelectorAll("#feature [data-heart]").forEach((b) => {
     b.textContent = state.favorites.includes(Number(b.dataset.heart)) ? "♥ В избранном" : "♡ В избранное";
@@ -1647,7 +1650,7 @@ function moviePageHtml(m) {
       ${metaStrip}
       <div class="chips">${genreChips}</div>
       <div class="movie-actions">
-        <button class="fav-btn ${isFav ? "active" : ""}" data-id="${m.id}" title="В избранное">${isFav ? "♥ В избранном" : "♡ В избранное"}</button>
+        <button class="fav-btn ${isFav ? "active" : ""}" data-id="${m.id}" title="В избранное" aria-pressed="${isFav}"><svg class="fav-heart" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>${isFav ? "В избранном" : "В избранное"}</span></button>
         ${m.trailer ? `<button class="primary trailer-btn" data-trailer="${escapeAttr(m.trailer)}">▶ Трейлер</button>` : ""}
         <button class="movie-action share-btn" data-share="${m.id}" title="Скопировать постоянную ссылку на фильм">Поделиться</button>
       </div>
@@ -1799,6 +1802,10 @@ function bindMovieBodyActions(root) {
     const fav = e.target.closest(".fav-btn");
     if (fav) {
       toggleFavorite(Number(fav.dataset.id));
+      fav.classList.remove("is-pop");
+      void fav.offsetWidth;
+      fav.classList.add("is-pop");
+      setTimeout(() => fav.classList.remove("is-pop"), 600);
       return;
     }
     const share = e.target.closest("[data-share]");
@@ -1933,7 +1940,6 @@ function bindEvents() {
     }
     btn.setAttribute("aria-expanded", String(collapsed));
     btn.firstChild.textContent = collapsed ? "Скрыть фильтры " : "Показать фильтры ";
-    btn.querySelector("span").textContent = collapsed ? "⌃" : "⌄";
   });
 
   const ratingChips = el("ratingChips");
