@@ -353,6 +353,7 @@ def enrich_candidate(item):
         "director": director,
         "rating": round(vote_average or 0, 1),
         "rating_tmdb": round(vote_average or 0, 1),
+        "vote_count": vote_count,
         "imdb_rating": None,
         "rating_source": "tmdb",
         "popularity": round(popularity or 0, 1),

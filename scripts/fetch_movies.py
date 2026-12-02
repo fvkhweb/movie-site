@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.parse import quote
 
 from similar import repair_similar
+from ratings import sanitize_ratings
 
 TMDB_API_KEY = os.environ["TMDB_API_KEY"]
 POISKKINO_API_KEY = os.environ.get("POISKKINO_API_KEY", "")
@@ -1681,6 +1682,11 @@ def build_catalog():
     repair_similar(movies, {m["id"]: m.get("cast") for m in movies})
     linked = sum(len(m.get("similar") or []) for m in movies)
     print(f"похожее: {linked} ссылок")
+
+    # Оценка TMDB с парой голосов — не рейтинг: гасим нулём, клиенты её скрывают
+    hidden_ratings = sanitize_ratings(movies)
+    if hidden_ratings:
+        print(f"оценки: скрыто {len(hidden_ratings)} без достаточного числа голосов")
 
     # cast.json и индекс актёров собираем ДО чистки записей
     cast_map = {str(m["id"]): m.get("cast", []) for m in movies}

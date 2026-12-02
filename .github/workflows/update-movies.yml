@@ -30,12 +30,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Нужна история по data/movies.json. При depth=1 git считает последним
+          # коммитом файла сам HEAD, поэтому после любого коммита сайта или
+          # релиза проверка ниже видит «данные обновлены сегодня» и пропускает
+          # импорт. Полная история без блобов: 500 МБ постеров не качаются.
+          fetch-depth: 0
+          filter: blob:none
       - name: Проверить, обновлялись ли данные сегодня
         id: fresh
         run: |
           last=$(git log -1 --format=%cs -- data/movies.json)
+          last_sha=$(git log -1 --format=%h -- data/movies.json)
           today=$(date -u +%F)
-          echo "последнее обновление данных: $last, сегодня: $today"
+          echo "последнее обновление данных: $last (коммит $last_sha), сегодня: $today"
           if [ "$last" = "$today" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
