@@ -3,7 +3,8 @@
 #   .\release.ps1 -VersionCode 3 -VersionName 1.1.0 -Notes "Что нового 1","Что нового 2"
 #
 # Единственный способ выпустить обновление. Скрипт собирает release-APK,
-# кладёт его и latest.json в movie-site/app/, коммитит и пушит.
+# кладёт его и latest.json в movie-site/app/, коммитит, пушит и создаёт
+# GitHub-релиз с APK — из него обновления берёт Orion Store.
 # Подробности и правила — в ../AGENTS.md.
 
 param(
@@ -11,7 +12,8 @@ param(
     [string]$VersionName,
     [string[]]$Notes = @(),
     [switch]$Force,
-    [switch]$NoPush
+    [switch]$NoPush,
+    [switch]$NoRelease
 )
 
 $ErrorActionPreference = "Stop"
@@ -29,6 +31,16 @@ function Invoke-Git([string[]]$arguments) {
     $previous = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
     $null = & git @arguments 2>$null
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = $previous
+    return $code
+}
+
+function Invoke-Gh([string[]]$arguments) {
+    # gh складывает прогресс и предупреждения в stderr — гасим его, смотрим код возврата
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $null = & gh @arguments 2>$null
     $code = $LASTEXITCODE
     $ErrorActionPreference = $previous
     return $code
@@ -134,7 +146,50 @@ try {
     Pop-Location
 }
 
-# --- 7. Ждём, пока GitHub Pages отдаст новую версию ---
+# --- 7. GitHub-релиз: из него берёт версии Orion Store ---
+$tag = "v$name"
+if ($NoRelease) {
+    Write-Host "NoRelease: GitHub-релиз $tag не создаём" -ForegroundColor Yellow
+} elseif (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
+    Write-Host "GitHub CLI (gh) не найден — релиз $tag не создан." -ForegroundColor Yellow
+    Write-Host "  winget install --id GitHub.cli -e" -ForegroundColor Yellow
+    Write-Host "  gh auth login" -ForegroundColor Yellow
+    Write-Host "  Потом вручную: gh release create $tag `"$apkPath`" --title `"$name`"" -ForegroundColor Yellow
+} else {
+    $notesBody = if ($Notes.Count -gt 0) {
+        ($Notes | ForEach-Object { "- $_" }) -join "`n"
+    } else {
+        "Релиз $name."
+    }
+    $notesBody += "`n`nSHA-256: ``$hash``"
+    $notesFile = Join-Path ([System.IO.Path]::GetTempPath()) "whattowatch-$code-notes.md"
+    [System.IO.File]::WriteAllText($notesFile, $notesBody, $utf8)
+
+    $exists = (Invoke-Gh @("release", "view", $tag)) -eq 0
+
+    if ($exists -and -not $Force) {
+        Write-Host "Релиз $tag уже есть на GitHub — пропускаю (перезапись только с -Force)" -ForegroundColor Yellow
+    } elseif ($exists) {
+        $uploaded = (Invoke-Gh @("release", "upload", $tag, $apkPath, "--clobber")) -eq 0
+        $null = Invoke-Gh @("release", "edit", $tag, "--title", $name, "--notes-file", $notesFile)
+        if ($uploaded) {
+            Write-Host "GitHub-релиз обновлён: https://github.com/fvkhweb/movie-site/releases/tag/$tag" -ForegroundColor Green
+        } else {
+            Write-Host "Не удалось перезалить APK в релиз $tag — проверь gh auth status" -ForegroundColor Yellow
+        }
+    } else {
+        $created = (Invoke-Gh @("release", "create", $tag, $apkPath, "--title", $name, "--notes-file", $notesFile, "--target", "main", "--latest")) -eq 0
+        if ($created) {
+            Write-Host "GitHub-релиз: https://github.com/fvkhweb/movie-site/releases/tag/$tag" -ForegroundColor Green
+        } else {
+            Write-Host "GitHub-релиз $tag не создан — проверь 'gh auth status' или создай вручную:" -ForegroundColor Yellow
+            Write-Host "  gh release create $tag `"$apkPath`" --title `"$name`" --notes-file `"$notesFile`"" -ForegroundColor Yellow
+        }
+    }
+    Remove-Item $notesFile -Force -ErrorAction SilentlyContinue
+}
+
+# --- 8. Ждём, пока GitHub Pages отдаст новую версию ---
 $base = "https://fvkhweb.github.io/movie-site/app/latest.json"
 $live = $false
 for ($i = 1; $i -le 12 -and -not $live; $i++) {
