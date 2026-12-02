@@ -34,11 +34,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -57,11 +61,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ru.fvkhweb.movies.R
 import ru.fvkhweb.movies.data.model.Genre
 import ru.fvkhweb.movies.data.model.Movie
 import ru.fvkhweb.movies.ui.CountryOption
@@ -85,6 +91,7 @@ import ru.fvkhweb.movies.ui.theme.Blue2
 import ru.fvkhweb.movies.ui.theme.Line
 import ru.fvkhweb.movies.ui.theme.Muted
 import ru.fvkhweb.movies.ui.theme.Panel
+import ru.fvkhweb.movies.ui.theme.Soft
 import ru.fvkhweb.movies.ui.theme.White
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -151,7 +158,17 @@ fun CatalogScreen(
                     )
                 }
                 Spacer(Modifier.weight(1f))
-                SecondaryButton("↻", viewModel::refresh)
+                IconButton(
+                    onClick = viewModel::refresh,
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Icon(
+                        Icons.Filled.Refresh,
+                        contentDescription = "Обновить каталог",
+                        tint = Soft,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
 
             SyncStatus(
@@ -174,6 +191,7 @@ fun CatalogScreen(
                     text = filters.sort.label,
                     onClick = { showSort = true },
                     modifier = Modifier.weight(1f),
+                    trailingIcon = Icons.Filled.KeyboardArrowDown,
                 )
                 SecondaryButton(
                     text = if (filters.activeFilters > 0) "Фильтры · ${filters.activeFilters}" else "Фильтры",
@@ -181,11 +199,17 @@ fun CatalogScreen(
                     modifier = Modifier.weight(1f),
                     active = filters.activeFilters > 0,
                 )
-                SecondaryButton(
-                    text = "Рандом",
+                IconButton(
                     onClick = { viewModel.randomMovie()?.let { onOpenMovie(it.id) } },
-                    modifier = Modifier.width(112.dp),
-                )
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_shuffle),
+                        contentDescription = "Случайный фильм",
+                        tint = Soft,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
 
             Row(
@@ -206,16 +230,18 @@ fun CatalogScreen(
                 ) {
                     filters.genre?.let { id ->
                         Chip(
-                            text = state.genreName(id) + "  ✕",
+                            text = state.genreName(id),
                             selected = true,
                             onClick = { viewModel.setGenre(null) },
+                            trailingIcon = Icons.Filled.Close,
                         )
                     }
                     filters.actor?.let { name ->
                         Chip(
-                            text = name + "  ✕",
+                            text = name,
                             selected = true,
                             onClick = { viewModel.setActor(null) },
+                            trailingIcon = Icons.Filled.Close,
                         )
                     }
                 }
@@ -542,13 +568,14 @@ private fun SearchField(
                     inner()
                 }
                 if (value.isNotEmpty()) {
-                    Text(
-                        "✕",
-                        style = AppText.body,
-                        color = Muted,
+                    Icon(
+                        Icons.Filled.Close,
+                        contentDescription = "Очистить поиск",
+                        tint = Muted,
                         modifier = Modifier
+                            .size(18.dp)
                             .clickScale(scaleDown = 0.85f) { onValueChange("") }
-                            .padding(6.dp),
+                            .padding(2.dp),
                     )
                 }
             }
@@ -690,7 +717,12 @@ private fun <T> SelectField(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text("⌄", style = AppText.body, color = Muted)
+            Icon(
+                Icons.Filled.KeyboardArrowDown,
+                contentDescription = null,
+                tint = Muted,
+                modifier = Modifier.size(18.dp),
+            )
         }
         DropdownMenu(
             expanded = expanded,

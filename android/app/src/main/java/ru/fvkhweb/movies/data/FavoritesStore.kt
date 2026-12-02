@@ -2,6 +2,7 @@ package ru.fvkhweb.movies.data
 
 import android.content.Context
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -18,6 +19,12 @@ import org.json.JSONObject
 private val Context.favoritesDataStore by preferencesDataStore(name = "favorites")
 
 /**
+ * Отправная точка для избранного, добавленного до версии 1.6.0 (сентябрь 2020):
+ * любой фильм, добавленный после обновления, получает настоящую метку и идёт выше.
+ */
+private const val LEGACY_ORDER_BASE = 1_600_000_000_000L
+
+/**
  * Избранное и его синхронизация.
  *
  * Список хранится дважды: набором id (для интерфейса) и картой
@@ -30,6 +37,7 @@ class FavoritesStore(private val context: Context) {
     private val idsKey = stringSetPreferencesKey("movie_ids")
     private val mapKey = stringPreferencesKey("sync_map")
     private val codeKey = stringPreferencesKey("sync_code")
+    private val backfilledKey = booleanPreferencesKey("order_backfilled")
 
     private val data = context.favoritesDataStore.data
         .catch { error ->
@@ -58,6 +66,39 @@ class FavoritesStore(private val context: Context) {
         items
             .sortedWith(compareByDescending<Pair<Long, Long>> { it.second }.thenByDescending { it.first })
             .map { it.first }
+    }
+
+    /**
+     * До 1.6.0 приложение не записывало дату добавления, поэтому у старых
+     * избранных метка нулевая и они сваливались в конец списка «по добавлению»
+     * в порядке id. Берём порядок, в котором id лежат в наборе (он совпадает с
+     * порядком добавления) и расставляем метки в прошлом: новые фильмы всё
+     * равно окажутся выше. Метки сохраняются, чтобы порядок больше не менялся.
+     */
+    suspend fun backfillLegacyOrder() {
+        context.favoritesDataStore.edit { prefs ->
+            if (prefs[backfilledKey] == true) return@edit
+            val ids = prefs[idsKey].orEmpty().toList()
+            val map = readMap(prefs)
+            var changed = false
+            ids.forEachIndexed { index, value ->
+                val current = map.optJSONArray(value)
+                val stamp = current?.optLong(0, 0L) ?: 0L
+                if (stamp <= 0L) {
+                    map.put(
+                        value,
+                        JSONArray()
+                            .put(LEGACY_ORDER_BASE + index)
+                            .put(1),
+                    )
+                    changed = true
+                }
+            }
+            if (changed) {
+                prefs[mapKey] = JSONObject().put("v", 1).put("m", map).toString()
+            }
+            prefs[backfilledKey] = true
+        }
     }
 
     suspend fun toggle(id: Long) {

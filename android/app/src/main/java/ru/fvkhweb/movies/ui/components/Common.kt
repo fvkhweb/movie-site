@@ -50,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -119,6 +120,7 @@ fun SectionHead(
     modifier: Modifier = Modifier,
     metaStyle: TextStyle = AppText.meta,
     onClick: (() -> Unit)? = null,
+    trailingIcon: ImageVector? = null,
 ) {
     Row(
         modifier = modifier
@@ -129,9 +131,27 @@ fun SectionHead(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Bottom,
     ) {
-        Text(title, style = AppText.section, color = White)
-        if (meta.isNotBlank()) {
-            Text(meta, style = metaStyle, color = Muted)
+        Text(
+            title,
+            style = AppText.section,
+            color = White,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (meta.isNotBlank() || trailingIcon != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(start = 10.dp),
+            ) {
+                if (meta.isNotBlank()) {
+                    Text(meta, style = metaStyle, color = Muted, maxLines = 1)
+                }
+                if (trailingIcon != null) {
+                    Spacer(Modifier.width(5.dp))
+                    Icon(trailingIcon, contentDescription = null, tint = Muted, modifier = Modifier.size(13.dp))
+                }
+            }
         }
     }
 }
@@ -435,6 +455,7 @@ fun Chip(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    trailingIcon: ImageVector? = null,
 ) {
     val shape = RoundedCornerShape(100.dp)
     val background by animateColorAsState(
@@ -469,11 +490,22 @@ fun Chip(
             .clickScale(scaleDown = 0.93f, onClick = onClick)
             .padding(horizontal = 13.dp, vertical = 8.dp),
     ) {
-        Text(
-            text,
-            style = AppText.chip,
-            color = contentColor,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text,
+                style = AppText.chip,
+                color = contentColor,
+            )
+            if (trailingIcon != null) {
+                Spacer(Modifier.width(6.dp))
+                Icon(
+                    trailingIcon,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(12.dp),
+                )
+            }
+        }
     }
 }
 
@@ -483,6 +515,8 @@ fun PrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     suffix: String? = null,
+    icon: ImageVector? = null,
+    trailingIcon: ImageVector? = null,
 ) {
     Row(
         modifier
@@ -490,13 +524,29 @@ fun PrimaryButton(
             .clip(RoundedCornerShape(9.dp))
             .background(Blue)
             .clickScale(scaleDown = 0.95f, onClick = onClick)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, style = AppText.button, color = Color.White)
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(7.dp))
+        }
+        Text(
+            text,
+            style = AppText.button,
+            color = Color.White,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
         if (suffix != null) {
             Spacer(Modifier.width(6.dp))
-            Text(suffix, style = AppText.button, color = Color.White)
+            Text(suffix, style = AppText.button, color = Color.White, maxLines = 1)
+        }
+        if (trailingIcon != null) {
+            Spacer(Modifier.width(7.dp))
+            Icon(trailingIcon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -507,6 +557,8 @@ fun SecondaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     active: Boolean = false,
+    icon: ImageVector? = null,
+    trailingIcon: ImageVector? = null,
 ) {
     val background by animateColorAsState(
         targetValue = if (active) Blue.copy(alpha = 0.16f) else Color.Transparent,
@@ -530,20 +582,33 @@ fun SecondaryButton(
             .background(background)
             .border(1.dp, stroke, RoundedCornerShape(9.dp))
             .clickScale(scaleDown = 0.95f, onClick = onClick)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(17.dp))
+            Spacer(Modifier.width(7.dp))
+        }
         Text(
             text,
             style = AppText.button,
             color = contentColor,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
+        if (trailingIcon != null) {
+            Spacer(Modifier.width(6.dp))
+            Icon(trailingIcon, contentDescription = null, tint = contentColor, modifier = Modifier.size(17.dp))
+        }
     }
 }
 
 @Composable
 fun CircleButton(
-    glyph: String,
+    icon: ImageVector,
+    contentDescription: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     size: Int = 38,
@@ -557,7 +622,12 @@ fun CircleButton(
             .clickScale(scaleDown = 0.9f, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(glyph, color = White, style = AppText.body.copy(fontSize = (size * 0.42f).sp))
+        Icon(
+            icon,
+            contentDescription = contentDescription,
+            tint = White,
+            modifier = Modifier.size((size * 0.5f).dp),
+        )
     }
 }
 

@@ -27,6 +27,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -184,7 +187,11 @@ fun HomeScreen(
 
         item(span = { GridItemSpan(maxLineSpan) }) {
             Box(Modifier.padding(top = 4.dp)) {
-                SecondaryButton("Смотреть весь каталог  →", onOpenCatalog)
+                SecondaryButton(
+                    "Смотреть весь каталог",
+                    onOpenCatalog,
+                    trailingIcon = Icons.Filled.ArrowForward,
+                )
             }
         }
 
@@ -192,8 +199,9 @@ fun HomeScreen(
             item(span = { GridItemSpan(maxLineSpan) }) {
                 SectionHead(
                     title = "НА СЛУХУ СЕЙЧАС",
-                    meta = "TRENDING NOW · ВСЕ →",
+                    meta = "TRENDING NOW",
                     onClick = { onOpenRail("trending") },
+                    trailingIcon = Icons.Filled.ArrowForward,
                 )
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -213,8 +221,9 @@ fun HomeScreen(
             item(span = { GridItemSpan(maxLineSpan) }) {
                 SectionHead(
                     title = "СКОРО В КИНО",
-                    meta = "COMING SOON · ВСЕ →",
+                    meta = "COMING SOON",
                     onClick = { onOpenRail("upcoming") },
+                    trailingIcon = Icons.Filled.ArrowForward,
                 )
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -391,11 +400,12 @@ private fun FeatureCard(
                 overflow = TextOverflow.Ellipsis,
             )
             Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                PrimaryButton("О фильме", onOpen, suffix = "↗")
+                PrimaryButton("О фильме", onOpen, trailingIcon = Icons.Filled.ArrowForward)
                 SecondaryButton(
-                    if (isFavorite) "♥\uFE0E В избранном" else "＋ В избранное",
+                    if (isFavorite) "В избранном" else "В избранное",
                     onToggleFavorite,
                     active = isFavorite,
+                    icon = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                 )
             }
         }
@@ -423,7 +433,7 @@ private fun GenreCard(item: GenreCount, revealIndex: Int, onClick: () -> Unit) {
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            "${genreEn[item.genre.id] ?: "GENRE"} / ${item.count} ${filmsWord(item.count)}\u00A0↗",
+            "${genreEn[item.genre.id] ?: "GENRE"} / ${item.count} ${filmsWord(item.count)}",
             style = AppText.meta.copy(fontSize = 8.5.sp),
             color = Muted,
             maxLines = 2,

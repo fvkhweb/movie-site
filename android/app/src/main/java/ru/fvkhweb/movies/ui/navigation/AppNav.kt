@@ -304,70 +304,35 @@ private fun NavHostController.navigateTab(route: String) {
 
 @Composable
 private fun AppTabBar(currentRoute: String?, onSelect: (String) -> Unit) {
-    Box(
+    // Панель во всю ширину, без «острова» и рамок: мягкий градиент, чтобы контент
+    // растворялся под ней, иконки с подписями, активный пункт — синий.
+    Column(
         Modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 10.dp),
-        contentAlignment = Alignment.Center,
+            .background(
+                Brush.verticalGradient(
+                    0f to Color.Transparent,
+                    0.45f to Bg.copy(alpha = 0.9f),
+                    1f to Bg,
+                ),
+            )
+            .navigationBarsPadding(),
     ) {
-        // Свечение под островом: даёт ощущение стекла, а не плоской плашки.
-        Box(
-            Modifier
-                .matchParentSize()
-                .blur(26.dp)
-                .background(Blue.copy(alpha = 0.13f), RoundedCornerShape(34.dp)),
-        )
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(66.dp)
-                .shadow(20.dp, dockShape, clip = false)
-                .clip(dockShape)
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color(0xFF202838).copy(alpha = 0.72f),
-                        0.5f to Color(0xFF141A25).copy(alpha = 0.78f),
-                        1f to Color(0xFF0B0F16).copy(alpha = 0.88f),
-                    ),
-                )
-                .border(1.dp, Color.White.copy(alpha = 0.08f), dockShape)
-                .padding(6.dp),
+                .height(58.dp)
+                .padding(horizontal = 8.dp),
         ) {
-                BoxWithConstraints(Modifier.fillMaxSize()) {
-                    val itemWidth = maxWidth / tabs.size
-                    val activeIndex = tabs.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
-                    val indicatorX by animateDpAsState(
-                        targetValue = itemWidth * activeIndex,
-                        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
-                        label = "tab-indicator",
-                    )
-                    Box(
-                        Modifier
-                            .offset(x = indicatorX)
-                            .width(itemWidth)
-                            .fillMaxHeight()
-                            .clip(pillShape)
-                            .background(
-                                Brush.verticalGradient(
-                                    0f to Blue.copy(alpha = 0.30f),
-                                    1f to Blue.copy(alpha = 0.08f),
-                                ),
-                            )
-                            .border(BorderStroke(1.dp, Blue.copy(alpha = 0.42f)), pillShape),
-                    )
-                    Row(Modifier.fillMaxSize()) {
-                        tabs.forEach { tab ->
-                            TabItem(
-                                tab = tab,
-                                active = tab.route == currentRoute,
-                                onClick = { onSelect(tab.route) },
-                            )
-                        }
-                    }
-                }
+            tabs.forEach { tab ->
+                TabItem(
+                    tab = tab,
+                    active = tab.route == currentRoute,
+                    onClick = { onSelect(tab.route) },
+                )
             }
         }
+    }
 }
 
 @Composable
@@ -375,35 +340,25 @@ private fun RowScope.TabItem(tab: TabSpec, active: Boolean, onClick: () -> Unit)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val iconScale by animateFloatAsState(
-        targetValue = when {
-            pressed -> 0.86f
-            active -> 1f
-            else -> 0.9f
-        },
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium),
+        targetValue = if (pressed) 0.88f else 1f,
+        animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium),
         label = "tab-icon-scale",
     )
     val iconTint by animateColorAsState(
         targetValue = if (active) Blue2 else tabInactive,
-        animationSpec = tween(180),
+        animationSpec = tween(160),
         label = "tab-icon-tint",
     )
     val labelColor by animateColorAsState(
-        targetValue = if (active) Color(0xFFE6ECFF) else tabInactive,
-        animationSpec = tween(180),
+        targetValue = if (active) Blue2 else tabInactive,
+        animationSpec = tween(160),
         label = "tab-label-color",
-    )
-    val labelAlpha by animateFloatAsState(
-        targetValue = if (active) 1f else 0.8f,
-        animationSpec = tween(180),
-        label = "tab-label-alpha",
     )
 
     Column(
         Modifier
             .weight(1f)
             .fillMaxHeight()
-            .clip(pillShape)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -417,17 +372,17 @@ private fun RowScope.TabItem(tab: TabSpec, active: Boolean, onClick: () -> Unit)
             contentDescription = tab.label,
             tint = iconTint,
             modifier = Modifier
-                .size(22.dp)
+                .size(23.dp)
                 .graphicsLayer {
                     scaleX = iconScale
                     scaleY = iconScale
                 },
         )
-        Spacer(Modifier.height(3.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
-            tab.label.uppercase(),
-            style = AppText.meta.copy(fontSize = 8.5.sp, letterSpacing = 0.5.sp),
-            color = labelColor.copy(alpha = labelAlpha),
+            tab.label,
+            style = AppText.meta.copy(fontSize = 10.sp, letterSpacing = 0.2.sp),
+            color = labelColor,
             maxLines = 1,
         )
     }

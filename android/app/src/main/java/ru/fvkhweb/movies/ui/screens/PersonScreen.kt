@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.sp
 import ru.fvkhweb.movies.data.Media
 import ru.fvkhweb.movies.data.model.Movie
 import ru.fvkhweb.movies.ui.MainViewModel
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import ru.fvkhweb.movies.ui.components.CircleButton
 import ru.fvkhweb.movies.ui.components.EmptyState
 import ru.fvkhweb.movies.ui.components.LoadingState
@@ -79,7 +81,7 @@ fun PersonScreen(
                     .fillMaxWidth()
                     .staggerReveal(index = 0, duration = 380),
             ) {
-                CircleButton("←", onBack)
+                CircleButton(Icons.AutoMirrored.Filled.ArrowBack, "Назад", onBack)
                 if (person == null) {
                     EmptyState("Актёр не найден в базе.")
                 } else {

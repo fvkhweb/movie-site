@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import ru.fvkhweb.movies.ui.MainViewModel
 import ru.fvkhweb.movies.ui.components.EmptyState
 import ru.fvkhweb.movies.ui.components.MovieCard
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import ru.fvkhweb.movies.ui.components.SecondaryButton
 import ru.fvkhweb.movies.ui.components.gridColumns
 import ru.fvkhweb.movies.ui.filmsWord
@@ -70,7 +72,11 @@ fun RailScreen(
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(Modifier.padding(top = 6.dp, bottom = 4.dp)) {
-                SecondaryButton("← Назад", onBack)
+                SecondaryButton(
+                    "Назад",
+                    onBack,
+                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                )
                 Text(title, style = AppText.h2, color = White, modifier = Modifier.padding(top = 16.dp))
                 Text(
                     "$meta / ${movies.size} ${filmsWord(movies.size)}",

@@ -48,13 +48,13 @@ fun formatSyncCode(code: String): String =
 
 
 enum class SortType(val label: String) {
-    POPULARITY("Сначала популярные"),
-    RATING("По рейтингу"),
-    KP_RATING("Рейтинг Кинопоиска"),
-    YEAR_DESC("Сначала новые"),
-    YEAR_ASC("Сначала старые"),
-    TITLE("По названию"),
-    RUNTIME("По длительности"),
+    POPULARITY("Популярные"),
+    RATING("Рейтинг TMDB"),
+    KP_RATING("Рейтинг КП"),
+    YEAR_DESC("Новые"),
+    YEAR_ASC("Старые"),
+    TITLE("По алфавиту"),
+    RUNTIME("Длительность"),
 }
 
 data class FilterState(
@@ -119,6 +119,9 @@ class MainViewModel(
     init {
         viewModelScope.launch { repository.start() }
         viewModelScope.launch {
+            // Сначала порядок старых избранных, потом синхронизация: иначе обмен
+            // отправит нулевые метки и перезапишет только что проставленные.
+            favoritesStore.backfillLegacyOrder()
             val saved = favoritesStore.code.first()
             _syncCode.value = saved
             _syncStatus.value = if (saved == null) SyncStatus.OFF else SyncStatus.IDLE

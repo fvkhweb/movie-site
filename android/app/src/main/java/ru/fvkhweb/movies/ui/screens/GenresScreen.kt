@@ -139,7 +139,7 @@ private fun GenreTile(item: GenreStat, revealIndex: Int, onClick: () -> Unit) {
                 maxLines = 2,
             )
             Text(
-                "${genreEn[item.genre.id] ?: "GENRE"} / ${item.count} ${filmsWord(item.count)}\u00A0↗",
+                "${genreEn[item.genre.id] ?: "GENRE"} / ${item.count} ${filmsWord(item.count)}",
                 style = AppText.meta.copy(fontSize = 8.5.sp),
                 color = Blue2,
                 modifier = Modifier.padding(top = 6.dp),

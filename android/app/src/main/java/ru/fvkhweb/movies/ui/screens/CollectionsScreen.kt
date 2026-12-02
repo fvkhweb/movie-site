@@ -110,7 +110,7 @@ fun CollectionsScreen(
                             )
                         }
                         Text(
-                            text = "ВСЕ  →",
+                            text = "ВСЕ",
                             style = AppText.meta.copy(letterSpacing = 1.sp),
                             color = Blue2,
                         )

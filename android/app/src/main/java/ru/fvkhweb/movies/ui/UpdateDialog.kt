@@ -115,7 +115,7 @@ private fun UpdateChip(version: String, onClick: () -> Unit) {
     ) {
         Text("ОБНОВА $version", style = AppText.tag, color = Color.White)
         Spacer(Modifier.width(8.dp))
-        Text("УСТАНОВИТЬ ↗", style = AppText.tag, color = Color.White.copy(alpha = 0.85f))
+        Text("УСТАНОВИТЬ", style = AppText.tag, color = Color.White.copy(alpha = 0.85f))
     }
 }
 

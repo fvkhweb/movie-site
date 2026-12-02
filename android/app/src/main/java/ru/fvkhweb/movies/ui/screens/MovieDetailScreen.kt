@@ -28,6 +28,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,6 +43,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -77,7 +85,10 @@ import ru.fvkhweb.movies.ui.theme.White
 import java.util.Locale
 
 /** «Мстители (Коллекция)» → «Мстители»: в заголовке серии хвост лишний. */
-private val COLLECTION_SUFFIX = Regex("\\s*\\((?:коллекция|collection)\\)\\s*", RegexOption.IGNORE_CASE)
+private val COLLECTION_SUFFIX = Regex(
+    "\\s*(\\(|\\[)?\\s*(коллекция|collection)\\s*(\\)|\\])?\\s*$",
+    RegexOption.IGNORE_CASE,
+)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -98,7 +109,7 @@ fun MovieDetailScreen(
             LoadingState()
         } else {
             Column(Modifier.fillMaxSize().statusBarsPadding().padding(12.dp)) {
-                CircleButton("←", onBack)
+                CircleButton(Icons.AutoMirrored.Filled.ArrowBack, "Назад", onBack)
                 EmptyState("Фильм не найден в каталоге.")
             }
         }
@@ -137,7 +148,26 @@ fun MovieDetailScreen(
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(Bg).navigationBarsPadding(),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Bg)
+            .navigationBarsPadding()
+            .drawWithContent {
+                drawContent()
+                // Затемняем верхнюю кромку под строкой статуса: текст не должен
+                // читаться вплотную к часам и батарее.
+                val scrim = 72.dp.toPx()
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        0f to Bg.copy(alpha = 0.97f),
+                        0.55f to Bg.copy(alpha = 0.65f),
+                        1f to Color.Transparent,
+                        startY = 0f,
+                        endY = scrim,
+                    ),
+                    size = Size(size.width, scrim),
+                )
+            },
         contentPadding = PaddingValues(bottom = 30.dp),
     ) {
         item {
@@ -165,8 +195,8 @@ fun MovieDetailScreen(
                         .padding(12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    CircleButton("←", onBack)
-                    CircleButton("↗", share)
+                    CircleButton(Icons.AutoMirrored.Filled.ArrowBack, "Назад", onBack)
+                    CircleButton(Icons.Filled.Share, "Поделиться", share)
                 }
             }
         }
@@ -268,12 +298,13 @@ fun MovieDetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 SecondaryButton(
-                    if (isFavorite) "♥\uFE0E В избранном" else "＋ В избранное",
+                    if (isFavorite) "В избранном" else "В избранное",
                     onClick = { viewModel.toggleFavorite(movie.id) },
                     active = isFavorite,
+                    icon = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                 )
                 movie.trailer?.takeIf { it.isNotBlank() }?.let { trailer ->
-                    PrimaryButton("▶ Трейлер", onClick = {
+                    PrimaryButton("Трейлер", icon = Icons.Filled.PlayArrow, onClick = {
                         Analytics.trailer(movie.id)
                         val intent = Intent(
                             Intent.ACTION_VIEW,
@@ -462,14 +493,14 @@ private fun SeriesCard(
 private fun CastCard(member: CastMember, onClick: () -> Unit) {
     Column(
         Modifier
-            .width(82.dp)
+            .width(88.dp)
             .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             Modifier
-                .size(66.dp)
+                .size(70.dp)
                 .clip(CircleShape)
                 .background(Panel)
                 .border(1.dp, Line, CircleShape)
@@ -495,7 +526,7 @@ private fun CastCard(member: CastMember, onClick: () -> Unit) {
                 it,
                 style = AppText.meta.copy(fontSize = 8.5.sp),
                 color = Muted,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
