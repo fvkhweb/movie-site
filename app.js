@@ -523,7 +523,6 @@ async function loadData() {
   buildChips();
   render();
   renderFeature();
-  renderGenres();
   renderRails();
   // Список с сервера подтягиваем после отрисовки, чтобы он сразу лёг в сетку
   if (syncCode) syncNow();
@@ -568,40 +567,178 @@ function fillControls() {
       sel.appendChild(opt);
     }
   }
+  syncYearPicks();
 
   buildCountryFilter();
 }
 
-/* ── Чипсы жанров (как в макете) ───────────────────── */
+/* ── Годы: свой список вместо системного select ─────── */
+let yearPickerSelect = null;
+
+function yearPickerButton(sel) {
+  return el(sel.id === "yearFrom" ? "yearFromPick" : "yearToPick");
+}
+
+function syncYearPick(sel) {
+  const btn = yearPickerButton(sel);
+  if (!btn) return;
+  const value = sel.value || "любой";
+  const label = btn.querySelector(".year-pick-value");
+  if (label) label.textContent = value;
+  btn.setAttribute("aria-label", `${sel.title}: ${value}`);
+}
+
+function syncYearPicks() {
+  for (const sel of [el("yearFrom"), el("yearTo")]) if (sel) syncYearPick(sel);
+}
+
+function closeYearPicker() {
+  const pop = el("yearPopover");
+  if (!pop || pop.hidden) return;
+  pop.hidden = true;
+  if (yearPickerSelect) {
+    const btn = yearPickerButton(yearPickerSelect);
+    if (btn) btn.setAttribute("aria-expanded", "false");
+  }
+  yearPickerSelect = null;
+}
+
+function renderYearOptions(sel) {
+  const list = el("yearList");
+  list.innerHTML = "";
+  for (const opt of sel.options) {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "year-option";
+    item.setAttribute("role", "option");
+    item.setAttribute("aria-selected", String(opt.value === sel.value));
+    item.textContent = opt.textContent;
+    item.addEventListener("click", () => {
+      sel.value = opt.value;
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+      syncYearPick(sel);
+      closeYearPicker();
+    });
+    list.appendChild(item);
+  }
+}
+
+function openYearPicker(sel, btn) {
+  const pop = el("yearPopover");
+  if (!pop) return;
+  if (yearPickerSelect === sel && !pop.hidden) {
+    closeYearPicker();
+    return;
+  }
+  closeYearPicker();
+  yearPickerSelect = sel;
+  renderYearOptions(sel);
+  pop.hidden = false;
+  btn.setAttribute("aria-expanded", "true");
+
+  const rect = btn.getBoundingClientRect();
+  const width = Math.max(rect.width, 132);
+  pop.style.width = `${width}px`;
+  const popHeight = pop.offsetHeight;
+  let left = rect.left;
+  if (left + width > window.innerWidth - 8) left = window.innerWidth - width - 8;
+  left = Math.max(8, left);
+  let top = rect.bottom + 6;
+  if (top + popHeight > window.innerHeight - 8) top = Math.max(8, rect.top - popHeight - 6);
+  pop.style.left = `${left}px`;
+  pop.style.top = `${top}px`;
+
+  const list = el("yearList");
+  list.onkeydown = (e) => {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+    const items = [...list.querySelectorAll(".year-option")];
+    const index = items.indexOf(document.activeElement);
+    if (index < 0) return;
+    e.preventDefault();
+    let next = index;
+    if (e.key === "ArrowDown") next = Math.min(items.length - 1, index + 1);
+    else if (e.key === "ArrowUp") next = Math.max(0, index - 1);
+    else if (e.key === "Home") next = 0;
+    else next = items.length - 1;
+    items[next]?.focus();
+  };
+  const selected = list.querySelector('[aria-selected="true"]');
+  if (selected) {
+    list.scrollTop = Math.max(0, selected.offsetTop - list.clientHeight / 2 + selected.offsetHeight / 2);
+    selected.focus({ preventScroll: true });
+  } else {
+    list.scrollTop = 0;
+  }
+}
+
+/* ── Фильтр по жанрам: выпадающий список ───────────── */
 
 function buildChips() {
-  const chips = el("chips");
-  chips.innerHTML = "";
-  const all = document.createElement("button");
-  all.className = "chip active";
-  all.dataset.genre = "";
-  all.textContent = "Все фильмы";
-  chips.appendChild(all);
-  state.genres.forEach((g) => {
-    const b = document.createElement("button");
-    b.className = "chip";
-    b.dataset.genre = g.id;
-    b.textContent = g.name.charAt(0).toUpperCase() + g.name.slice(1);
-    chips.appendChild(b);
-  });
+  const chips = el("genreChips");
+  if (!chips) return;
+  renderGenreChips();
   chips.addEventListener("click", (e) => {
-    const chip = e.target.closest(".chip");
-    if (!chip) return;
-    toggleGenreChip(chip.dataset.genre);
+    const option = e.target.closest(".country-option");
+    if (!option) return;
+    toggleGenreChip(option.dataset.genre);
   });
 }
 
+function genreOptionTitle(include, exclude) {
+  if (include) return "Включён — клик, чтобы исключить";
+  if (exclude) return "Исключён — клик, чтобы снять";
+  return "Клик — включить, ещё раз — исключить";
+}
+
+function renderGenreChips() {
+  const wrap = el("genreChips");
+  if (!wrap) return;
+  const query = (el("genreSearch")?.value || "").trim().toLowerCase();
+  const all = !state.genre && !state.genreExclude.size;
+  const rows = [
+    `<button type="button" class="country-option${all ? " include" : ""}" data-genre="" title="${genreOptionTitle(all, false)}"><span class="cname">Все фильмы</span><span class="mark" aria-hidden="true"></span></button>`,
+    ...state.genres
+      .filter((g) => !query || String(g.name).toLowerCase().includes(query))
+      .map((g) => {
+        const include = state.genre === String(g.id);
+        const exclude = state.genreExclude.has(Number(g.id));
+        const cls = include ? " include" : exclude ? " exclude" : "";
+        const label = escapeHtml(g.name.charAt(0).toUpperCase() + g.name.slice(1));
+        return `<button type="button" class="country-option${cls}" data-genre="${g.id}" title="${genreOptionTitle(include, exclude)}"><span class="cname">${label}</span><span class="mark" aria-hidden="true"></span></button>`;
+      }),
+  ];
+  wrap.innerHTML = rows.join("");
+  updateGenreBadge();
+}
+
+function updateGenreBadge() {
+  const total = (state.genre ? 1 : 0) + state.genreExclude.size;
+  const badge = el("genreBadge");
+  if (badge) {
+    badge.hidden = !total;
+    badge.textContent = total;
+  }
+  const summary = el("genreSummary");
+  if (summary) {
+    const selected = state.genres.find((g) => String(g.id) === state.genre);
+    const parts = [];
+    if (selected) parts.push(`выбран: ${selected.name.charAt(0).toUpperCase() + selected.name.slice(1)}`);
+    if (state.genreExclude.size) parts.push(`исключено: ${state.genreExclude.size}`);
+    summary.textContent = parts.length ? parts.join(" · ") : "Жанры не выбраны";
+  }
+}
+
 function paintGenreChips() {
-  document.querySelectorAll("#chips .chip").forEach((c) => {
-    const id = c.dataset.genre;
-    c.classList.toggle("active", id === state.genre);
-    c.classList.toggle("excluded", Boolean(id) && state.genreExclude.has(Number(id)));
+  document.querySelectorAll("#genreChips .country-option").forEach((c) => {
+    const raw = c.dataset.genre;
+    const id = raw ? Number(raw) : 0;
+    const include = raw ? raw === state.genre : !state.genre && !state.genreExclude.size;
+    const exclude = Boolean(id) && state.genreExclude.has(id);
+    c.classList.toggle("include", include);
+    c.classList.toggle("exclude", exclude);
+    c.title = genreOptionTitle(include, exclude);
   });
+  updateGenreBadge();
 }
 
 function toggleGenreChip(rawId) {
@@ -620,6 +757,51 @@ function toggleGenreChip(rawId) {
   paintGenreChips();
   updateFilterHighlight();
   render();
+}
+
+function clearGenres() {
+  state.genre = "";
+  state.genreExclude.clear();
+  const search = el("genreSearch");
+  if (search) search.value = "";
+  renderGenreChips();
+  updateFilterHighlight();
+  render();
+}
+
+function positionFilterPopover(pop, btn) {
+  const headerH = document.querySelector("header")?.offsetHeight || 64;
+  const r = btn.getBoundingClientRect();
+  // Даже если кнопка уже уехала под шапку, окно не должно открываться поверх неё.
+  const top = Math.max(headerH + 8, Math.min(r.bottom + 8, window.innerHeight - 160));
+  pop.style.top = `${Math.round(top)}px`;
+  pop.style.maxHeight = `${Math.max(180, Math.min(window.innerHeight * 0.72, window.innerHeight - top - 16, 560))}px`;
+}
+
+function openGenrePopover() {
+  closeCountryPopover();
+  const pop = el("genrePopover");
+  const btn = el("genreToggle");
+  if (!pop || !btn) return;
+  positionFilterPopover(pop, btn);
+  pop.hidden = false;
+  btn.setAttribute("aria-expanded", "true");
+  window.addEventListener("scroll", onGenreScroll, { passive: true });
+  window.addEventListener("resize", closeGenrePopover, { passive: true });
+  el("genreSearch").focus({ preventScroll: true });
+}
+
+function closeGenrePopover() {
+  const pop = el("genrePopover");
+  if (!pop || pop.hidden) return;
+  pop.hidden = true;
+  el("genreToggle").setAttribute("aria-expanded", "false");
+  window.removeEventListener("scroll", onGenreScroll);
+  window.removeEventListener("resize", closeGenrePopover);
+}
+
+function onGenreScroll() {
+  closeGenrePopover();
 }
 
 function setGenre(genreId) {
@@ -730,19 +912,16 @@ function clearCountries() {
 }
 
 function openCountryPopover() {
+  closeGenrePopover();
   const pop = el("countryPopover");
   const btn = el("countryToggle");
   if (!pop || !btn) return;
-  const r = btn.getBoundingClientRect();
-  const top = Math.round(Math.min(r.bottom + 8, window.innerHeight - 160));
-  pop.style.top = `${top}px`;
-  // Ниже кнопки на мобильном попап иначе уедет за нижний край экрана
-  pop.style.maxHeight = `${Math.max(220, Math.min(window.innerHeight * 0.72, window.innerHeight - top - 16, 560))}px`;
+  positionFilterPopover(pop, btn);
   pop.hidden = false;
   btn.setAttribute("aria-expanded", "true");
   window.addEventListener("scroll", onCountryScroll, { passive: true });
   window.addEventListener("resize", closeCountryPopover, { passive: true });
-  el("countrySearch").focus();
+  el("countrySearch").focus({ preventScroll: true });
 }
 
 function closeCountryPopover() {
@@ -759,7 +938,21 @@ function onCountryScroll() {
 }
 
 function updateFilterHighlight() {
-  el("filterToggle").classList.toggle("has-genre", !!state.genre || state.genreExclude.size > 0 || !!state.status);
+  const active =
+    (state.genre ? 1 : 0) +
+    state.genreExclude.size +
+    (state.status ? 1 : 0) +
+    (el("ratingMin").value ? 1 : 0) +
+    (el("yearFrom").value ? 1 : 0) +
+    (el("yearTo").value ? 1 : 0) +
+    state.countryInclude.size +
+    state.countryExclude.size;
+  const badge = el("filterBadge");
+  if (badge) {
+    badge.hidden = active === 0;
+    badge.textContent = active;
+  }
+  el("filterToggle").classList.toggle("has-filters", active > 0);
   el("countryToggle").classList.toggle(
     "has-country",
     state.countryInclude.size > 0 || state.countryExclude.size > 0
@@ -1022,7 +1215,7 @@ function cardHtml(m, opts = {}) {
       <div class="poster">
         <img alt="${escapeAttr(m.title || "")}" loading="lazy" decoding="async"
              src="${escapeAttr(local)}" ${fallback ? `data-fallback="${escapeAttr(fallback)}"` : ""}>
-        ${rating ? `<span class="poster-rating">★ ${rating}</span>` : ""}
+        ${rating ? `<span class="poster-rating"><span class="rating-star" aria-hidden="true">★</span><span>${rating}</span></span>` : ""}
         ${opts.rank ? `<span class="poster-rank">${String(opts.rank).padStart(3, "0")}</span>` : ""}
         ${upcoming && !opts.date ? `<span class="poster-soon">СКОРО В КИНО</span>` : ""}
       </div>
@@ -1051,41 +1244,58 @@ function render() {
   renderSaved();
   renderFeature();
   updateFavBadge();
+  updateFilterHighlight();
+  updateNavFromScroll();
 }
 
 /* ── Прыжок к секции ─────────────────────────────────
-   Мгновенный скролл с коррекцией по кадрам: длинная страница,
-   лента догружает карточки и высота блоков меняется — smooth
-   scroll обрывается на полпути. Мгновенный прыжок надёжнее. */
-function jumpTo(target) {
-  if (!target) return;
-  const headerH = document.querySelector("header")?.offsetHeight || 64;
-  // Секциям у низа страницы не хватает «страницы под ними», чтобы встать
-  // к шапке — временно наращиваем высоту, пока пользователь не уйдёт выше
+   Для меню — плавная анимация; для роутера и восстановления
+   позиции — мгновенный прыжок с коррекцией по кадрам: длинная
+   страница, лента догружает карточки, высота блоков меняется. */
+let scrollToken = 0;
+
+function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+// Секциям у низа страницы не хватает «страницы под ними», чтобы встать
+// к шапке — временно наращиваем высоту, пока пользователь не уйдёт выше.
+function ensureScrollRoom(target, headerH) {
   const want = target.getBoundingClientRect().top + window.scrollY - headerH - 8;
   const max = document.documentElement.scrollHeight - window.innerHeight;
-  if (want > max) {
-    const spacer = document.createElement("div");
-    spacer.style.height = `${want - max}px`;
-    document.body.appendChild(spacer);
-    const release = () => {
-      if (window.scrollY < want - 200) {
-        spacer.remove();
-        window.removeEventListener("scroll", release);
-      }
-    };
-    window.addEventListener("scroll", release, { passive: true });
-  }
+  if (want <= max) return null;
+  const spacer = document.createElement("div");
+  spacer.style.height = `${want - max}px`;
+  document.body.appendChild(spacer);
+  return { spacer, want };
+}
+
+// Отпускаем добавленную высоту только когда пользователь ушёл выше секции:
+// во время плавного скролла вниз scrollY ещё меньше want, и удалять рано.
+function releaseScrollRoom(room) {
+  if (!room) return;
+  const { spacer, want } = room;
+  const release = () => {
+    if (window.scrollY < want - 200) {
+      spacer.remove();
+      window.removeEventListener("scroll", release);
+    }
+  };
+  window.addEventListener("scroll", release, { passive: true });
+}
+
+function settleAt(target, headerH, token = scrollToken) {
   const align = () => {
     const y = target.getBoundingClientRect().top + window.scrollY - headerH - 8;
     window.scrollTo({ top: Math.max(0, y), behavior: "instant" });
   };
   align();
   // Картинки и лента меняют высоту страницы ещё секунду-другую после
-  // прыжка — корректируем позицию, пока она не стабилизируется
+  // прыжка — корректируем позицию, пока она не стабилизируется.
   let stable = 0;
   let frames = 0;
   const tick = () => {
+    if (token !== scrollToken) return;
     const delta = target.getBoundingClientRect().top - headerH - 8;
     if (Math.abs(delta) <= 2) {
       stable++;
@@ -1096,6 +1306,114 @@ function jumpTo(target) {
     if (stable < 10 && frames++ < 180) requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
+}
+
+function animateTo(target, headerH = document.querySelector("header")?.offsetHeight || 64) {
+  if (!target) return;
+  const room = ensureScrollRoom(target, headerH);
+  const token = ++scrollToken;
+  const startY = window.scrollY;
+  const startTime = performance.now();
+  const firstGoal = Math.max(0, target.getBoundingClientRect().top + window.scrollY - headerH - 8);
+  const duration = Math.min(900, Math.max(420, Math.abs(firstGoal - startY) * 0.28));
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    releaseScrollRoom(room);
+  };
+  const cancel = () => {
+    if (token === scrollToken) scrollToken++;
+  };
+  const cleanup = () => {
+    window.removeEventListener("wheel", cancel);
+    window.removeEventListener("touchstart", cancel);
+    release();
+  };
+  window.addEventListener("wheel", cancel, { passive: true });
+  window.addEventListener("touchstart", cancel, { passive: true });
+
+  const frame = (now) => {
+    if (token !== scrollToken) {
+      cleanup();
+      return;
+    }
+    const progress = Math.min(1, (now - startTime) / duration);
+    const eased = progress < 0.5
+      ? 4 * progress * progress * progress
+      : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+    const goal = Math.max(0, target.getBoundingClientRect().top + window.scrollY - headerH - 8);
+    window.scrollTo({ top: startY + (goal - startY) * eased, behavior: "instant" });
+    if (progress < 1) {
+      requestAnimationFrame(frame);
+    } else {
+      cleanup();
+      settleAt(target, headerH, token);
+    }
+  };
+  requestAnimationFrame(frame);
+}
+
+function animateScrollTo(goal) {
+  const token = ++scrollToken;
+  const startY = window.scrollY;
+  const startTime = performance.now();
+  const distance = Math.abs(goal - startY);
+  if (distance < 2) {
+    window.scrollTo({ top: goal, behavior: "instant" });
+    return;
+  }
+  const duration = Math.min(700, Math.max(320, distance * 0.22));
+  const cancel = () => {
+    if (token === scrollToken) scrollToken++;
+  };
+  const cleanup = () => {
+    window.removeEventListener("wheel", cancel);
+    window.removeEventListener("touchstart", cancel);
+  };
+  window.addEventListener("wheel", cancel, { passive: true });
+  window.addEventListener("touchstart", cancel, { passive: true });
+
+  const frame = (now) => {
+    if (token !== scrollToken) {
+      cleanup();
+      return;
+    }
+    const progress = Math.min(1, (now - startTime) / duration);
+    const eased = progress < 0.5
+      ? 4 * progress * progress * progress
+      : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+    window.scrollTo({ top: startY + (goal - startY) * eased, behavior: "instant" });
+    if (progress < 1) {
+      requestAnimationFrame(frame);
+    } else {
+      cleanup();
+      window.scrollTo({ top: goal, behavior: "instant" });
+    }
+  };
+  requestAnimationFrame(frame);
+}
+
+function scrollTop(smooth = true) {
+  if (!smooth || prefersReducedMotion()) {
+    scrollToken++;
+    window.scrollTo({ top: 0, behavior: "instant" });
+    return;
+  }
+  animateScrollTo(0);
+}
+
+function jumpTo(target, smooth = false) {
+  if (!target) return;
+  const headerH = document.querySelector("header")?.offsetHeight || 64;
+  if (smooth && !prefersReducedMotion()) {
+    animateTo(target, headerH);
+    return;
+  }
+  const room = ensureScrollRoom(target, headerH);
+  const token = ++scrollToken;
+  settleAt(target, headerH, token);
+  releaseScrollRoom(room);
 }
 
 /* ── Фич-блок «Выбор редакции» ─────────────────────── */
@@ -1513,6 +1831,8 @@ function updateResultsCount(count) {
   let text = `${count} ${filmsWord(count)}`;
   if (state.actor) text += ` · АКТЁР: «${escapeHtml(state.actor)}» <button class="iconbtn small" id="clearActor" title="Убрать фильтр">✕</button>`;
   el("resultCount").innerHTML = text;
+  const apply = el("filterApply");
+  if (apply) apply.textContent = `Показать ${count} ${filmsWord(count).toLowerCase()}`;
   const clearActor = el("clearActor");
   if (clearActor) clearActor.onclick = () => { state.actor = ""; render(); };
 }
@@ -1783,10 +2103,10 @@ function moviePageHtml(m) {
     : "";
 
   return `
+  <button class="movie-back" id="movieBack" title="Назад">← Каталог</button>
   <div class="movie-hero">
     <img class="hero-art" alt="" ${heroApplied ? `src="${escapeAttr(heroApplied)}"` : "hidden"}>
     <div class="hero-shade"></div>
-    <button class="movie-back" id="movieBack" title="Назад">← Каталог</button>
   </div>
   <div class="movie-head">
     ${
@@ -1843,20 +2163,89 @@ function exitMoviePage() {
   document.title = "Что посмотреть?";
 }
 
+function setNavActive(section) {
+  document.querySelectorAll(".navlinks a, .tabbar a").forEach((a) => {
+    a.classList.toggle("active", a.getAttribute("href") === `#${section}`);
+  });
+}
+
 function updateNavActive() {
   const h = (location.hash || "#home").replace("#", "");
   let section = h || "home";
   if (h.startsWith("movie/")) section = "";
   // Страница одной подборки (#collections/<id>) подсвечивает пункт «Подборки».
   else if (h === "collections" || h.startsWith("collections/")) section = "collections";
-  document.querySelectorAll(".navlinks a, .tabbar a").forEach((a) => {
-    a.classList.toggle("active", a.getAttribute("href") === `#${section}`);
+  else if (h === "upcoming") section = "nowPlaying";
+  setNavActive(section);
+}
+
+/* Подсветка меню по тому, что реально видно на экране: в каталог, жанры
+   и избранное можно попасть обычной прокруткой, без клика по ссылке.
+   На отдельных экранах (фильм, подборки, ленты) подсветкой управляет роутер. */
+function updateNavFromScroll() {
+  if (document.body.dataset.view) return;
+  const header = document.querySelector("header");
+  const headerH = header ? header.offsetHeight : 64;
+  // Когда каталог закончился, sticky-панель фильтров выталкивается вверх
+  // и лезет под шапку. В этот момент её лучше убрать, а не показывать
+  // обрезанной поверх логотипа.
+  const drawer = document.getElementById("filterDrawer");
+  if (drawer && window.matchMedia("(min-width: 1840px)").matches) {
+    const out = drawer.getBoundingClientRect().top < headerH + 16;
+    drawer.classList.toggle("is-out", out);
+    if (out) {
+      closeGenrePopover();
+      closeCountryPopover();
+    }
+  }
+  const line = window.scrollY + headerH + 64;
+  let section = "home";
+  [["filters", "catalog"], ["nowPlaying", "nowPlaying"], ["upcoming", "nowPlaying"], ["saved", "saved"]].forEach(([id, name]) => {
+    const node = document.getElementById(id);
+    if (!node) return;
+    const top = node.getBoundingClientRect().top + window.scrollY;
+    if (top <= line) section = name;
   });
+  // До низа «Избранного» якорь может не дойти: секция короткая, а футер
+  // и запас снизу не дают ей подняться к шапке. У самого низа считаем,
+  // что человек уже в избранном.
+  const saved = document.getElementById("saved");
+  const atBottom =
+    window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+  if (saved && atBottom && window.scrollY > 0) section = "saved";
+  setNavActive(section);
+}
+
+function bindNavScrollSpy() {
+  let lastRun = 0;
+  let trailing = 0;
+  const run = () => {
+    clearTimeout(trailing);
+    trailing = 0;
+    lastRun = performance.now();
+    updateNavFromScroll();
+  };
+  // Троттлинг по времени, а не по кадрам: в фоновой вкладке requestAnimationFrame
+  // замирает, и флаг «кадр уже заказан» мог остаться включённым навсегда.
+  const update = () => {
+    const wait = 80 - (performance.now() - lastRun);
+    if (wait <= 0) run();
+    else if (!trailing) trailing = setTimeout(run, wait);
+  };
+  window.addEventListener("scroll", update, { passive: true });
+  window.addEventListener("resize", update);
+  window.addEventListener("pageshow", update);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) run();
+  });
+  run();
 }
 
 /* Роутер: #movie/{id} — страница фильма, #collections — список подборок,
    #collections/{id} — одна подборка, #секция — прыжок по главной */
 function route() {
+  // Любая навигация роутера отменяет незавершённую плавную прокрутку.
+  scrollToken++;
   const id = currentMovieId();
   const view = document.body.dataset.view;
   const wasMovie = view === "movie";
@@ -1931,6 +2320,7 @@ function route() {
   } else {
     window.scrollTo({ top: 0, behavior: "instant" });
   }
+  updateNavFromScroll();
 }
 
 /* Кнопка «Назад» на отдельных страницах */
@@ -2026,6 +2416,63 @@ function bindImageFallbacks(root) {
 
 /* ── События ───────────────────────────────────────── */
 
+const SEARCH_HINTS = [
+  "Найти фильм",
+  "Найти актёра",
+  "Что посмотреть вечером?",
+  "Найти любимую классику",
+];
+let searchHintTimer = 0;
+let searchHintIndex = 0;
+let searchHintText = "";
+let searchHintDeleting = false;
+
+function stopSearchHint() {
+  clearTimeout(searchHintTimer);
+  searchHintTimer = 0;
+}
+
+function typeSearchHint() {
+  const input = el("search");
+  if (!input || input.value) return;
+  const full = SEARCH_HINTS[searchHintIndex];
+  if (searchHintDeleting) {
+    searchHintText = full.slice(0, Math.max(0, searchHintText.length - 1));
+    input.placeholder = searchHintText;
+    if (!searchHintText) {
+      searchHintDeleting = false;
+      searchHintIndex = (searchHintIndex + 1) % SEARCH_HINTS.length;
+      searchHintTimer = setTimeout(typeSearchHint, 320);
+      return;
+    }
+    searchHintTimer = setTimeout(typeSearchHint, 32);
+    return;
+  }
+  searchHintText = full.slice(0, searchHintText.length + 1);
+  input.placeholder = searchHintText;
+  if (searchHintText === full) {
+    searchHintDeleting = true;
+    searchHintTimer = setTimeout(typeSearchHint, 1500);
+    return;
+  }
+  searchHintTimer = setTimeout(typeSearchHint, 62);
+}
+
+function startSearchHint() {
+  stopSearchHint();
+  const input = el("search");
+  if (!input) return;
+  if (prefersReducedMotion()) {
+    input.placeholder = "Найти фильм или актёра...";
+    return;
+  }
+  if (input.value) return;
+  searchHintText = "";
+  searchHintDeleting = false;
+  searchHintIndex = 0;
+  typeSearchHint();
+}
+
 function bindEvents() {
   bindImageFallbacks(el("grid"));
   bindImageFallbacks(el("savedGrid"));
@@ -2044,16 +2491,47 @@ function bindEvents() {
   }
 
   el("search").addEventListener("input", () => {
-    el("clearSearch").hidden = !el("search").value;
+    const value = el("search").value;
+    el("clearSearch").hidden = !value;
+    if (value) stopSearchHint();
+    else startSearchHint();
   });
   el("clearSearch").addEventListener("click", () => {
     el("search").value = "";
     el("clearSearch").hidden = true;
     state.actor = "";
+    startSearchHint();
     render();
   });
+  startSearchHint();
 
   el("randomBtn").addEventListener("click", openRandom);
+
+  for (const [selId, btnId] of [["yearFrom", "yearFromPick"], ["yearTo", "yearToPick"]]) {
+    const sel = el(selId);
+    const btn = el(btnId);
+    if (!sel || !btn) continue;
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openYearPicker(sel, btn);
+    });
+    sel.addEventListener("change", () => syncYearPick(sel));
+  }
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".yearfield") && !e.target.closest("#yearPopover")) closeYearPicker();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeYearPicker();
+  });
+  window.addEventListener("resize", closeYearPicker);
+  // Фокус на кнопке иногда сам прокручивает страницу — закрываем список
+  // только от явного скролла колесом/пальцем, а не от любого scroll.
+  window.addEventListener("wheel", (e) => {
+    if (!e.target.closest("#yearPopover")) closeYearPicker();
+  }, { passive: true });
+  window.addEventListener("touchmove", (e) => {
+    if (!e.target.closest("#yearPopover")) closeYearPicker();
+  }, { passive: true });
 
   const savedTabs = el("savedTabs");
   if (savedTabs) {
@@ -2075,6 +2553,13 @@ function bindEvents() {
       renderSaved();
     });
   }
+
+  el("genreSearch").addEventListener("input", renderGenreChips);
+  el("genreToggle").addEventListener("click", () => {
+    if (el("genrePopover").hidden) openGenrePopover();
+    else closeGenrePopover();
+  });
+  el("genreClear").addEventListener("click", clearGenres);
 
   el("countrySearch").addEventListener("input", () => {
     state.countryQuery = el("countrySearch").value;
@@ -2102,29 +2587,74 @@ function bindEvents() {
   el("countryClear").addEventListener("click", clearCountries);
   document.addEventListener("click", (e) => {
     if (!e.target.closest("#countryDropdown")) closeCountryPopover();
+    if (!e.target.closest("#genreDropdown")) closeGenrePopover();
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeCountryPopover();
+    if (e.key === "Escape") {
+      closeCountryPopover();
+      closeGenrePopover();
+    }
   });
 
-  el("filterToggle").addEventListener("click", () => {
-    const panel = el("filterPanel");
-    const btn = el("filterToggle");
-    const collapsed = panel.classList.contains("is-collapsed");
-    if (!collapsed) {
-      panel.classList.add("is-collapsing");
-      setTimeout(() => {
-        panel.classList.remove("is-collapsing");
-        panel.classList.add("is-collapsed");
-      }, 170);
-    } else {
-      panel.classList.remove("is-collapsed");
-      panel.classList.add("is-expanding");
-      setTimeout(() => panel.classList.remove("is-expanding"), 300);
+  const filterDrawer = el("filterDrawer");
+  const filterBackdrop = el("filterBackdrop");
+  const filterClose = el("filterClose");
+  const desktopFilters = window.matchMedia("(min-width: 1840px)");
+  let filterReturnFocus = null;
+
+  const openFilters = () => {
+    if (!filterDrawer || !filterDrawer.hidden || desktopFilters.matches) return;
+    filterReturnFocus = el("filterToggle");
+    filterDrawer.hidden = false;
+    filterBackdrop.hidden = false;
+    document.documentElement.classList.add("filters-open");
+    document.body.classList.add("filters-open");
+    el("filterToggle").setAttribute("aria-expanded", "true");
+    filterDrawer.focus();
+  };
+
+  const closeFilters = () => {
+    if (!filterDrawer || filterDrawer.hidden || desktopFilters.matches) return;
+    closeYearPicker();
+    closeCountryPopover();
+    closeGenrePopover();
+    filterDrawer.hidden = true;
+    filterBackdrop.hidden = true;
+    document.documentElement.classList.remove("filters-open");
+    document.body.classList.remove("filters-open");
+    el("filterToggle").setAttribute("aria-expanded", "false");
+    if (filterReturnFocus && typeof filterReturnFocus.focus === "function") {
+      filterReturnFocus.focus();
     }
-    btn.setAttribute("aria-expanded", String(collapsed));
-    btn.firstChild.textContent = collapsed ? "Скрыть фильтры " : "Показать фильтры ";
+    filterReturnFocus = null;
+  };
+
+  // На десктопе панель фильтров стоит слева от сетки постоянно. На узком
+  // экране это прежний выдвижной ящик: прячем панель и открываем по кнопке.
+  const syncFilterPanelMode = () => {
+    if (!filterDrawer) return;
+    filterDrawer.hidden = !desktopFilters.matches;
+    if (filterBackdrop) filterBackdrop.hidden = true;
+    document.documentElement.classList.remove("filters-open");
+    document.body.classList.remove("filters-open");
+    el("filterToggle").setAttribute("aria-expanded", "false");
+    filterReturnFocus = null;
+  };
+  syncFilterPanelMode();
+  desktopFilters.addEventListener("change", syncFilterPanelMode);
+
+  el("filterToggle").addEventListener("click", () => {
+    if (filterDrawer.hidden) openFilters();
+    else closeFilters();
   });
+  filterClose?.addEventListener("click", closeFilters);
+  filterBackdrop?.addEventListener("click", closeFilters);
+  el("filterApply")?.addEventListener("click", closeFilters);
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (!el("yearPopover").hidden || !el("countryPopover").hidden || !el("genrePopover").hidden) return;
+    closeFilters();
+  }, true);
 
   const statusChips = el("statusChips");
   if (statusChips) {
@@ -2156,18 +2686,43 @@ function bindEvents() {
     document.querySelectorAll("#statusChips .seg").forEach((b) => b.classList.toggle("is-active", !b.dataset.status));
     el("yearFrom").value = "";
     el("yearTo").value = "";
+    syncYearPicks();
+    closeYearPicker();
     el("ratingMin").value = "";
     document.querySelectorAll("#ratingChips .seg").forEach((b) => b.classList.toggle("is-active", !b.dataset.rating));
     el("sortSelect").value = "default";
     state.actor = "";
     clearCountries();
     setGenre("");
+    startSearchHint();
     render();
   });
 
   el("topSearch").addEventListener("click", () => {
     el("search").focus();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollTop(true);
+  });
+
+  // Плавные переходы по верхнему меню и нижнему таббару. Если открыт
+  // отдельный экран, сначала закрываем его и уже потом едем к секции.
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest(".navlinks a, .tabbar a, .brand");
+    if (!link) return;
+    const href = link.getAttribute("href");
+    if (!href || !href.startsWith("#")) return;
+    const id = href.slice(1);
+    if (id === "collections") return;
+    const target = id === "home" ? null : document.getElementById(id);
+    if (id !== "home" && !target) return;
+    e.preventDefault();
+    const view = document.body.dataset.view;
+    if (view === "movie") exitMoviePage();
+    else if (view === "collections" || view === "collection") hideCollectionsPage();
+    else if (view === "rails") hideRailsPage();
+    if (location.hash !== href) history.pushState(null, "", href);
+    updateNavActive();
+    if (id === "home") scrollTop(true);
+    else jumpTo(target, true);
   });
 
   // Меню: переходы по хешу обрабатывает роутер (route на hashchange)
@@ -2227,6 +2782,8 @@ function bindEvents() {
     if (entries[0].isIntersecting) renderMore();
   }, { rootMargin: "600px" });
   observer.observe(el("sentinel"));
+
+  bindNavScrollSpy();
 }
 
 /* ── Старт ─────────────────────────────────────────── */
@@ -2237,7 +2794,19 @@ document.addEventListener("DOMContentLoaded", () => {
   ensureFavoriteTimestamps();
   pruneWatched();
   bindEvents();
-  window.addEventListener("hashchange", route);
+  // hashchange и popstate могут прийти парой (pushState + «Назад»),
+  // поэтому ставим route в очередь на ближайший тик и схлопываем дубли.
+  let routeQueued = false;
+  const queueRoute = () => {
+    if (routeQueued) return;
+    routeQueued = true;
+    setTimeout(() => {
+      routeQueued = false;
+      route();
+    }, 0);
+  };
+  window.addEventListener("hashchange", queueRoute);
+  window.addEventListener("popstate", queueRoute);
   route();
   loadData();
 });

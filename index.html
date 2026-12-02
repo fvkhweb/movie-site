@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://cdn.statically.io">
   <link rel="dns-prefetch" href="https://image.tmdb.org">
   <link rel="stylesheet" href="fonts/fonts.css?v=02ae9b23">
-  <link rel="stylesheet" href="style.css?v=7584f5f1">
+  <link rel="stylesheet" href="style.css?v=ed36007b">
   <link rel="stylesheet" href="effects.css?v=intro10">
 </head>
 <body>
@@ -36,7 +36,7 @@
       <nav class="navlinks">
         <a class="active" href="#home">Главная</a>
         <a href="#catalog">Каталог</a>
-        <a href="#genres">Жанры</a>
+        <a href="#nowPlaying">Обзор</a>
         <a href="#collections">Подборки</a>
         <a href="#saved" id="favNav">Избранное</a>
       </nav>
@@ -61,22 +61,123 @@
     <div class="section-head"><div class="section-title">ВЫБОР РЕДАКЦИИ</div><div class="section-meta">01 / FEATURED</div></div>
     <section class="feature" id="feature" hidden></section>
 
-    <section class="findbar" id="filters" aria-labelledby="findTitle">
-      <div class="wrap findbar-grid">
-        <div class="findbar-head">
-          <h2 id="findTitle">Найти фильм</h2>
-          <p>Жанр, рейтинг, страны и годы — без бесконечного скролла.</p>
-          <button class="findbar-collapse" id="filterToggle" type="button" aria-expanded="true" aria-controls="findbarBody">Скрыть фильтры <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="catalog-layout">
+      <div class="filter-backdrop" id="filterBackdrop" hidden></div>
+
+    <aside class="filter-drawer" id="filterDrawer" tabindex="-1" hidden aria-label="Фильтры">
+      <div class="filter-drawer-head">
+        <div class="filter-drawer-title">Фильтры</div>
+        <button class="filter-close" id="filterClose" type="button" aria-label="Закрыть фильтры">✕</button>
+      </div>
+
+      <div class="filter-drawer-body scroll-thin" id="filterPanel">
+        <div class="filter-group">
+          <span class="findbar-label">Жанр</span>
+          <div class="genre-dropdown" id="genreDropdown">
+            <button class="filtertoggle findbar-country" id="genreToggle" type="button" aria-expanded="false" aria-haspopup="true" title="Фильтр по жанрам">
+              Жанры <b class="country-badge" id="genreBadge" hidden>0</b> <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="country-popover" id="genrePopover" hidden>
+              <div class="country-popover-head">
+                <input class="country-search" id="genreSearch" placeholder="Найти жанр..." autocomplete="off">
+                <button type="button" class="country-clear" id="genreClear">Сбросить жанры</button>
+              </div>
+              <div class="country-grid scroll-thin" id="genreChips"></div>
+              <div class="country-foot">
+                <span>Клик — включить · ещё раз — исключить · третий — снять</span>
+                <span class="country-foot-count" id="genreSummary"></span>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div class="findbar-body" id="findbarBody">
-          <div class="toolbar">
+        <div class="filter-group">
+          <span class="findbar-label">Страны</span>
+          <div class="country-dropdown" id="countryDropdown">
+            <button class="filtertoggle findbar-country" id="countryToggle" aria-expanded="false" aria-haspopup="true" title="Фильтр по странам">
+              Страны <b class="country-badge" id="countryBadge" hidden>0</b> <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="country-popover" id="countryPopover" hidden>
+              <div class="country-popover-head">
+                <input class="country-search" id="countrySearch" placeholder="Найти страну..." autocomplete="off">
+                <button type="button" class="country-clear" id="countryClear">Сбросить страны</button>
+              </div>
+              <div class="country-grid scroll-thin" id="countryChips"></div>
+              <div class="country-foot">
+                <span>Клик — включить · ещё раз — исключить · третий — снять</span>
+                <span class="country-foot-count" id="countrySummary"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <span class="findbar-label">Показ</span>
+          <div class="segmented" id="statusChips" role="group" aria-label="Статус выхода">
+            <button class="seg is-active" type="button" data-status="">Все</button>
+            <button class="seg" type="button" data-status="released">Вышли</button>
+            <button class="seg" type="button" data-status="soon">Скоро</button>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <span class="findbar-label">Рейтинг</span>
+          <div class="segmented" id="ratingChips" role="group" aria-label="Минимальный рейтинг">
+            <button class="seg is-active" type="button" data-rating="">Любой</button>
+            <button class="seg" type="button" data-rating="9">9+</button>
+            <button class="seg" type="button" data-rating="8">8+</button>
+            <button class="seg" type="button" data-rating="7">7+</button>
+            <button class="seg" type="button" data-rating="6">6+</button>
+            <button class="seg" type="button" data-rating="5">5+</button>
+          </div>
+          <select class="select sr-only" id="ratingMin" title="Рейтинг не ниже" tabindex="-1" aria-hidden="true">
+            <option value="">Любой рейтинг</option>
+            <option value="9">★ 9+</option>
+            <option value="8">★ 8+</option>
+            <option value="7">★ 7+</option>
+            <option value="6">★ 6+</option>
+            <option value="5">★ 5+</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <span class="findbar-label">Годы</span>
+          <div class="filter-years">
+            <div class="yearfield">
+              <span class="year-label">Год от</span>
+              <select id="yearFrom" class="year-native" title="Год от" tabindex="-1" aria-hidden="true"><option value="">любой</option></select>
+              <button class="year-pick" type="button" id="yearFromPick" aria-haspopup="listbox" aria-expanded="false" aria-controls="yearPopover" aria-label="Год от: любой">
+                <span class="year-pick-value">любой</span>
+              </button>
+            </div>
+            <div class="yearfield">
+              <span class="year-label">Год до</span>
+              <select id="yearTo" class="year-native" title="Год до" tabindex="-1" aria-hidden="true"><option value="">любой</option></select>
+              <button class="year-pick" type="button" id="yearToPick" aria-haspopup="listbox" aria-expanded="false" aria-controls="yearPopover" aria-label="Год до: любой">
+                <span class="year-pick-value">любой</span>
+              </button>
+            </div>
+          </div>
+          <div class="year-popover" id="yearPopover" hidden>
+            <div class="year-list scroll-thin" id="yearList" role="listbox" aria-label="Выбор года"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-drawer-foot">
+        <button class="filter-reset" id="resetBtn" type="button" title="Сбросить все фильтры">Сбросить</button>
+        <button class="filter-apply" id="filterApply" type="button">Показать</button>
+      </div>
+      </aside>
+
+      <section class="catalog-tools" id="filters" aria-label="Поиск и фильтры">
+          <div class="tools-row">
             <label class="searchbox">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
-              <input id="search" placeholder="Название фильма или актёр..." autocomplete="off">
-              <button id="clearSearch" class="iconbtn small" title="Очистить" hidden>✕</button>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+              <input id="search" placeholder="Найти фильм или актёра..." aria-label="Поиск по фильмам и актёрам" autocomplete="off" spellcheck="false" enterkeyhint="search">
+              <button id="clearSearch" class="iconbtn small" title="Очистить" aria-label="Очистить поиск" hidden>✕</button>
             </label>
-            <select class="select" id="sortSelect" title="Сортировка">
+            <select class="select tools-sort" id="sortSelect" title="Сортировка">
               <option value="default">Сначала популярные</option>
               <option value="rating_desc">По рейтингу</option>
               <option value="kp_rating_desc">Рейтинг Кинопоиска</option>
@@ -85,78 +186,24 @@
               <option value="title_asc">По названию</option>
               <option value="runtime_desc">По длительности</option>
             </select>
-            <button class="filtertoggle findbar-luck" id="randomBtn" title="Случайный фильм из текущей подборки">Мне повезёт</button>
+            <button class="filtertoggle tools-luck" id="randomBtn" title="Случайный фильм из текущей подборки">Мне повезёт</button>
+            <button class="filtertoggle tools-filter" id="filterToggle" type="button" aria-expanded="false" aria-controls="filterDrawer">
+              Фильтры <b class="filter-badge" id="filterBadge" hidden>0</b>
+              <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
           </div>
+        </section>
 
-          <div class="filterpanel" id="filterPanel">
-            <div class="findbar-genres">
-              <span class="findbar-label">Жанр</span>
-              <div class="chips" id="chips"></div>
-            </div>
-            <p class="findbar-hint">Клик — включить · ещё раз — исключить · третий — снять</p>
-
-            <div class="findbar-meta">
-              <span class="metafield-label">Показ</span>
-              <div class="segmented" id="statusChips" role="group" aria-label="Статус выхода">
-                <button class="seg is-active" type="button" data-status="">Все</button>
-                <button class="seg" type="button" data-status="released">Вышли</button>
-                <button class="seg" type="button" data-status="soon">Скоро</button>
-              </div>
-
-              <span class="metafield-label">Рейтинг</span>
-              <div class="segmented" id="ratingChips" role="group" aria-label="Минимальный рейтинг">
-                <button class="seg is-active" type="button" data-rating="">Любой</button>
-                <button class="seg" type="button" data-rating="9">9+</button>
-                <button class="seg" type="button" data-rating="8">8+</button>
-                <button class="seg" type="button" data-rating="7">7+</button>
-                <button class="seg" type="button" data-rating="6">6+</button>
-                <button class="seg" type="button" data-rating="5">5+</button>
-              </div>
-              <select class="select sr-only" id="ratingMin" title="Рейтинг не ниже" tabindex="-1" aria-hidden="true">
-                <option value="">Любой рейтинг</option>
-                <option value="9">★ 9+</option>
-                <option value="8">★ 8+</option>
-                <option value="7">★ 7+</option>
-                <option value="6">★ 6+</option>
-                <option value="5">★ 5+</option>
-              </select>
-
-              <label class="yearfield">Год от <select id="yearFrom" title="Год от"><option value="">любой</option></select></label>
-              <label class="yearfield">Год до <select id="yearTo" title="Год до"><option value="">любой</option></select></label>
-
-              <div class="country-dropdown" id="countryDropdown">
-                <button class="filtertoggle findbar-country" id="countryToggle" aria-expanded="false" aria-haspopup="true" title="Фильтр по странам">
-                  Страны <b class="country-badge" id="countryBadge" hidden>0</b> <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                </button>
-                <div class="country-popover" id="countryPopover" hidden>
-                  <div class="country-popover-head">
-                    <input class="country-search" id="countrySearch" placeholder="Найти страну..." autocomplete="off">
-                    <button type="button" class="country-clear" id="countryClear">Сбросить страны</button>
-                  </div>
-                  <div class="country-grid" id="countryChips"></div>
-                  <div class="country-foot">
-                    <span>Клик — включить · ещё раз — исключить · третий — снять</span>
-                    <span class="country-foot-count" id="countrySummary"></span>
-                  </div>
-                </div>
-              </div>
-
-              <button class="findbar-reset" id="resetBtn" title="Сбросить все фильтры">Сбросить</button>
-            </div>
+        <section class="catalog-section" id="catalog">
+          <div class="section-head">
+            <div class="section-title" id="catalogTitle">ПОПУЛЯРНОЕ СЕЙЧАС</div>
+            <div class="section-meta" id="resultCount"></div>
           </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="catalog-section" id="catalog">
-      <div class="section-head">
-        <div class="section-title" id="catalogTitle">ПОПУЛЯРНОЕ СЕЙЧАС</div>
-        <div class="section-meta" id="resultCount"></div>
-      </div>
-      <div class="grid" id="grid" aria-live="polite"></div>
-      <div id="sentinel" class="sentinel" hidden></div>
-      <div id="emptyState" class="empty" hidden>Ничего не найдено. Попробуй изменить запрос или фильтр.</div>
-    </section>
+          <div class="grid" id="grid" aria-live="polite"></div>
+          <div id="sentinel" class="sentinel" hidden></div>
+          <div id="emptyState" class="empty" hidden>Ничего не найдено. Попробуй изменить запрос или фильтр.</div>
+        </section>
+    </div>
 
     <section class="catalog-section" id="nowPlaying">
       <div class="section-head"><div class="section-title"><a href="#trending">НА СЛУХУ СЕЙЧАС</a></div><div class="section-meta">TRENDING NOW</div></div>
@@ -168,11 +215,6 @@
       <div class="section-head"><div class="section-title"><a href="#soon">СКОРО В КИНО</a></div><div class="section-meta">COMING SOON</div></div>
       <div class="rail" id="upRow"></div>
       <div id="upEmpty" class="empty" hidden>Список анонсов подтянется при следующем обновлении базы.</div>
-    </section>
-
-    <section id="genres" class="catalog-section">
-      <div class="section-head"><div class="section-title">ВЫБИРАЙ ПО НАСТРОЕНИЮ</div><div class="section-meta">GENRE INDEX</div></div>
-      <div class="genre-strip" id="genreStrip"></div>
     </section>
 
     <section class="catalog-section" id="saved">
@@ -231,12 +273,12 @@
   <nav class="tabbar" aria-label="Навигация">
     <a href="#home" data-tab="home"><span>⌂</span>Главная</a>
     <a href="#catalog" data-tab="catalog"><span>▤</span>Каталог</a>
-    <a href="#genres" data-tab="genres"><span>◈</span>Жанры</a>
+    <a href="#nowPlaying" data-tab="overview"><span>◉</span>Обзор</a>
     <a href="#collections" data-tab="collections"><span>✦</span>Подборки</a>
     <a href="#saved" data-tab="saved"><span>♡</span>Избранное</a>
   </nav>
 
-  <script src="app.js?v=3cffa5c0"></script>
+<script src="app.js?v=e69fdaa0"></script>
   <script src="effects.js?v=11"></script>
   <script>
     if ("serviceWorker" in navigator) {
