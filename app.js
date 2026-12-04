@@ -772,10 +772,40 @@ function clearGenres() {
 function positionFilterPopover(pop, btn) {
   const headerH = document.querySelector("header")?.offsetHeight || 64;
   const r = btn.getBoundingClientRect();
-  // Даже если кнопка уже уехала под шапку, окно не должно открываться поверх неё.
-  const top = Math.max(headerH + 8, Math.min(r.bottom + 8, window.innerHeight - 160));
+  const margin = 12;
+  const drawer = btn.closest(".filter-drawer");
+  const d = drawer ? drawer.getBoundingClientRect() : null;
+  const wide = window.matchMedia("(min-width: 1840px)").matches;
+  let width;
+  let left;
+  if (d && d.width && !wide) {
+    // Выдвижная панель: попап не шире её и не выходит за экран.
+    width = Math.min(d.width - margin * 2, window.innerWidth - margin * 2);
+    left = Math.min(Math.max(d.left + margin, margin), window.innerWidth - width - margin);
+  } else if (wide && d) {
+    // Широкая раскладка: фильтры — колонка слева, попап раскрывается рядом.
+    width = Math.min(560, window.innerWidth - margin * 2);
+    left = Math.min(Math.max(r.left, margin), window.innerWidth - width - margin);
+  } else {
+    width = Math.min(720, window.innerWidth - margin * 2);
+    left = (window.innerWidth - width) / 2;
+  }
+  // Держим попап в окне и сверху, и снизу: под ним всегда остаётся запас.
+  const top = Math.max(headerH + 8, Math.min(r.bottom + 8, window.innerHeight - 200));
+  pop.style.width = `${Math.round(width)}px`;
+  pop.style.left = `${Math.round(left)}px`;
+  pop.style.transform = "none";
   pop.style.top = `${Math.round(top)}px`;
-  pop.style.maxHeight = `${Math.max(180, Math.min(window.innerHeight * 0.72, window.innerHeight - top - 16, 560))}px`;
+  pop.style.maxHeight = `${Math.max(160, Math.min(window.innerHeight * 0.72, window.innerHeight - top - 16, 560))}px`;
+}
+
+// Внутри панели у неё есть transform, и position:fixed считается от панели,
+// а не от окна — попап уезжал за край экрана. Переносим его в body
+// и дальше считаем координаты от окна.
+function mountFilterPopover(pop, btn) {
+  if (!btn.closest(".filter-drawer")) return;
+  pop.classList.add("pop-drawer");
+  if (pop.parentElement !== document.body) document.body.appendChild(pop);
 }
 
 function openGenrePopover() {
@@ -783,6 +813,7 @@ function openGenrePopover() {
   const pop = el("genrePopover");
   const btn = el("genreToggle");
   if (!pop || !btn) return;
+  mountFilterPopover(pop, btn);
   positionFilterPopover(pop, btn);
   pop.hidden = false;
   btn.setAttribute("aria-expanded", "true");
@@ -801,7 +832,16 @@ function closeGenrePopover() {
 }
 
 function onGenreScroll() {
-  closeGenrePopover();
+  const pop = el("genrePopover");
+  const btn = el("genreToggle");
+  if (!pop || !btn || pop.hidden) return;
+  const r = btn.getBoundingClientRect();
+  // Кнопка ушла за экран — закрываем, иначе просто держим попап у неё.
+  if (r.bottom < 0 || r.top > window.innerHeight) {
+    closeGenrePopover();
+    return;
+  }
+  positionFilterPopover(pop, btn);
 }
 
 function setGenre(genreId) {
@@ -816,7 +856,10 @@ function setGenre(genreId) {
 function buildCountryFilter() {
   const counts = new Map();
   state.movies.forEach((m) => {
-    (m.countries || []).forEach((c) => counts.set(c, (counts.get(c) || 0) + 1));
+    // Одна страна может быть записана двумя именами — считаем фильм один раз.
+    new Set((m.countries || []).map(countryKey)).forEach((key) => {
+      counts.set(key, (counts.get(key) || 0) + 1);
+    });
   });
   state.countries = [...counts.entries()]
     .map(([name, count]) => ({ name, label: countryLabel(name), count }))
@@ -916,6 +959,7 @@ function openCountryPopover() {
   const pop = el("countryPopover");
   const btn = el("countryToggle");
   if (!pop || !btn) return;
+  mountFilterPopover(pop, btn);
   positionFilterPopover(pop, btn);
   pop.hidden = false;
   btn.setAttribute("aria-expanded", "true");
@@ -934,7 +978,15 @@ function closeCountryPopover() {
 }
 
 function onCountryScroll() {
-  closeCountryPopover();
+  const pop = el("countryPopover");
+  const btn = el("countryToggle");
+  if (!pop || !btn || pop.hidden) return;
+  const r = btn.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > window.innerHeight) {
+    closeCountryPopover();
+    return;
+  }
+  positionFilterPopover(pop, btn);
 }
 
 function updateFilterHighlight() {
@@ -1034,7 +1086,7 @@ function filteredList() {
     if (!q && state.status !== "soon" && isFarUpcoming(m)) return false;
     if (state.status === "released" && isUpcoming(m)) return false;
     if (state.status === "soon" && !isUpcoming(m)) return false;
-    const countries = m.countries || [];
+    const countries = (m.countries || []).map(countryKey);
     if (state.countryExclude.size && countries.some((c) => state.countryExclude.has(c))) return false;
     if (state.countryInclude.size && !countries.some((c) => state.countryInclude.has(c))) return false;
     // state.actor уже отфильтровал list выше; здесь применяем остальные фильтры.
@@ -1182,8 +1234,19 @@ const COUNTRY_RU = {
   "Azerbaijan": "Азербайджан",
 };
 
+// Одна страна в данных TMDB встречается под разными именами. Сводим их
+// к одному ключу, иначе в фильтре появляются две записи США.
+const COUNTRY_ALIAS = {
+  "United States": "United States of America",
+  USA: "United States of America",
+};
+
+function countryKey(name) {
+  return COUNTRY_ALIAS[name] || name;
+}
+
 function countryLabel(name) {
-  return COUNTRY_RU[name] || name;
+  return COUNTRY_RU[countryKey(name)] || name;
 }
 
 function filmsWord(n) {
@@ -1438,7 +1501,7 @@ function renderFeature() {
   const artFallback = kp ? [kp.orig, local].filter(Boolean).join("|") : fallback;
   const isFav = state.favorites.includes(m.id);
   const genreName = (state.genres.find((g) => g.id === (m.genres || [])[0]) || {}).name || "";
-  const tag = [genreName.toUpperCase(), (m.countries || [])[0]?.toUpperCase()].filter(Boolean).join(" / ");
+  const tag = [genreName.toUpperCase(), countryLabel((m.countries || [])[0] || "").toUpperCase()].filter(Boolean).join(" / ");
 
   feature.innerHTML = `
     <div class="feature-art">
@@ -2031,7 +2094,7 @@ function moviePageHtml(m) {
     m.runtime ? `<span class="mi">${runtimeLabel(m.runtime)}</span>` : "",
   ].filter(Boolean);
   const metaBottom = [
-    (m.countries || []).length ? `<span class="mi">${escapeHtml(m.countries.map(countryLabel).join(", "))}</span>` : "",
+    (m.countries || []).length ? `<span class="mi">${escapeHtml([...new Set(m.countries.map(countryKey))].map(countryLabel).join(", "))}</span>` : "",
   ].filter(Boolean);
   const metaStrip =
     metaTop.length || metaBottom.length
@@ -2103,7 +2166,7 @@ function moviePageHtml(m) {
     : "";
 
   return `
-  <button class="movie-back" id="movieBack" title="Назад">← Каталог</button>
+  <button class="movie-back" id="movieBack" title="Назад">← Назад</button>
   <div class="movie-hero">
     <img class="hero-art" alt="" ${heroApplied ? `src="${escapeAttr(heroApplied)}"` : "hidden"}>
     <div class="hero-shade"></div>
@@ -2358,14 +2421,26 @@ function bindMovieBodyActions(root) {
     const trailer = e.target.closest(".trailer-btn");
     if (trailer) {
       const art = root.querySelector(".hero-art") || root.querySelector(".hero-poster");
-      if (art) {
+      if (art && !root.querySelector(".trailer-wrap")) {
         const wrap = document.createElement("div");
         wrap.className = "trailer-wrap";
         wrap.innerHTML =
           `<iframe src="https://www.youtube.com/embed/${escapeAttr(trailer.dataset.trailer)}?autoplay=1" ` +
-          `allow="autoplay; encrypted-media" allowfullscreen title="Трейлер"></iframe>`;
+          `allow="autoplay; encrypted-media" allowfullscreen title="Трейлер"></iframe>` +
+          `<button type="button" class="trailer-close" aria-label="Закрыть трейлер" title="Закрыть трейлер">✕</button>`;
         art.replaceWith(wrap);
-        trailer.remove();
+        trailer.style.display = "none";
+        const restore = () => {
+          document.removeEventListener("keydown", onTrailerEsc);
+          if (!wrap.isConnected) return;
+          wrap.replaceWith(art);
+          trailer.style.display = "";
+        };
+        const onTrailerEsc = (ev) => {
+          if (ev.key === "Escape") restore();
+        };
+        document.addEventListener("keydown", onTrailerEsc);
+        wrap.querySelector(".trailer-close").addEventListener("click", restore);
       }
       return;
     }
@@ -2586,8 +2661,8 @@ function bindEvents() {
   );
   el("countryClear").addEventListener("click", clearCountries);
   document.addEventListener("click", (e) => {
-    if (!e.target.closest("#countryDropdown")) closeCountryPopover();
-    if (!e.target.closest("#genreDropdown")) closeGenrePopover();
+    if (!e.target.closest("#countryDropdown") && !e.target.closest("#countryPopover")) closeCountryPopover();
+    if (!e.target.closest("#genreDropdown") && !e.target.closest("#genrePopover")) closeGenrePopover();
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {

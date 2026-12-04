@@ -73,6 +73,11 @@ header{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:
 .country-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 6px;overflow:auto;overscroll-behavior:contain;padding:2px 4px 6px 0}
 #genreChips{grid-template-columns:repeat(3,minmax(0,1fr))}
 
+/* Попап, открытый из выдвижной панели: ширину и позицию считает JS от окна,
+   здесь только раскладка колонок под узкую панель. */
+.country-popover.pop-drawer .country-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.country-popover.pop-drawer #genreChips{grid-template-columns:repeat(2,minmax(0,1fr))}
+
 /* ── Аккуратные скроллбары вместо системных ── */
 .scroll-thin{scrollbar-width:thin;scrollbar-color:#3f4a5d transparent}
 .scroll-thin::-webkit-scrollbar{width:9px;height:9px}
@@ -382,6 +387,8 @@ body[data-view="movie"] #movieBack{
 .hero-text .chips{padding:0 0 2px;flex-wrap:wrap;overflow:visible;mask-image:none;-webkit-mask-image:none}
 .hero-text .movie-actions{margin:6px 0 0}
 .movie-hero .trailer-wrap{position:absolute;inset:0;z-index:1;min-height:0;grid-column:auto}
+.movie-hero .trailer-close{position:absolute;z-index:3;top:12px;right:12px;width:38px;height:38px;border-radius:50%;border:1px solid #ffffff30;background:rgba(9,11,15,.7);color:#fff;font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(6px)}
+.movie-hero .trailer-close:hover{border-color:var(--blue);background:rgba(9,11,15,.92)}
 .movie-hero .trailer-wrap iframe{position:absolute;inset:0;width:100%;height:100%;min-height:0;border:0}
 .movie-page-body{padding-bottom:80px}
 .movie-page-body .overview-block{margin-top:38px;max-width:920px}
