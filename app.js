@@ -545,6 +545,14 @@ function renderSearchSuggest() {
     closeSearchSuggest();
     return;
   }
+  if (!state.people) {
+    ensurePeople().then(() => {
+      if (input.value.trim().length >= 2) {
+        renderSearchSuggest();
+        render();
+      }
+    });
+  }
   const idx = buildSearchIndex();
   let films = [];
   for (const f of idx.films) {
@@ -652,6 +660,33 @@ function showLoadError() {
   });
 }
 
+let castPromise = null;
+let peoplePromise = null;
+
+// Тяжёлые справочники грузим только когда они реально нужны:
+// cast — на странице фильма, people — при поиске актёра и на его странице.
+function ensureCast() {
+  if (state.cast) return Promise.resolve(state.cast);
+  if (!castPromise) {
+    castPromise = fetch(`data/cast.json?v=${DATA_VERSION}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => (state.cast = data || {}))
+      .catch(() => (state.cast = {}));
+  }
+  return castPromise;
+}
+
+function ensurePeople() {
+  if (state.people) return Promise.resolve(state.people);
+  if (!peoplePromise) {
+    peoplePromise = fetch(`data/people.json?v=${DATA_VERSION}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => (state.people = data || []))
+      .catch(() => (state.people = []));
+  }
+  return peoplePromise;
+}
+
 async function loadData() {
   const v = `?v=${DATA_VERSION}`;
   const [moviesRes, genresRes, listsRes] = await Promise.allSettled([
@@ -680,25 +715,17 @@ async function loadData() {
   if (currentMovieId() !== null) renderMoviePage(currentMovieId());
   if (document.body.dataset.view === "rails") renderRailsPage();
 
-  // Актёры и подборки грузим в фоне — не блокируют первую отрисовку
-  Promise.allSettled([
-    fetch(`data/cast.json${v}`).then((r) => (r.ok ? r.json() : null)),
-    fetch(`data/people.json${v}`).then((r) => (r.ok ? r.json() : null)),
-    fetch(`data/collections.json${v}`).then((r) => (r.ok ? r.json() : null)),
-  ]).then(([cast, people, collections]) => {
-    state.cast = cast.status === "fulfilled" ? cast.value : null;
-    state.people = people.status === "fulfilled" ? people.value : null;
-    if (collections.status === "fulfilled" && collections.value?.collections) {
-      state.collections = collections.value.collections;
+  // Подборки грузим отдельно; актёры и люди — по требованию.
+  fetch(`data/collections.json${v}`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((collections) => {
+      if (!collections?.collections) return;
+      state.collections = collections.collections;
       const view = document.body.dataset.view;
       if (view === "collections") renderCollectionsPage();
       else if (view === "collection") renderCollectionPage();
-      else if (view === "actor") renderActorPage();
-    }
-    // Если пользователь уже что-то ищет — пересчитаем с учётом актёров
-    if (el("search").value.trim() || state.actor) render();
-    if (document.body.dataset.view === "movie") renderMoviePage(currentMovieId());
-  });
+    })
+    .catch(() => {});
 }
 
 function fillControls() {
@@ -1227,6 +1254,18 @@ function filterSignature() {
   ].join("\u0001");
 }
 
+// Байесовская оценка для сортировки: 9,5 с 20 голосами не должна обгонять
+// 8,7 с 30 000 голосов. 1000 «виртуальных» голосов с оценкой 7,0 гасят шум.
+const RATING_SORT_MIN_VOTES = 1000;
+const RATING_SORT_PRIOR = 7;
+
+function weightedRating(value, votes) {
+  const rating = Number(value) || 0;
+  if (!rating) return 0;
+  const count = Math.max(0, Number(votes) || 0);
+  return (count * rating + RATING_SORT_MIN_VOTES * RATING_SORT_PRIOR) / (count + RATING_SORT_MIN_VOTES);
+}
+
 function filteredList() {
   const signature = filterSignature();
   if (
@@ -1291,8 +1330,11 @@ function filteredList() {
     const d = parseISODate(m.release_date || (m.year ? `${m.year}-01-01` : ""));
     return d ? d.getTime() : 0;
   };
-  if (sortType === "rating_desc") list.sort((a, b) => num(b.rating) - num(a.rating));
-  else if (sortType === "kp_rating_desc") list.sort((a, b) => num(b.kp_rating) - num(a.kp_rating));
+  const ratingSort = (key) => (a, b) =>
+    weightedRating(b[key], b.vote_count) - weightedRating(a[key], a.vote_count) ||
+    num(b.vote_count) - num(a.vote_count);
+  if (sortType === "rating_desc") list.sort(ratingSort("rating"));
+  else if (sortType === "kp_rating_desc") list.sort(ratingSort("kp_rating"));
   else if (sortType === "year_desc") list.sort((a, b) => releaseTS(b) - releaseTS(a) || num(b.year) - num(a.year));
   else if (sortType === "year_asc") list.sort((a, b) => releaseTS(a) - releaseTS(b) || num(a.year) - num(b.year));
   else if (sortType === "title_asc") list.sort((a, b) => byId(a.title, b.title, 1));
@@ -1895,6 +1937,13 @@ function renderActorPage() {
   if (document.body.dataset.view !== "actor") return;
   const page = el("actorPage");
   const name = state.actorName || "";
+  if (!state.people) {
+    ensurePeople().then(() => {
+      if (document.body.dataset.view === "actor" && state.actorName === name) {
+        renderActorPage();
+      }
+    });
+  }
   const rank = popularityRank();
   const list = actorMovies(name).sort(
     (a, b) => (rank.get(a.id) ?? 1e9) - (rank.get(b.id) ?? 1e9)
@@ -2276,38 +2325,16 @@ function probeImage(url, onOk, onFail, timeoutMs = 8000) {
   im.src = url;
 }
 
-function setMovieHeroBackdrop(m) {
-  const hero = el("moviePage").querySelector(".movie-hero");
-  if (!hero) return;
-  const apply = (url) => {
-    state.heroApplied = { id: m.id, url };
-    // страница могла перерисоваться, пока кадр грузился — берём свежий элемент
-    const artNow = el("moviePage").querySelector(".hero-art");
-    if (artNow) {
-      artNow.src = url;
-      artNow.hidden = false;
-    }
-  };
+function movieHeroSources(m) {
   const chain = [];
-  // Кадр Кинопоиска (Яндекс.CDN — из РФ без VPN), сначала маленький вариант,
-  // затем оригинал, затем TMDB-кадр через прокси
+  // Кадр Кинопоиска (Яндекс.CDN — из РФ без VPN), затем TMDB-кадр через прокси
   const kp = kpFrameSources(m.frame);
   if (kp) chain.push(kp.small, kp.orig);
   if (m.backdrop) {
     const p = `image.tmdb.org/t/p/w1280${m.backdrop}`;
     chain.push(`${PROXY_IMG}${p}`, `${PROXY_IMG_2}${p}`, `https://imagetmdb.com/t/p/w1280${m.backdrop}`, `https://cdn.statically.io/img/${p}`, `https://${p}`);
   }
-  if (!chain.length) {
-    // Кадра нет совсем — убираем пустой баннер, контент начинается сразу
-    hero.remove();
-    el("moviePage").querySelector(".movie-head")?.classList.add("no-hero");
-    return;
-  }
-  const next = () => {
-    const url = chain.shift();
-    if (url) probeImage(url, apply, next);
-  };
-  next();
+  return chain.filter(Boolean);
 }
 
 function filmUrl(id) {
@@ -2353,9 +2380,9 @@ function shareMovie(id, btn) {
 function moviePageHtml(m) {
   const { local, fallback } = posterSources(m);
   const isFav = state.favorites.includes(m.id);
-  // Кадр, уже загруженный для этого фильма, вставляем сразу —
-  // чтобы перерисовка страницы (после догрузки актёров) его не потеряла
-  const heroApplied = state.heroApplied?.id === m.id ? state.heroApplied.url : null;
+  const heroChain = movieHeroSources(m);
+  const heroSrc = heroChain[0] || "";
+  const heroFallback = heroChain.slice(1).join("|");
   const genreChips = (m.genres || [])
     .map((gid) => (state.genres.find((g) => g.id === gid) || {}).name)
     .filter(Boolean)
@@ -2442,11 +2469,8 @@ function moviePageHtml(m) {
 
   return `
   <button class="movie-back" id="movieBack" title="Назад">← Назад</button>
-  <div class="movie-hero">
-    <img class="hero-art" alt="" ${heroApplied ? `src="${escapeAttr(heroApplied)}"` : "hidden"}>
-    <div class="hero-shade"></div>
-  </div>
-  <div class="movie-head">
+  ${heroSrc ? `<div class="movie-hero"><img class="hero-art" alt="" src="${escapeAttr(heroSrc)}"${heroFallback ? ` data-fallback="${escapeAttr(heroFallback)}"` : ""}><div class="hero-shade"></div></div>` : ""}
+  <div class="movie-head${heroSrc ? "" : " no-hero"}">
     ${
       local || fallback
         ? `<img class="hero-thumb" alt="${escapeAttr(m.title || "")}" src="${escapeAttr(local)}" ${fallback ? `data-fallback="${escapeAttr(fallback)}"` : ""}>`
@@ -2483,13 +2507,19 @@ function renderMoviePage(id) {
   }
   const page = el("moviePage");
   const same = document.body.dataset.view === "movie" && page.dataset.movieId === String(id);
+  if (!state.cast) {
+    ensureCast().then(() => {
+      if (document.body.dataset.view === "movie" && el("moviePage").dataset.movieId === String(id)) {
+        renderMoviePage(id);
+      }
+    });
+  }
   document.body.dataset.view = "movie";
   page.innerHTML = moviePageHtml(m);
   page.dataset.movieId = String(id);
   page.hidden = false;
   document.title = `${m.title || "Фильм"} — Что посмотреть?`;
   if (!same) {
-    setMovieHeroBackdrop(m);
     window.scrollTo({ top: 0, behavior: "instant" });
   }
 }

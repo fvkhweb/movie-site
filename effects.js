@@ -361,7 +361,6 @@
     injectMarquee();
     observeFeature();
     observeCollections();
-    observeMoviePage();
     window.addEventListener("resize", measureMarquee, { passive: true });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureMarquee).catch(() => {});
     requestAnimationFrame(frame);
