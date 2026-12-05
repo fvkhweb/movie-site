@@ -1,4 +1,4 @@
-(() => {
+﻿(() => {
   "use strict";
 
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -100,7 +100,7 @@
     if (!movie) return "";
     if (movie.backdrop) {
       const proxy = typeof PROXY_IMG !== "undefined" ? PROXY_IMG : "https://wsrv.nl/?url=";
-      return `${proxy}image.tmdb.org/t/p/original${movie.backdrop}&w=2560&output=webp&q=80`;
+      return `${proxy}image.tmdb.org/t/p/original${movie.backdrop}&w=1280&output=webp&q=80`;
     }
     if (movie.frame && typeof kpFrameSources === "function") {
       const kp = kpFrameSources(movie.frame);

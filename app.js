@@ -460,6 +460,156 @@ function normalizeSearch(value) {
   return String(value ?? "").toLowerCase().replaceAll("ё", "е").trim();
 }
 
+/* ── Подсказки поиска ───────────────────────────────
+   Ищем по названиям фильмов и именам актёров прямо во время ввода.
+   «Ё/е» сравниваются как одна буква, опечатка в одну букву прощается. */
+let searchIndex = null;
+let searchSuggestActive = -1;
+
+function buildSearchIndex() {
+  const key = `${state.movies.length}:${state.people ? state.people.length : 0}`;
+  if (searchIndex && searchIndex.key === key) return searchIndex;
+  searchIndex = {
+    key,
+    films: state.movies.map((m, i) => ({
+      id: m.id,
+      title: m.title || "",
+      year: m.year || "",
+      norm: normalizeSearch(m.title || ""),
+      rank: i,
+    })),
+    people: state.people || [],
+  };
+  return searchIndex;
+}
+
+function searchScore(norm, q) {
+  const idx = norm.indexOf(q);
+  if (idx < 0) return 0;
+  if (idx === 0) return 3;
+  return norm[idx - 1] === " " ? 2 : 1;
+}
+
+function oneEditAway(a, b) {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i++;
+      j++;
+      continue;
+    }
+    // Перестановка двух соседних букв — тоже одна опечатка.
+    if (edits === 0 && a[i] === b[j + 1] && a[i + 1] === b[j]) {
+      i += 2;
+      j += 2;
+      edits++;
+      continue;
+    }
+    if (++edits > 1) return false;
+    if (a.length > b.length) i++;
+    else if (a.length < b.length) j++;
+    else {
+      i++;
+      j++;
+    }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+
+function searchFuzzyHit(norm, q) {
+  if (q.length < 4) return false;
+  for (const word of norm.split(/\s+/)) {
+    if (word.length >= 3 && oneEditAway(q, word)) return true;
+  }
+  return false;
+}
+
+function closeSearchSuggest() {
+  const box = el("searchSuggest");
+  if (!box) return;
+  box.hidden = true;
+  box.innerHTML = "";
+  searchSuggestActive = -1;
+}
+
+function renderSearchSuggest() {
+  const box = el("searchSuggest");
+  const input = el("search");
+  if (!box || !input) return;
+  const q = normalizeSearch(input.value);
+  if (q.length < 2) {
+    closeSearchSuggest();
+    return;
+  }
+  const idx = buildSearchIndex();
+  let films = [];
+  for (const f of idx.films) {
+    const score = searchScore(f.norm, q);
+    if (score) films.push({ ...f, score });
+  }
+  // Опечатки ищем, только если точных совпадений мало.
+  if (films.length < 4 && q.length >= 4) {
+    for (const f of idx.films) {
+      if (films.some((x) => x.id === f.id)) continue;
+      if (searchFuzzyHit(f.norm, q)) films.push({ ...f, score: 0.5 });
+    }
+  }
+  films.sort((a, b) => b.score - a.score || a.rank - b.rank);
+  films = films.slice(0, 6);
+
+  let people = [];
+  for (const p of idx.people) {
+    const score = searchScore(normalizeSearch(p.name || ""), q);
+    if (score) people.push({ name: p.name, count: (p.movies || []).length, score });
+  }
+  people.sort((a, b) => b.score - a.score || b.count - a.count);
+  people = people.slice(0, 3);
+
+  if (!films.length && !people.length) {
+    closeSearchSuggest();
+    return;
+  }
+
+  const highlight = (text) => {
+    const pos = normalizeSearch(text).indexOf(q);
+    if (pos < 0) return escapeHtml(text);
+    return (
+      escapeHtml(text.slice(0, pos)) +
+      `<b>${escapeHtml(text.slice(pos, pos + q.length))}</b>` +
+      escapeHtml(text.slice(pos + q.length))
+    );
+  };
+
+  let html = "";
+  if (films.length) {
+    html += '<div class="search-suggest-head">Фильмы</div>';
+    html += films
+      .map(
+        (f) =>
+          `<button type="button" class="search-suggest-item" data-film="${f.id}">` +
+          `<span>${highlight(f.title)}</span><span class="search-suggest-meta">${escapeHtml(String(f.year || ""))}</span></button>`
+      )
+      .join("");
+  }
+  if (people.length) {
+    html += '<div class="search-suggest-head">Актёры</div>';
+    html += people
+      .map(
+        (p) =>
+          `<button type="button" class="search-suggest-item" data-actor="${escapeAttr(p.name)}">` +
+          `<span>${highlight(p.name)}</span><span class="search-suggest-meta">${p.count} ${filmsWord(p.count).toLowerCase()}</span></button>`
+      )
+      .join("");
+  }
+  box.innerHTML = html;
+  box.hidden = false;
+  searchSuggestActive = -1;
+}
+
 function debounce(fn, ms) {
   let timer = 0;
   return (...args) => {
@@ -543,6 +693,7 @@ async function loadData() {
       const view = document.body.dataset.view;
       if (view === "collections") renderCollectionsPage();
       else if (view === "collection") renderCollectionPage();
+      else if (view === "actor") renderActorPage();
     }
     // Если пользователь уже что-то ищет — пересчитаем с учётом актёров
     if (el("search").value.trim() || state.actor) render();
@@ -633,6 +784,9 @@ function openYearPicker(sel, btn) {
   closeYearPicker();
   yearPickerSelect = sel;
   renderYearOptions(sel);
+  // Внутри панели с transform position:fixed считается от неё,
+  // поэтому список годов живёт в body и позиционируется от окна.
+  if (pop.parentElement !== document.body) document.body.appendChild(pop);
   pop.hidden = false;
   btn.setAttribute("aria-expanded", "true");
 
@@ -954,6 +1108,28 @@ function clearCountries() {
   render();
 }
 
+// Полный сброс фильтров — и из панели, и кнопкой в строке поиска.
+function resetAllFilters() {
+  el("search").value = "";
+  el("clearSearch").hidden = true;
+  state.genreExclude.clear();
+  state.status = "";
+  document.querySelectorAll("#statusChips .seg").forEach((b) => b.classList.toggle("is-active", !b.dataset.status));
+  el("yearFrom").value = "";
+  el("yearTo").value = "";
+  syncYearPicks();
+  closeYearPicker();
+  el("ratingMin").value = "";
+  document.querySelectorAll("#ratingChips .seg").forEach((b) => b.classList.toggle("is-active", !b.dataset.rating));
+  el("sortSelect").value = "default";
+  state.actor = "";
+  clearCountries();
+  setGenre("");
+  startSearchHint();
+  updateFilterHighlight();
+  render();
+}
+
 function openCountryPopover() {
   closeGenrePopover();
   const pop = el("countryPopover");
@@ -1005,6 +1181,8 @@ function updateFilterHighlight() {
     badge.textContent = active;
   }
   el("filterToggle").classList.toggle("has-filters", active > 0);
+  const toolbarReset = el("toolbarReset");
+  if (toolbarReset) toolbarReset.hidden = active === 0 && !state.actor;
   el("countryToggle").classList.toggle(
     "has-country",
     state.countryInclude.size > 0 || state.countryExclude.size > 0
@@ -1294,7 +1472,14 @@ function render() {
   const grid = el("grid");
   if (!grid) return;
 
-  state.limit = PAGE_SIZE;
+  // Возврат из фильма не должен сбрасывать догруженную ленту:
+  // если фильтры и данные те же, оставляем прежний лимит.
+  const signature = filterSignature();
+  const sameView = render.lastSignature === signature && render.lastMovies === state.movies;
+  state.limit = sameView ? Math.max(PAGE_SIZE, state.limit) : PAGE_SIZE;
+  render.lastSignature = signature;
+  render.lastMovies = state.movies;
+
   const list = filteredList();
 
   el("emptyState").hidden = list.length > 0;
@@ -1667,6 +1852,91 @@ function hideCollectionsPage() {
   document.title = "Что посмотреть?";
 }
 
+/* ── Страница «Избранное» (#saved) ─────────────────── */
+
+function showSavedPage() {
+  document.body.dataset.view = "saved";
+  el("savedPage").hidden = false;
+  renderSaved();
+  document.title = "Избранное — Что посмотреть?";
+  updateNavActive();
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function hideSavedPage() {
+  el("savedPage").hidden = true;
+  document.body.dataset.view = "";
+  document.title = "Что посмотреть?";
+}
+
+/* ── Страница актёра (#actor/{имя}) ────────────────── */
+
+function actorMovies(name) {
+  const key = normalizeSearch(name);
+  const person = (state.people || []).find((p) => normalizeSearch(p.name) === key);
+  if (person && Array.isArray(person.movies)) {
+    return person.movies.map(movieById).filter(Boolean);
+  }
+  return state.movies.filter((m) => {
+    const cast = (state.cast && state.cast[String(m.id)]) || m.cast || [];
+    return cast.some((c) => normalizeSearch(c.name) === key);
+  });
+}
+
+// Порядок как в каталоге «Сначала популярные» — по позиции в movies.json.
+function popularityRank() {
+  if (!state.popRank || state.popRank.size !== state.movies.length) {
+    state.popRank = new Map(state.movies.map((m, i) => [m.id, i]));
+  }
+  return state.popRank;
+}
+
+function renderActorPage() {
+  if (document.body.dataset.view !== "actor") return;
+  const page = el("actorPage");
+  const name = state.actorName || "";
+  const rank = popularityRank();
+  const list = actorMovies(name).sort(
+    (a, b) => (rank.get(a.id) ?? 1e9) - (rank.get(b.id) ?? 1e9)
+  );
+  page.innerHTML = `
+    <div class="wrap coll-page-head">
+      <button class="movie-back" id="actorBack" title="Назад">← Назад</button>
+      <div class="section-head">
+        <div class="section-title">${escapeHtml(name)}</div>
+        <div class="section-meta">АКТЁР · ${list.length} ${filmsWord(list.length)}</div>
+      </div>
+    </div>
+    <div class="wrap">
+      ${
+        list.length
+          ? `<div class="grid" id="actorGrid">${list.map((m) => cardHtml(m)).join("")}</div>`
+          : '<div class="empty">Фильмов этого актёра пока нет в базе.</div>'
+      }
+    </div>`;
+  const grid = el("actorGrid");
+  if (grid) reveal(grid);
+}
+
+function showActorPage(name) {
+  state.actorName = name;
+  document.body.dataset.view = "actor";
+  el("actorPage").hidden = false;
+  renderActorPage();
+  document.title = `${name} — Что посмотреть?`;
+  updateNavActive();
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function hideActorPage() {
+  state.actorName = "";
+  document.body.dataset.view = "";
+  const page = el("actorPage");
+  page.hidden = true;
+  page.innerHTML = "";
+  document.title = "Что посмотреть?";
+}
+
 /* ── Страницы «На слуху сейчас» (#trending) и «Скоро в кино» (#soon) ── */
 
 const RAIL_TITLES = {
@@ -1897,7 +2167,12 @@ function updateResultsCount(count) {
   const apply = el("filterApply");
   if (apply) apply.textContent = `Показать ${count} ${filmsWord(count).toLowerCase()}`;
   const clearActor = el("clearActor");
-  if (clearActor) clearActor.onclick = () => { state.actor = ""; render(); };
+  if (clearActor) clearActor.onclick = () => {
+    state.actor = "";
+    // Убираем актёра и из адреса, чтобы «Назад» не возвращал фильтр.
+    if (location.hash.startsWith("#catalog?actor=")) history.replaceState(null, "", "#catalog");
+    render();
+  };
 }
 
 // Подписи сортировки для заголовка каталога
@@ -2236,6 +2511,7 @@ function updateNavActive() {
   const h = (location.hash || "#home").replace("#", "");
   let section = h || "home";
   if (h.startsWith("movie/")) section = "";
+  else if (h.startsWith("actor/")) section = "";
   // Страница одной подборки (#collections/<id>) подсвечивает пункт «Подборки».
   else if (h === "collections" || h.startsWith("collections/")) section = "collections";
   else if (h === "upcoming") section = "nowPlaying";
@@ -2263,19 +2539,12 @@ function updateNavFromScroll() {
   }
   const line = window.scrollY + headerH + 64;
   let section = "home";
-  [["filters", "catalog"], ["nowPlaying", "nowPlaying"], ["upcoming", "nowPlaying"], ["saved", "saved"]].forEach(([id, name]) => {
+  [["filters", "catalog"], ["nowPlaying", "nowPlaying"], ["upcoming", "nowPlaying"]].forEach(([id, name]) => {
     const node = document.getElementById(id);
     if (!node) return;
     const top = node.getBoundingClientRect().top + window.scrollY;
     if (top <= line) section = name;
   });
-  // До низа «Избранного» якорь может не дойти: секция короткая, а футер
-  // и запас снизу не дают ей подняться к шапке. У самого низа считаем,
-  // что человек уже в избранном.
-  const saved = document.getElementById("saved");
-  const atBottom =
-    window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-  if (saved && atBottom && window.scrollY > 0) section = "saved";
   setNavActive(section);
 }
 
@@ -2314,11 +2583,30 @@ function route() {
   const wasMovie = view === "movie";
   const wasColl = view === "collections" || view === "collection";
   const wasRails = view === "rails";
-  const wasAny = wasMovie || wasColl || wasRails;
+  const wasSaved = view === "saved";
+  const wasActor = view === "actor";
+  const wasAny = wasMovie || wasColl || wasRails || wasSaved || wasActor;
+  // #catalog?actor=Имя — каталог актёра. Держим его в адресе,
+  // чтобы «Назад» из фильма возвращал именно к нему.
+  if (location.hash.startsWith("#catalog?actor=")) {
+    const raw = location.hash.slice("#catalog?actor=".length);
+    let name = raw;
+    try {
+      name = decodeURIComponent(raw.replace(/\+/g, " "));
+    } catch {
+      // Битый %-escape — берём как есть.
+    }
+    if (name !== state.actor) {
+      state.actor = name;
+      if (state.movies.length) render();
+    }
+  }
   if (id !== null) {
     if (!wasAny) state.homeScroll = window.scrollY;
     if (wasColl) hideCollectionsPage();
     if (wasRails) hideRailsPage();
+    if (wasSaved) hideSavedPage();
+    if (wasActor) hideActorPage();
     renderMoviePage(id);
     return;
   }
@@ -2334,6 +2622,8 @@ function route() {
     if (!wasAny) state.homeScroll = window.scrollY;
     if (wasMovie) exitMoviePage();
     if (wasRails) hideRailsPage();
+    if (wasSaved) hideSavedPage();
+    if (wasActor) hideActorPage();
     if (view !== "collection" || state.collId !== collId) showCollectionPage(collId);
     return;
   }
@@ -2341,7 +2631,33 @@ function route() {
     if (!wasAny) state.homeScroll = window.scrollY;
     if (wasMovie) exitMoviePage();
     if (wasRails) hideRailsPage();
+    if (wasSaved) hideSavedPage();
+    if (wasActor) hideActorPage();
     if (view !== "collections") showCollectionsPage();
+    return;
+  }
+  if (location.hash === "#saved") {
+    if (!wasAny) state.homeScroll = window.scrollY;
+    if (wasMovie) exitMoviePage();
+    if (wasColl) hideCollectionsPage();
+    if (wasRails) hideRailsPage();
+    if (wasActor) hideActorPage();
+    if (view !== "saved") showSavedPage();
+    return;
+  }
+  if (location.hash.startsWith("#actor/")) {
+    let name = location.hash.slice("#actor/".length);
+    try {
+      name = decodeURIComponent(name);
+    } catch {
+      // Битый %-escape — берём как есть.
+    }
+    if (!wasAny) state.homeScroll = window.scrollY;
+    if (wasMovie) exitMoviePage();
+    if (wasColl) hideCollectionsPage();
+    if (wasRails) hideRailsPage();
+    if (wasSaved) hideSavedPage();
+    if (view !== "actor" || state.actorName !== name) showActorPage(name);
     return;
   }
   if (location.hash === "#trending" || location.hash === "#soon") {
@@ -2349,6 +2665,8 @@ function route() {
     if (!wasAny) state.homeScroll = window.scrollY;
     if (wasMovie) exitMoviePage();
     if (wasColl) hideCollectionsPage();
+    if (wasSaved) hideSavedPage();
+    if (wasActor) hideActorPage();
     if (!wasRails || state.railsMode !== mode) showRailsPage(mode);
     return;
   }
@@ -2356,6 +2674,8 @@ function route() {
   if (wasMovie) exitMoviePage();
   if (wasColl) hideCollectionsPage();
   if (wasRails) hideRailsPage();
+  if (wasSaved) hideSavedPage();
+  if (wasActor) hideActorPage();
   if (wasAny) {
     updateNavActive();
     render();
@@ -2366,7 +2686,7 @@ function route() {
   if (hash && hash !== "#home") {
     // Хеш приходит из адресной строки, а querySelector на произвольной строке
     // бросает SyntaxError (#movie/123, #a/b), поэтому ищем строго по id.
-    let targetId = hash.slice(1);
+    let targetId = hash.slice(1).split("?")[0];
     try {
       targetId = decodeURIComponent(targetId);
     } catch {
@@ -2386,18 +2706,22 @@ function route() {
   updateNavFromScroll();
 }
 
-/* Кнопка «Назад» на отдельных страницах */
+/* Кнопка «Назад» на отдельных страницах: один шаг истории.
+   Раньше проверяли смену экрана (view), и переход фильм → похожий фильм
+   сбрасывался на каталог. Теперь смотрим именно на адрес. */
 function goBack() {
-  const from = document.body.dataset.view;
-  if (history.length > 1) {
-    history.back();
-    // Если назад идти некуда (страницу открыли по прямой ссылке) — уходим сами
-    setTimeout(() => {
-      if (document.body.dataset.view === from) location.hash = "";
-    }, 400);
-  } else {
-    location.hash = "";
-  }
+  const before = location.hash;
+  let moved = false;
+  const onChange = () => {
+    moved = true;
+  };
+  window.addEventListener("hashchange", onChange, { once: true });
+  history.back();
+  setTimeout(() => {
+    window.removeEventListener("hashchange", onChange);
+    // Шага назад нет (страницу открыли по прямой ссылке) — уходим на главную.
+    if (!moved && location.hash === before) location.hash = "#home";
+  }, 600);
 }
 
 /* Клик внутри страницы фильма (и модалки-запаски): избранное, трейлер,
@@ -2420,36 +2744,41 @@ function bindMovieBodyActions(root) {
     }
     const trailer = e.target.closest(".trailer-btn");
     if (trailer) {
+      if (root.querySelector(".trailer-wrap")) return;
       const art = root.querySelector(".hero-art") || root.querySelector(".hero-poster");
-      if (art && !root.querySelector(".trailer-wrap")) {
-        const wrap = document.createElement("div");
-        wrap.className = "trailer-wrap";
-        wrap.innerHTML =
-          `<iframe src="https://www.youtube.com/embed/${escapeAttr(trailer.dataset.trailer)}?autoplay=1" ` +
-          `allow="autoplay; encrypted-media" allowfullscreen title="Трейлер"></iframe>` +
-          `<button type="button" class="trailer-close" aria-label="Закрыть трейлер" title="Закрыть трейлер">✕</button>`;
+      const wrap = document.createElement("div");
+      wrap.className = art ? "trailer-wrap" : "trailer-wrap trailer-standalone";
+      wrap.innerHTML =
+        `<iframe src="https://www.youtube.com/embed/${escapeAttr(trailer.dataset.trailer)}?autoplay=1" ` +
+        `allow="autoplay; encrypted-media" allowfullscreen title="Трейлер"></iframe>` +
+        `<button type="button" class="trailer-close" aria-label="Закрыть трейлер" title="Закрыть трейлер">✕</button>`;
+      if (art) {
         art.replaceWith(wrap);
-        trailer.style.display = "none";
-        const restore = () => {
-          document.removeEventListener("keydown", onTrailerEsc);
-          if (!wrap.isConnected) return;
-          wrap.replaceWith(art);
-          trailer.style.display = "";
-        };
-        const onTrailerEsc = (ev) => {
-          if (ev.key === "Escape") restore();
-        };
-        document.addEventListener("keydown", onTrailerEsc);
-        wrap.querySelector(".trailer-close").addEventListener("click", restore);
+      } else {
+        // У фильма нет кадра — трейлер встаёт отдельным блоком перед заголовком.
+        const head = root.querySelector(".movie-head");
+        if (head) head.parentNode.insertBefore(wrap, head);
+        else root.appendChild(wrap);
       }
+      trailer.style.display = "none";
+      const restore = () => {
+        document.removeEventListener("keydown", onTrailerEsc);
+        if (!wrap.isConnected) return;
+        if (art) wrap.replaceWith(art);
+        else wrap.remove();
+        trailer.style.display = "";
+      };
+      const onTrailerEsc = (ev) => {
+        if (ev.key === "Escape") restore();
+      };
+      document.addEventListener("keydown", onTrailerEsc);
+      wrap.querySelector(".trailer-close").addEventListener("click", restore);
       return;
     }
     const actor = e.target.closest(".cast-card");
     if (actor) {
-      state.actor = actor.dataset.actor;
-      el("search").value = "";
-      el("clearSearch").hidden = true;
-      location.hash = "#catalog"; // роутер вернёт на главную и применит фильтр
+      // Актёр — отдельная страница, а не фильтр каталога.
+      location.hash = `#actor/${encodeURIComponent(actor.dataset.actor)}`;
       return;
     }
   });
@@ -2554,6 +2883,7 @@ function bindEvents() {
   bindImageFallbacks(el("feature"));
   bindImageFallbacks(el("moviePage"));
   bindImageFallbacks(el("collectionsPage"));
+  bindImageFallbacks(el("actorPage"));
   bindImageFallbacks(el("nowRow"));
   bindImageFallbacks(el("upRow"));
 
@@ -2575,9 +2905,50 @@ function bindEvents() {
     el("search").value = "";
     el("clearSearch").hidden = true;
     state.actor = "";
+    closeSearchSuggest();
     startSearchHint();
     render();
   });
+
+  // Подсказки: фильмы и актёры по мере ввода.
+  el("search").addEventListener("input", debounce(renderSearchSuggest, 110));
+  el("search").addEventListener("focus", renderSearchSuggest);
+  el("search").addEventListener("keydown", (e) => {
+    const box = el("searchSuggest");
+    if (!box || box.hidden) return;
+    const items = [...box.querySelectorAll(".search-suggest-item")];
+    if (!items.length) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      searchSuggestActive =
+        (searchSuggestActive + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+      items.forEach((it, i) => it.classList.toggle("is-active", i === searchSuggestActive));
+      items[searchSuggestActive].scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter") {
+      // Enter открывает выбранную подсказку, а если не выбрана — первую.
+      e.preventDefault();
+      (items[searchSuggestActive] || items[0]).click();
+    } else if (e.key === "Escape") {
+      closeSearchSuggest();
+    }
+  });
+  el("searchSuggest").addEventListener("mousedown", (e) => e.preventDefault());
+  el("searchSuggest").addEventListener("click", (e) => {
+    const film = e.target.closest("[data-film]");
+    const actor = e.target.closest("[data-actor]");
+    if (film) {
+      closeSearchSuggest();
+      openMovie(Number(film.dataset.film));
+    } else if (actor) {
+      closeSearchSuggest();
+      location.hash = `#actor/${encodeURIComponent(actor.dataset.actor)}`;
+    }
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".searchbox")) closeSearchSuggest();
+  });
+  // Прокрутка уводит поле под шапку — подсказки в этот момент закрываем.
+  window.addEventListener("scroll", closeSearchSuggest, { passive: true });
   startSearchHint();
 
   el("randomBtn").addEventListener("click", openRandom);
@@ -2753,25 +3124,8 @@ function bindEvents() {
     });
   }
 
-  el("resetBtn").addEventListener("click", () => {
-    el("search").value = "";
-    el("clearSearch").hidden = true;
-    state.genreExclude.clear();
-    state.status = "";
-    document.querySelectorAll("#statusChips .seg").forEach((b) => b.classList.toggle("is-active", !b.dataset.status));
-    el("yearFrom").value = "";
-    el("yearTo").value = "";
-    syncYearPicks();
-    closeYearPicker();
-    el("ratingMin").value = "";
-    document.querySelectorAll("#ratingChips .seg").forEach((b) => b.classList.toggle("is-active", !b.dataset.rating));
-    el("sortSelect").value = "default";
-    state.actor = "";
-    clearCountries();
-    setGenre("");
-    startSearchHint();
-    render();
-  });
+  el("resetBtn").addEventListener("click", resetAllFilters);
+  el("toolbarReset").addEventListener("click", resetAllFilters);
 
   el("topSearch").addEventListener("click", () => {
     el("search").focus();
@@ -2787,6 +3141,7 @@ function bindEvents() {
     if (!href || !href.startsWith("#")) return;
     const id = href.slice(1);
     if (id === "collections") return;
+    if (id === "saved") return;
     const target = id === "home" ? null : document.getElementById(id);
     if (id !== "home" && !target) return;
     e.preventDefault();
@@ -2794,6 +3149,8 @@ function bindEvents() {
     if (view === "movie") exitMoviePage();
     else if (view === "collections" || view === "collection") hideCollectionsPage();
     else if (view === "rails") hideRailsPage();
+    else if (view === "saved") hideSavedPage();
+    else if (view === "actor") hideActorPage();
     if (location.hash !== href) history.pushState(null, "", href);
     updateNavActive();
     if (id === "home") scrollTop(true);
@@ -2804,7 +3161,7 @@ function bindEvents() {
   // Клик по карточке / сердечку / фич-блоку (делегирование на документе,
   // работает и для каталога, и для «Твоего списка»)
   document.addEventListener("click", (e) => {
-    const back = e.target.closest("#movieBack, #collBack, #railsBack");
+    const back = e.target.closest("#movieBack, #collBack, #railsBack, #savedBack, #actorBack");
     if (back) {
       goBack();
       return;

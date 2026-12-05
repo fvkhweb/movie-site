@@ -15,7 +15,7 @@ html{overflow-x:clip}
 
 
 
-#feature .feature-art img{height:112%;inset:-6% 0 auto;transform:translate3d(0,var(--featureY,0),0) scale(1.02);transition:transform .12s linear;will-change:transform}
+#feature .feature-art img{height:112%;inset:-6% 0 auto;transform:translate3d(0,var(--featureY,0),0) scale(1.02);will-change:transform;backface-visibility:hidden}
 
 .eff-marquee{position:relative;width:100vw;margin:10px 0 26px calc(50% - 50vw);overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#0b0e14;padding:12px 0;user-select:none}
 .eff-marquee-track{display:flex;width:max-content;will-change:transform}
@@ -80,7 +80,7 @@ html{overflow-x:clip}
 
 /* Страница фильма: кадр 16:9 в рамке, по бокам остаются поля */
 body[data-view="movie"] .movie-hero{
-  width:min(1600px,calc(100vw - 160px));
+  width:min(1600px,calc(100vw - 160px),128vh);
   margin:22px auto 0;
   max-height:none;
   border:1px solid #ffffff1e;

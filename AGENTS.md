@@ -1,4 +1,4 @@
-# AGENTS.md — правила для людей и ИИ-агентов
+﻿# AGENTS.md — правила для людей и ИИ-агентов
 
 Единственный источник правды о том, как в этом репозитории собираются, версионируются
 и раздаются обновления Android-приложения. Читай целиком перед изменениями.
@@ -10,7 +10,7 @@
   Живёт на GitHub Pages: https://fvkhweb.github.io/movie-site/
 - `movie-site/android/` — нативное Android-приложение (Kotlin + Jetpack Compose),
   повторяет сайт 1:1: тёмная тема, сетка 2/4/5 колонок, шрифты сайта.
-- `movie-site/data/*.json` и `movie-site/posters/*.jpg` — данные. Их ежедневно
+- `movie-site/data/*.json` и `movie-site/posters/*.webp` — данные. Их ежедневно
   обновляет GitHub Actions коммитом `update movies`. Руками не трогать.
 
 ## Железные правила

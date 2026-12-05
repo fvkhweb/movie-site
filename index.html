@@ -27,7 +27,7 @@
   <link rel="dns-prefetch" href="https://image.tmdb.org">
   <link rel="stylesheet" href="fonts/fonts.css?v=02ae9b23">
   <link rel="stylesheet" href="style.css?v=15ec28c6">
-  <link rel="stylesheet" href="effects.css?v=intro10">
+  <link rel="stylesheet" href="effects.css?v=intro12">
 </head>
 <body>
   <header>
@@ -64,7 +64,7 @@
     <div class="catalog-layout">
       <div class="filter-backdrop" id="filterBackdrop" hidden></div>
 
-    <aside class="filter-drawer" id="filterDrawer" tabindex="-1" hidden aria-label="Фильтры">
+    <aside class="filter-drawer" id="filterDrawer" tabindex="-1" hidden role="dialog" aria-modal="true" aria-label="Фильтры">
       <div class="filter-drawer-head">
         <div class="filter-drawer-title">Фильтры</div>
         <button class="filter-close" id="filterClose" type="button" aria-label="Закрыть фильтры">✕</button>
@@ -176,6 +176,7 @@
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
               <input id="search" placeholder="Найти фильм или актёра..." aria-label="Поиск по фильмам и актёрам" autocomplete="off" spellcheck="false" enterkeyhint="search">
               <button id="clearSearch" class="iconbtn small" title="Очистить" aria-label="Очистить поиск" hidden>✕</button>
+              <div class="search-suggest" id="searchSuggest" hidden></div>
             </label>
             <select class="select tools-sort" id="sortSelect" title="Сортировка">
               <option value="default">Сначала популярные</option>
@@ -191,15 +192,16 @@
               Фильтры <b class="filter-badge" id="filterBadge" hidden>0</b>
               <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </button>
+            <button class="filtertoggle tools-reset" id="toolbarReset" type="button" title="Сбросить фильтры" hidden>Сбросить</button>
           </div>
         </section>
 
         <section class="catalog-section" id="catalog">
           <div class="section-head">
             <div class="section-title" id="catalogTitle">ПОПУЛЯРНОЕ СЕЙЧАС</div>
-            <div class="section-meta" id="resultCount"></div>
+            <div class="section-meta" id="resultCount" aria-live="polite"></div>
           </div>
-          <div class="grid" id="grid" aria-live="polite"></div>
+          <div class="grid" id="grid"></div>
           <div id="sentinel" class="sentinel" hidden></div>
           <div id="emptyState" class="empty" hidden>Ничего не найдено. Попробуй изменить запрос или фильтр.</div>
         </section>
@@ -217,8 +219,30 @@
       <div id="upEmpty" class="empty" hidden>Список анонсов подтянется при следующем обновлении базы.</div>
     </section>
 
-    <section class="catalog-section" id="saved">
-      <div class="section-head"><div class="section-title">ТВОЙ СПИСОК</div><div class="section-meta">BOOKMARKS / SAVED</div></div>
+  </main>
+
+  <footer>
+    <div class="wrap foot">
+      <strong>ЧТО ПОСМОТРЕТЬ<span style="color:var(--blue)">?</span></strong>
+      <span>Данные — <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a> и <a href="https://kinopoisk.dev" target="_blank" rel="noopener">Кинопоиск API</a></span>
+      <span>Постеры хранятся в репозитории. Права — у правообладателей.</span>
+      <span>Этот продукт использует TMDB API, но не одобрен и не сертифицирован TMDB.</span>
+      <span><a href="privacy.html">Политика конфиденциальности</a></span>
+    </div>
+  </footer>
+
+  <section id="moviePage" hidden></section>
+
+  <section id="collectionsPage" hidden></section>
+
+  <section id="actorPage" hidden></section>
+
+  <section id="savedPage" hidden>
+    <div class="wrap coll-page-head">
+      <button class="movie-back" id="savedBack" title="Назад">← Назад</button>
+      <div class="section-head"><div class="section-title">ИЗБРАННОЕ</div><div class="section-meta">BOOKMARKS / SAVED</div></div>
+    </div>
+    <div class="wrap">
       <div class="sync" id="syncPanel">
         <span class="sync-dot" id="syncDot"></span>
         <span class="sync-text" id="syncText">Синхронизация не подключена</span>
@@ -251,22 +275,8 @@
       </div>
       <div class="grid" id="savedGrid"></div>
       <div id="savedEmpty" class="empty" hidden>Нажми на сердечко у фильма, чтобы сохранить его здесь.</div>
-    </section>
-  </main>
-
-  <footer>
-    <div class="wrap foot">
-      <strong>ЧТО ПОСМОТРЕТЬ<span style="color:var(--blue)">?</span></strong>
-      <span>Данные — <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a> и <a href="https://kinopoisk.dev" target="_blank" rel="noopener">Кинопоиск API</a></span>
-      <span>Постеры хранятся в репозитории. Права — у правообладателей.</span>
-      <span>Этот продукт использует TMDB API, но не одобрен и не сертифицирован TMDB.</span>
-      <span><a href="privacy.html">Политика конфиденциальности</a></span>
     </div>
-  </footer>
-
-  <section id="moviePage" hidden></section>
-
-  <section id="collectionsPage" hidden></section>
+  </section>
 
   <section id="railsPage" hidden></section>
 
@@ -279,7 +289,7 @@
   </nav>
 
 <script src="app.js?v=969386ca"></script>
-  <script src="effects.js?v=11"></script>
+  <script src="effects.js?v=12"></script>
   <script>
     if ("serviceWorker" in navigator) {
       addEventListener("load", () => navigator.serviceWorker.register("sw.js"));
