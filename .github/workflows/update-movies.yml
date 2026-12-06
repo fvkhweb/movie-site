@@ -15,7 +15,7 @@ on:
       audit_limit:
         description: "Сколько карточек КП перепроверить и исправить (0 — не аудитить)"
         required: false
-        default: "0"
+        default: "200"
 
 permissions:
   contents: write
@@ -70,7 +70,7 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           POISKKINO_API_KEY: ${{ secrets.POISKKINO_API_KEY }}
           KP_UNOFFICIAL_API_KEY: ${{ secrets.KP_UNOFFICIAL_API_KEY }}
-          KP_AUDIT_LIMIT: ${{ inputs.audit_limit || '0' }}
+          KP_AUDIT_LIMIT: ${{ inputs.audit_limit || '100' }}
           # Дозаполняем series у архивных карточек, у которых коллекция TMDB
           # появилась позже первого импорта («Мальчишник 2», «Мачо и ботан 2»).
           # Проверка идёт по популярности, 1200 карточек за прогон: ~5 ночей на

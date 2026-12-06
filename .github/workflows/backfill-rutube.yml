@@ -1,0 +1,60 @@
+name: Backfill Rutube trailers
+
+# Постепенно заполняет trailer_rutube: Rutube доступен в РФ без VPN,
+# поэтому на сайте он показывается вместо YouTube. Скрипт ищет трейлер
+# по названию и году, проверяет кандидата и пишет только уверенные совпадения.
+# Состояние в data/rutube_state.json не даёт повторно дёргать API.
+
+on:
+  schedule:
+    # 4 раза в сутки по 250 фильмов: весь каталог за ~10 дней.
+    # Запускается после VK, чтобы тот успел занять приоритетные карточки.
+    - cron: "30 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Сколько фильмов проверить за запуск"
+        required: false
+        default: "250"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-update
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r scripts/requirements.txt
+      - name: Backfill Rutube
+        run: python scripts/backfill_rutube.py
+        env:
+          RUTUBE_LIMIT: ${{ inputs.limit || '250' }}
+          RUTUBE_DELAY: "0.5"
+      - run: python scripts/bump_assets.py
+      - run: python scripts/validate.py
+      - name: Commit trailers
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/movies.json data/rutube_state.json app.js index.html
+          git commit -m "backfill rutube trailers" || exit 0
+          for attempt in 1 2 3; do
+            if git pull --rebase origin "${GITHUB_REF_NAME:-main}" && git push; then
+              exit 0
+            fi
+            echo "push не прошёл (попытка $attempt), повтор через 5 с"
+            sleep 5
+          done
+          exit 1

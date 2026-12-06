@@ -11,7 +11,7 @@ let PAGE_SIZE = pageSize();
 const PROXY_IMG = "https://wsrv.nl/?url=";
 const PROXY_IMG_2 = "https://images.weserv.nl/?url=";
 const FILM_BASE = "https://fvkhweb.github.io/movie-site";
-const DATA_VERSION = "4996e8ae"; // bump при изменении формата данных — сбрасывает кэш файлов data/*
+const DATA_VERSION = "cb34e644"; // bump при изменении формата данных — сбрасывает кэш файлов data/*
 
 // Битое или старое значение в localStorage не должно ронять весь сайт
 function saveFavorites(ids) {
@@ -2327,13 +2327,15 @@ function probeImage(url, onOk, onFail, timeoutMs = 8000) {
 
 function movieHeroSources(m) {
   const chain = [];
-  // Кадр Кинопоиска (Яндекс.CDN — из РФ без VPN), затем TMDB-кадр через прокси
-  const kp = kpFrameSources(m.frame);
-  if (kp) chain.push(kp.small, kp.orig);
+  // Широкий кадр TMDB (backdrop) — основной вариант шапки: он чище
+  // и качественнее случайного кадра из фильма. Кадр Кинопоиска
+  // оставляем резервом на случай, если backdrop недоступен.
   if (m.backdrop) {
     const p = `image.tmdb.org/t/p/w1280${m.backdrop}`;
     chain.push(`${PROXY_IMG}${p}`, `${PROXY_IMG_2}${p}`, `https://imagetmdb.com/t/p/w1280${m.backdrop}`, `https://cdn.statically.io/img/${p}`, `https://${p}`);
   }
+  const kp = kpFrameSources(m.frame);
+  if (kp) chain.push(kp.small, kp.orig);
   return chain.filter(Boolean);
 }
 
@@ -2404,6 +2406,10 @@ function moviePageHtml(m) {
       : "";
 
   const cast = (state.cast && state.cast[String(m.id)]) || m.cast || [];
+  const trailerYoutube = (m.trailer || "").trim();
+  const trailerRutube = (m.trailer_rutube || "").trim();
+  const trailerVk = (m.trailer_vk || "").trim();
+  const hasTrailer = Boolean(trailerYoutube || trailerRutube || trailerVk);
   const castHtml = cast.length
     ? `<div class="cast-section"><h3>Актёры</h3><div class="cast-row">${cast
         .map(
@@ -2485,7 +2491,7 @@ function moviePageHtml(m) {
       <div class="chips">${genreChips}</div>
       <div class="movie-actions">
         <button class="fav-btn ${isFav ? "active" : ""}" data-id="${m.id}" title="${isFav ? "Убрать из избранного" : "В избранное"}" aria-label="${isFav ? "Убрать из избранного" : "В избранное"}" aria-pressed="${isFav}">${HEART_SVG}<span>${isFav ? "В избранном" : "В избранное"}</span></button>
-        ${m.trailer ? `<button class="primary trailer-btn" data-trailer="${escapeAttr(m.trailer)}">▶ Трейлер</button>` : ""}
+        ${hasTrailer ? `<button class="primary trailer-btn" data-trailer="${escapeAttr(trailerYoutube)}" data-trailer-rutube="${escapeAttr(trailerRutube)}" data-trailer-vk="${escapeAttr(trailerVk)}">▶ Трейлер</button>` : ""}
         <button class="movie-action share-btn" data-share="${m.id}" title="Скопировать постоянную ссылку на фильм">Поделиться</button>
       </div>
     </div>
@@ -2775,12 +2781,27 @@ function bindMovieBodyActions(root) {
     const trailer = e.target.closest(".trailer-btn");
     if (trailer) {
       if (root.querySelector(".trailer-wrap")) return;
+      const vk = (trailer.dataset.trailerVk || "").trim();
+      const rutube = (trailer.dataset.trailerRutube || "").trim();
+      const youtube = (trailer.dataset.trailer || "").trim();
+      if (!vk && !rutube && !youtube) return;
+      // VK Видео — самый лёгкий плеер и меньше рекламы, затем Rutube,
+      // YouTube оставляем последним резервом.
+      const vkMatch = vk.match(/^(-?\d+)_(\d+)$/);
+      let src = "";
+      if (vkMatch) {
+        src = `https://vk.com/video_ext.php?oid=${vkMatch[1]}&id=${vkMatch[2]}&hd=2`;
+      } else if (rutube) {
+        src = `https://rutube.ru/play/embed/${encodeURIComponent(rutube)}/?autoStart=true`;
+      } else {
+        src = `https://www.youtube.com/embed/${encodeURIComponent(youtube)}?autoplay=1`;
+      }
       const art = root.querySelector(".hero-art") || root.querySelector(".hero-poster");
       const wrap = document.createElement("div");
       wrap.className = art ? "trailer-wrap" : "trailer-wrap trailer-standalone";
       wrap.innerHTML =
-        `<iframe src="https://www.youtube.com/embed/${escapeAttr(trailer.dataset.trailer)}?autoplay=1" ` +
-        `allow="autoplay; encrypted-media" allowfullscreen title="Трейлер"></iframe>` +
+        `<iframe src="${escapeAttr(src)}" ` +
+        `allow="autoplay; encrypted-media; fullscreen; picture-in-picture" title="Трейлер"></iframe>` +
         `<button type="button" class="trailer-close" aria-label="Закрыть трейлер" title="Закрыть трейлер">✕</button>`;
       if (art) {
         art.replaceWith(wrap);

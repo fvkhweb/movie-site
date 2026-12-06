@@ -675,7 +675,9 @@ def get_kp_frame(kp_id):
     return ""
 
 
-KP_CLEAR_FIELDS = ("kp_id", "kp_rating", "facts", "frame", "poster_fallback")
+KP_CLEAR_FIELDS = (
+    "kp_id", "kp_rating", "facts", "frame", "poster_fallback", "description_kp_id",
+)
 
 
 def clear_kp_fields(movie):
@@ -763,6 +765,7 @@ def audit_kp_matches(movies, state, limit):
             if kp.get("description"):
                 m["description"] = kp["description"]
                 m["description_source"] = "kp"
+                m["description_kp_id"] = kp["film_id"]
             if kp.get("poster") and not (m.get("poster") or "").startswith("http"):
                 m["poster_fallback"] = kp["poster"]
             if kp.get("facts"):
@@ -1478,9 +1481,20 @@ def build_catalog():
         if not o:
             continue
         m["release_date"] = m.get("release_date") or o.get("release_date") or ""
-        # Описание Кинопоиска (если когда-то получили) лучше заводского обзора TMDB
-        if o.get("description") and o.get("kp_rating"):
+        # Описание Кинопоиска (если когда-то получили) лучше заводского обзора TMDB,
+        # но берём его только при подтверждённом kp_id: старые записи без id
+        # могли получить текст чужого фильма (например, «Тор» и «Доктор Пол»).
+        if (
+            o.get("description")
+            and o.get("kp_rating")
+            and o.get("kp_id")
+            and (
+                not o.get("description_kp_id")
+                or o.get("description_kp_id") == o.get("kp_id")
+            )
+        ):
             m["description"] = o["description"]
+            m["description_kp_id"] = o.get("description_kp_id") or o.get("kp_id")
         for k in KP_FIELDS:
             if o.get(k) and not m.get(k):
                 m[k] = o[k]
@@ -1533,6 +1547,7 @@ def build_catalog():
             if kp.get("description"):
                 m["description"] = kp["description"]
                 m["description_source"] = "kp"
+                m["description_kp_id"] = kp.get("kp_id")
             if kp.get("kp_rating"):
                 m["kp_rating"] = round(kp["kp_rating"], 1)
             if kp.get("poster"):
@@ -1572,6 +1587,7 @@ def build_catalog():
             if kp.get("description"):
                 m["description"] = kp["description"]
                 m["description_source"] = "kp"
+                m["description_kp_id"] = kp.get("film_id") or m.get("kp_id")
             if kp.get("kp_rating"):
                 m["kp_rating"] = round(kp["kp_rating"], 1)
             if kp.get("poster") and not (m.get("poster") or "").startswith("http"):
@@ -1731,6 +1747,8 @@ def build_catalog():
             m.pop("release_date", None)
         if not m.get("description"):
             m.pop("description", None)
+            m.pop("description_source", None)
+            m.pop("description_kp_id", None)
         if not m.get("description_en"):
             m.pop("description_en", None)
         if not (m.get("series") or {}).get("id") or not (

@@ -168,6 +168,25 @@ def check_movie(movie, ids, current_year):
     elif trailer and not YOUTUBE_ID.match(trailer):
         error(f"{mid}: trailer не похож на YouTube-ID: {trailer!r}")
 
+    trailer_rutube = movie.get("trailer_rutube")
+    if trailer_rutube is not None and not isinstance(trailer_rutube, str):
+        error(f"{mid}: trailer_rutube не строка")
+    elif trailer_rutube and not re.fullmatch(r"[0-9a-f]{32}", trailer_rutube):
+        warn(f"{mid}: trailer_rutube не похож на Rutube-ID: {trailer_rutube!r}")
+
+    trailer_vk = movie.get("trailer_vk")
+    if trailer_vk is not None and not isinstance(trailer_vk, str):
+        error(f"{mid}: trailer_vk не строка")
+    elif trailer_vk and not re.fullmatch(r"-?\d+_\d+", trailer_vk):
+        warn(f"{mid}: trailer_vk не похож на VK-ID: {trailer_vk!r}")
+
+    desc_kp_id = movie.get("description_kp_id")
+    if desc_kp_id is not None:
+        if not isinstance(desc_kp_id, int) or isinstance(desc_kp_id, bool):
+            error(f"{mid}: description_kp_id={desc_kp_id!r} не число")
+        elif movie.get("kp_id") and desc_kp_id != movie.get("kp_id"):
+            warn(f"{mid}: описание КП относится к другому kp_id")
+
     if fallback:
         # Схема обязательна https: javascript:/data: в src недопустимы.
         match = re.match(r"^https://([^/?#]+)", fallback)
