@@ -15,6 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP = os.path.join(ROOT, "app.js")
 INDEX = os.path.join(ROOT, "index.html")
 MOVIES = os.path.join(ROOT, "data", "movies.json")
+COLLECTIONS = os.path.join(ROOT, "data", "collections.json")
 STYLE = os.path.join(ROOT, "style.css")
 FONTS = os.path.join(ROOT, "fonts", "fonts.css")
 
@@ -55,7 +56,10 @@ def set_version(source, name, value):
 
 def main():
     app_before = read_text(APP)
-    data_hash = digest(read_bytes(MOVIES).replace(b"\r\n", b"\n"))
+    data_hash = digest(
+        read_bytes(MOVIES).replace(b"\r\n", b"\n")
+        + read_bytes(COLLECTIONS).replace(b"\r\n", b"\n")
+    )
     # Версия в app.js не должна влиять на его же хеш, но хеш данных — должен:
     # DATA_VERSION живёт внутри app.js, и без этого ?v= у app.js не менялся бы
     # при обновлении каталога — клиент с кэшем не узнал бы новую версию данных.

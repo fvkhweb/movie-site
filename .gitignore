@@ -4,7 +4,6 @@ __pycache__/
 .DS_Store
 
 # Локальные инструменты и их кэши — в репозиторий не попадают
-.repowise/
 .claude/
 .vscode/
 opencode.jsonc

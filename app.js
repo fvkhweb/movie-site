@@ -1,4 +1,4 @@
-/* «Что посмотреть?» v2 — каталог с фильтрами, актёрами и избранным.
+﻿/* «Что посмотреть?» v2 — каталог с фильтрами, актёрами и избранным.
    Все данные статичные, постеры локальные (работает без VPN). */
 
 // На мобильных батч меньше: сотни постеров разом душат слабые сети.
@@ -11,7 +11,7 @@ let PAGE_SIZE = pageSize();
 const PROXY_IMG = "https://wsrv.nl/?url=";
 const PROXY_IMG_2 = "https://images.weserv.nl/?url=";
 const FILM_BASE = "https://fvkhweb.github.io/movie-site";
-const DATA_VERSION = "cb34e644"; // bump при изменении формата данных — сбрасывает кэш файлов data/*
+const DATA_VERSION = "26c60c7b"; // bump при изменении формата данных — сбрасывает кэш файлов data/*
 
 // Битое или старое значение в localStorage не должно ронять весь сайт
 function saveFavorites(ids) {
@@ -1842,6 +1842,8 @@ function renderCollectionPage() {
     const source = c.source === "letterboxd" ? " · LETTERBOXD" : "";
     meta.textContent = `${list.length} ${filmsWord(list.length)}${total}${source}`;
   }
+  const desc = el("collDesc");
+  if (desc) desc.textContent = c.description || "";
   if (!list.length) {
     grid.innerHTML = '<div class="empty">Подборка появится после следующего обновления базы.</div>';
     return;
@@ -1876,6 +1878,7 @@ function showCollectionPage(id) {
   page.innerHTML = `<div class="wrap coll-page-head">
       <a class="movie-back" id="collBackToList" href="#collections" title="Все подборки">← Все подборки</a>
       <div class="section-head"><div class="section-title" id="collTitle">${escapeHtml(title)}</div><div class="section-meta" id="collMeta"></div></div>
+      <div class="coll-desc" id="collDesc"></div>
     </div>
     <div class="wrap"><div class="grid" id="collGrid"></div></div>`;
   page.hidden = false;

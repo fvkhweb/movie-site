@@ -12,7 +12,6 @@
   let marqueeX = 0;
   let lastY = window.scrollY;
   let lastT = 0;
-  let introImg = null;
   let collBound = false;
   let collFrame = 0;
 
@@ -60,40 +59,6 @@
       marqueeX = -((-marqueeX) % width);
       marqueeTrack.style.transform = `translate3d(${marqueeX.toFixed(1)}px,0,0)`;
     }
-  }
-
-  function injectIntroBg() {
-    const intro = $(".intro");
-    if (!intro) return;
-    let bg = $(".intro-bg", intro);
-    if (!bg) {
-      bg = document.createElement("div");
-      bg.className = "intro-bg";
-      bg.setAttribute("aria-hidden", "true");
-      const img = document.createElement("img");
-      img.alt = "";
-      bg.appendChild(img);
-      intro.prepend(bg);
-    }
-    introImg = $("img", bg);
-    introImg.addEventListener("error", () => {
-      const chain = (introImg.dataset.fallback || "").split("|").filter(Boolean);
-      const current = introImg.getAttribute("src");
-      const index = chain.indexOf(current);
-      const next = chain[index + 1] || chain[0];
-      if (next && next !== current) introImg.src = next;
-    });
-    updateIntroBg();
-  }
-
-  function updateIntroBg() {
-    if (!introImg) return;
-    const feature = $("#feature .feature-art img");
-    const poster = $("#grid .movie .poster img");
-    const source = (feature && feature.getAttribute("src")) || (poster && poster.getAttribute("src"));
-    if (!source || introImg.getAttribute("src") === source) return;
-    introImg.src = source;
-    introImg.dataset.fallback = (feature && feature.dataset.fallback) || (poster && poster.dataset.fallback) || "";
   }
 
   function highResBackdrop(movie) {
@@ -156,7 +121,6 @@
     const feature = document.getElementById("feature");
     const onChange = () => {
       upgradeFeatureImage();
-      updateIntroBg();
     };
     if (feature) {
       new MutationObserver(onChange).observe(feature, {
@@ -165,10 +129,6 @@
         attributes: true,
         attributeFilter: ["src"]
       });
-    }
-    const grid = document.getElementById("grid");
-    if (grid) {
-      new MutationObserver(updateIntroBg).observe(grid, { childList: true, subtree: true });
     }
     window.addEventListener("load", onChange, { once: true });
     setTimeout(onChange, 300);
@@ -286,10 +246,13 @@
       const id = decodeURIComponent(href.replace(/^#collections\//, ""));
       const collection = state.collections.find((item) => item.id === id);
       if (collection) {
+        const proxy = typeof PROXY_IMG !== "undefined" ? PROXY_IMG : "https://wsrv.nl/?url=";
+        if (collection.backdrop) {
+          return `${proxy}image.tmdb.org/t/p/w1280${collection.backdrop}`;
+        }
         const list = collection.items.map(movieById).filter(Boolean);
         const movie = list.find((item) => item.backdrop) || list[0];
         if (movie && movie.backdrop) {
-          const proxy = typeof PROXY_IMG !== "undefined" ? PROXY_IMG : "https://wsrv.nl/?url=";
           return `${proxy}image.tmdb.org/t/p/w1280${movie.backdrop}`;
         }
       }
@@ -326,12 +289,6 @@
     if (bar) bar.style.transform = `scaleX(${clamp(y / max, 0, 1)})`;
 
     if (!reduceMotion) {
-      const ib = $(".intro-bg img");
-      if (ib) {
-        const p = clamp(y / Math.max(1, vh), 0, 1);
-        ib.style.setProperty("--introY", `${(p * 54).toFixed(1)}px`);
-      }
-
       const feature = document.getElementById("feature");
       const featureImg = feature && $(".feature-art img", feature);
       if (feature && featureImg && !feature.hidden) {
