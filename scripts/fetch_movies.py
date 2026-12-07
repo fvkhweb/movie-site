@@ -1498,6 +1498,12 @@ def build_catalog():
         for k in KP_FIELDS:
             if o.get(k) and not m.get(k):
                 m[k] = o[k]
+        # Трейлеры VK/Rutube ищут отдельные бэкфиллы (scripts/backfill_*.py).
+        # Дневной прогон собирает карточки заново из TMDB, где есть только
+        # YouTube, поэтому без переноса поля бы стирались.
+        for k in ("trailer_vk", "trailer_rutube"):
+            if o.get(k) and not m.get(k):
+                m[k] = o[k]
 
     # Архив: фильмы из вчерашней базы, которые больше не входят в списки TMDB
     current_ids = {m["id"] for m in movies_raw}

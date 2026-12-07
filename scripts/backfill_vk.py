@@ -38,6 +38,8 @@ COOLDOWN_DAYS = {
     "error": int(os.environ.get("VK_COOLDOWN_ERROR_DAYS", "3")),
 }
 DRY_RUN = os.environ.get("DRY_RUN", "true").strip().lower() not in ("0", "false", "no")
+# Только вернуть в movies.json id из state-файла, без поиска в VK.
+RESTORE_ONLY = os.environ.get("RESTORE_ONLY", "").strip().lower() in ("1", "true", "yes")
 
 HEADERS = {
     "User-Agent": (
@@ -252,8 +254,29 @@ def mark(state, movie, status, vk_id="", query=""):
     }
 
 
+def restore_from_state(movies, state):
+    """Возвращает в movies.json найденные ранее id.
+
+    Дневной fetch_movies.py собирает базу заново из TMDB (там только YouTube),
+    поэтому поля VK/Rutube надо восстанавливать из state: иначе status=ok
+    навсегда исключает фильм из поиска, а трейлер пропадает из карточки.
+    """
+    by_id = {str(movie.get("id")): movie for movie in movies}
+    restored = 0
+    for movie_id, entry in (state.get("films") or {}).items():
+        if entry.get("status") != "ok":
+            continue
+        vk_id = entry.get("vk_id") or ""
+        movie = by_id.get(str(movie_id))
+        if not vk_id or not movie or movie.get("trailer_vk"):
+            continue
+        movie["trailer_vk"] = vk_id
+        restored += 1
+    return restored
+
+
 def main():
-    if LIMIT <= 0:
+    if LIMIT <= 0 and not RESTORE_ONLY:
         print("VK-бэкфилл выключен: VK_LIMIT=0")
         return 0
 
@@ -263,6 +286,17 @@ def main():
         return 1
     state = load_json(STATE_PATH, {"version": 1, "films": {}})
     state.setdefault("films", {})
+
+    restored = restore_from_state(movies, state)
+    if restored:
+        print(f"VK: восстановлено из state {restored}")
+    if RESTORE_ONLY:
+        if DRY_RUN:
+            print("Dry-run: movies.json не изменён")
+            return 0
+        save_json_atomic(MOVIES_PATH, movies)
+        print(f"Сохранено: {MOVIES_PATH}")
+        return 0
 
     used_ids = {
         str(movie.get("trailer_vk"))
