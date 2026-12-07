@@ -4,7 +4,7 @@
    - статика (app.js, style.css, шрифты, иконки) — stale-while-revalidate;
    - постеры — stale-while-revalidate: сразу из кэша, обновление в фоне.
    Кэш статики чистится только по постерам, служебные файлы не трогаем. */
-const CACHE = "movie-site-v2";
+const CACHE = "movie-site-v3";
 const POSTER_LIMIT = 400;
 const NAV_TIMEOUT = 5000;
 
@@ -22,7 +22,11 @@ self.addEventListener("install", (event) => {
           const urls = [...html.matchAll(/(?:src|href)\s*=\s*["']([^"']+)["']/g)]
             .map((m) => m[1])
             .filter((u) => u && !u.startsWith("#") && !u.startsWith("data:") && !u.startsWith("javascript:") && !u.startsWith("mailto:") && !u.startsWith("http") && !u.startsWith("//"))
-            .map((u) => new URL(u, self.location.href).href);
+            .map((u) => new URL(u, self.location.href))
+            // data/*.json качаются отдельно и всегда из сети, а /app/ — релизы APK:
+            // в оболочку их не кладём, иначе установка тянет десятки мегабайт.
+            .filter((u) => !u.pathname.includes("/data/") && !u.pathname.includes("/app/"))
+            .map((u) => u.href);
           // reload — чтобы не поймать старую версию из HTTP-кэша.
           await Promise.allSettled(urls.map((u) => cache.add(new Request(u, { cache: "reload" }))));
         }
@@ -51,6 +55,17 @@ function isPoster(url) {
   return url.pathname.includes("/posters/");
 }
 
+// Версия данных (?v=...) меняется при каждом обновлении каталога.
+// Ключ без query не даёт копить в кэше по 30 МБ на каждую версию.
+function cacheKey(request) {
+  const url = new URL(request.url);
+  if (url.pathname.includes("/data/")) {
+    url.search = "";
+    return new Request(url.href);
+  }
+  return request;
+}
+
 async function trimPosters() {
   const cache = await caches.open(CACHE);
   const keys = (await cache.keys()).filter((req) => isPoster(new URL(req.url)));
@@ -75,14 +90,15 @@ function timeout(ms) {
 
 async function networkFirst(request, fallbackUrl, timeoutMs = 0) {
   const cache = await caches.open(CACHE);
+  const key = cacheKey(request);
   try {
     const network = fetch(request);
     // Таймаут только для навигации: данные (2 МБ) на слабой сети качаются дольше.
     const response = timeoutMs > 0 ? await Promise.race([network, timeout(timeoutMs)]) : await network;
-    if (response && response.ok) await put(cache, request, response.clone());
+    if (response && response.ok) await put(cache, key, response.clone());
     return response;
   } catch {
-    const hit = await cache.match(request, { ignoreSearch: true });
+    const hit = await cache.match(key, { ignoreSearch: true });
     if (hit) return hit;
     if (fallbackUrl) {
       const fallback = await cache.match(fallbackUrl, { ignoreSearch: true });

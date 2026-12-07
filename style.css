@@ -3,8 +3,8 @@
    + Montserrat (только латиница и цифры). */
 
 :root{
-  --bg:#090b0f;--panel:#11151c;--panel2:#171d27;--line:#252c38;
-  --muted:#8993a3;--white:#f2f1ed;--blue:#3268ff;--blue2:#6d91ff;--r:14px;
+  --bg:#090b0f;--panel2:#171d27;--line:#252c38;
+  --muted:#8993a3;--white:#f2f1ed;--blue:#3268ff;--blue2:#6d91ff;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scrollbar-gutter:stable}
@@ -42,7 +42,6 @@ header{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:
 .intro-note{font-size:12px;line-height:1.7;color:var(--muted);max-width:190px;padding-bottom:7px}
 
 /* ── Тулбар и фильтры ── */
-.toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
 .searchbox{height:52px;border:1px solid var(--line);background:#10141b;border-radius:9px;display:flex;align-items:center;padding:0 16px;gap:12px;flex:1 1 240px}
 .searchbox svg{color:var(--muted);flex:none}
 .searchbox input{background:none;border:0;outline:0;color:white;width:100%;font-size:14px}
@@ -51,13 +50,7 @@ header{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:
 .filtertoggle{height:52px;padding:0 18px;border:1px solid var(--line);border-radius:9px;background:transparent;color:#c6ccd5;display:flex;gap:9px;align-items:center;white-space:nowrap}
 .filtertoggle[hidden]{display:none}
 .filtertoggle:hover{border-color:var(--blue)}
-.filtertoggle.has-genre,.filtertoggle.has-country{border-color:var(--blue);color:#dbe6ff;background:#3268ff14}
-.filterpanel{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
-.filterpanel[hidden]{display:none}
-.filterpanel .select{min-width:140px;flex:1;max-width:220px}
-/* чипсы жанров живут внутри панели фильтров — перенос строк вместо ленты */
-.filterpanel .chips{width:100%;flex-wrap:wrap;overflow:visible;padding:2px 0 0;
-  mask-image:none;-webkit-mask-image:none}
+.filtertoggle.has-country{border-color:var(--blue);color:#dbe6ff;background:#3268ff14}
 
 /* ── Фильтр по странам: широкий выпадающий список ── */
 .country-dropdown{position:relative}
@@ -231,30 +224,11 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:#737e8d;font-s
 .foot strong{color:#cbd2dc;font:600 12px Unbounded}
 .foot a:hover{color:var(--blue2)}
 
-/* ── Модалка ── */
-.modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px}
-.modal[hidden]{display:none}
-.modal-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.78);backdrop-filter:blur(10px)}
-.modal-card{position:relative;width:min(760px,100%);max-height:calc(100vh - 40px);overflow:auto;background:#11161f;border:1px solid #303949;border-radius:14px}
-.modal-close{position:absolute;z-index:3;right:12px;top:12px;background:#090b0f;border:1px solid #384252;color:white;border-radius:50%;width:34px;height:34px;font-size:15px}
-.modal-close:hover{border-color:var(--blue)}
-.modal-banner{display:grid;grid-template-columns:230px 1fr;background:linear-gradient(135deg,#141a26,#0d1119);background-size:cover;background-position:center;position:relative}
-.modal-banner:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(13,17,25,.82),rgba(13,17,25,.35));pointer-events:none}
-.modal-banner>*{position:relative}
-.hero-poster{width:100%;height:100%;min-height:330px;object-fit:contain;object-position:top;background:#0d1119}
+/* ── Трейлер ── */
 .trailer-wrap{grid-column:1;min-height:330px}
 .trailer-wrap.trailer-standalone{position:relative;width:min(1000px,calc(100% - 32px));margin:18px auto 0;aspect-ratio:16/9;min-height:0;border-radius:14px;overflow:hidden;background:#000}
 .trailer-wrap.trailer-standalone iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .trailer-wrap iframe{width:100%;height:100%;min-height:330px;border:0;display:block}
-.movie-info{padding:34px 34px 0;align-self:end}
-.movie-info h2{font:600 25px Unbounded;line-height:1.2;margin:12px 0 6px}
-.movie-info .movie-sub{font-size:11px}
-.ratings{display:flex;gap:8px;margin:14px 0 10px;flex-wrap:wrap}
-.rating-pill{font:500 11px Montserrat;letter-spacing:.2px;border:1px solid #384252;border-radius:5px;padding:6px 9px;color:#dce5ff;background:rgba(9,11,15,.5)}
-.rating-pill .label{color:var(--muted);margin-right:6px}
-.movie-info .chips{padding:0 0 4px;flex-wrap:wrap;overflow:visible}
-.movie-info .chip{pointer-events:none}
-.hero-text .chip-country{color:#8fa3bd;border-style:dashed}
 .movie-actions{display:flex;gap:10px;margin:12px 0 26px}
 .movie-actions .fav-btn{border:1px solid #384252;background:transparent;color:#dce2eb;border-radius:6px;padding:11px 16px;font-size:12px;font-weight:800}
 .movie-actions .fav-btn:hover{border-color:var(--blue)}
@@ -262,7 +236,6 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:#737e8d;font-s
 .movie-actions .movie-action{border:1px solid #384252;background:transparent;color:#dce2eb;border-radius:6px;padding:11px 16px;font-size:12px;font-weight:800}
 .movie-actions .movie-action:hover{border-color:var(--blue)}
 .movie-actions .trailer-btn{margin-top:0}
-.movie-body{padding:0 34px 30px}
 .overview{color:#a2adbb;font-size:13px;line-height:1.8;margin:0}
 .facts-section{padding:0 34px 26px}
 .facts-section h3,.cast-section h3,.similar-section h3,.series-section h3{font:600 13px Unbounded;letter-spacing:-.3px;margin:0 0 14px;color:#cbd2dc}
@@ -302,7 +275,6 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:#737e8d;font-s
   .feature-copy{padding:30px}
   .intro h1{letter-spacing:-2px}
   .navlinks{gap:16px}
-  .modal-banner{grid-template-columns:180px 1fr}
 }
 /* Планшеты и узкие окна: полное меню ещё нужно, но в прежнем размере
    шапка не влезает — сжимаем отступы и убираем счётчик избранного. */
@@ -322,7 +294,6 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:#737e8d;font-s
   .intro{display:block;margin-bottom:24px}
   .intro h1{font-size:36px;letter-spacing:-2px}
   .intro-note{max-width:300px;margin-top:14px}
-  .toolbar{flex-direction:column}
   .searchbox{flex:auto}
   .select{min-width:0;width:100%}
   .filtertoggle{justify-content:center}
@@ -333,12 +304,8 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:#737e8d;font-s
   .feature-copy h2{font-size:29px}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}
   .section-title{font-size:14px}
-  .modal-banner{grid-template-columns:110px 1fr}
-  .hero-poster{min-height:250px}
   .trailer-wrap{grid-column:1/-1;min-height:200px}
-  .movie-info{padding:22px 16px 0}
-  .movie-info h2{font-size:18px}
-  .movie-body,.facts-section,.cast-section,.similar-section,.series-section{padding-left:16px;padding-right:16px}
+  .facts-section,.cast-section,.similar-section,.series-section{padding-left:16px;padding-right:16px}
   .foot{flex-direction:column}
 }
 
@@ -383,24 +350,13 @@ body[data-view="movie"] #movieBack{
 /* Постер и информация — сразу под кадром, постер заходит на него краем */
 .movie-head{position:relative;z-index:2;display:flex;gap:26px;align-items:flex-end;margin:-80px auto 0;width:min(1320px,calc(100% - 64px));animation:riseIn .45s ease .08s both}
 .movie-head.no-hero{margin-top:30px}
-/* Страница фильма: крупные рейтинги с цветовой шкалой */
-.hero-text .ratings{margin:16px 0 12px;gap:10px}
-.hero-text .rating-pill{font-size:13px;padding:9px 13px;border-radius:8px;background:rgba(9,11,15,.65)}
-.hero-text .rating-pill .label{font-size:10px;text-transform:uppercase;letter-spacing:.5px}
-.hero-text .rating-pill .val{font-weight:800;font-size:14px}
-.hero-text .rating-pill.good{border-color:#2e7d4f;color:#7fe0a7}
-.hero-text .rating-pill.mid{border-color:#8a6d2f;color:#ffd47f}
-.hero-text .rating-pill.bad{border-color:#7d3a3a;color:#ff9d9d}
-
 .hero-thumb{flex:none;width:200px;aspect-ratio:2/3;object-fit:cover;object-position:top;border-radius:12px;border:1px solid #ffffff20;box-shadow:0 18px 50px rgba(0,0,0,.55);background:var(--panel2)}
 .hero-thumb.poster-empty{display:grid;place-items:center;color:var(--muted);font-size:12px}
 .hero-text{min-width:0;flex:1;padding-bottom:6px}
 .hero-text h1{font:700 clamp(26px,4vw,44px)/1.1 Unbounded;letter-spacing:-2px;margin:10px 0 8px}
-.hero-text h1 .title-year{font-size:.42em;font-weight:600;color:#8b95a6;letter-spacing:0;vertical-align:.35em;margin-left:8px}
 .hero-text .movie-byline{font-size:12.5px;color:#cdd5e0;margin:0 0 6px}
 .hero-text .movie-byline b{font-weight:700;color:#fff}
 .hero-text .movie-sub{font-size:12px;color:#aab3c0}
-.hero-text .ratings{margin:14px 0 10px}
 .hero-text .chips{padding:0 0 2px;flex-wrap:wrap;overflow:visible;mask-image:none;-webkit-mask-image:none}
 .hero-text .movie-actions{margin:6px 0 0}
 .movie-hero .trailer-wrap{position:absolute;inset:0;z-index:1;min-height:0;grid-column:auto}
@@ -587,7 +543,6 @@ body[data-view="collection"] footer{display:none}
 html.filters-open,body.filters-open{overflow:hidden}
 .filter-drawer-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:24px 22px 18px;border-bottom:1px solid var(--line);flex:none}
 .filter-drawer-title{font:700 21px/1.1 Unbounded,Arial,sans-serif;letter-spacing:-.7px}
-.filter-drawer-sub{margin-top:7px;font-size:11.5px;color:var(--muted)}
 .filter-close{width:34px;height:34px;border:1px solid var(--line);border-radius:50%;background:#ffffff08;color:#c6ccd5;font-size:14px;display:grid;place-items:center;flex:none}
 .filter-close:hover{border-color:var(--blue2);color:#fff}
 .filter-close:focus{outline:0}
@@ -604,8 +559,6 @@ html.filters-open,body.filters-open{overflow:hidden}
 }
 .filter-drawer .chip:hover{border-color:var(--blue2);color:#fff}
 .filter-drawer .chip.active{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 0 16px rgba(50,104,255,.35)}
-.filter-drawer .chip.excluded{background:rgba(255,99,99,.12);border-color:rgba(255,99,99,.55);color:#ff9d9d;text-decoration:line-through;text-decoration-thickness:1px}
-.findbar-hint{margin:0;font-size:10.5px;line-height:1.5;color:#667080}
 .segmented{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:10px;background:#0b0f16}
 .seg{height:34px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:#aeb6c2;font-size:12px;font-weight:600;transition:background .2s,color .2s,box-shadow .2s}
 .seg:hover{color:#fff;background:#ffffff0f}
@@ -658,7 +611,6 @@ html.filters-open,body.filters-open{overflow:hidden}
 
 /* ── Каталог с постоянной панелью фильтров ── */
 .catalog-layout{display:block}
-.catalog-main{min-width:0}
 
 /* На широком экране фильтры живут в левом поле, а каталог остаётся
    ровно таким же центрированным, как на рабочей странице. */
@@ -746,7 +698,7 @@ html.filters-open,body.filters-open{overflow:hidden}
 }
 
 /* ── Кнопки: неон ── */
-.filtertoggle,.movie-actions button,.sync-btn,.consent-actions button,.findbar-collapse{
+.filtertoggle,.movie-actions button,.sync-btn,.consent-actions button{
   border-color:rgba(109,145,255,.34);
   background:linear-gradient(180deg,rgba(50,104,255,.12),rgba(50,104,255,.04));
   color:#e8eeff;
@@ -754,7 +706,7 @@ html.filters-open,body.filters-open{overflow:hidden}
   text-shadow:0 0 14px rgba(109,145,255,.4);
   transition:border-color .25s,background .25s,box-shadow .25s,color .25s,transform .2s;
 }
-.filtertoggle:hover,.movie-actions button:hover,.sync-btn:hover,.findbar-collapse:hover{
+.filtertoggle:hover,.movie-actions button:hover,.sync-btn:hover{
   border-color:var(--blue2);color:#fff;
   box-shadow:0 0 0 1px rgba(109,145,255,.25) inset,0 0 24px rgba(50,104,255,.35);
 }
@@ -828,11 +780,8 @@ html.filters-open,body.filters-open{overflow:hidden}
 .anim.visible{opacity:1}
 #moviePage:not([hidden]),#collectionsPage:not([hidden]),#railsPage:not([hidden]){animation:pageIn .3s ease both}
 @keyframes pageIn{from{opacity:0}to{opacity:1}}
-.findbar .filterpanel.is-collapsing{opacity:0;transform:translateY(-6px);transition:opacity .18s ease,transform .18s ease}
-.findbar .filterpanel.is-expanding{animation:findbarIn .28s cubic-bezier(.16,1,.3,1) both}
-@keyframes findbarIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){
-  .anim,.findbar-body.is-expanding,#moviePage:not([hidden]),#collectionsPage:not([hidden]),#railsPage:not([hidden]){animation:none;transition:none;transform:none;opacity:1}
+  .anim,#moviePage:not([hidden]),#collectionsPage:not([hidden]),#railsPage:not([hidden]){animation:none;transition:none;transform:none;opacity:1}
   #feature .feature-actions .primary::before,#feature .feature-actions .primary::after{animation:none}
 }
 

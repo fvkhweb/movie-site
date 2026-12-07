@@ -317,6 +317,7 @@
     injectProgress();
     injectMarquee();
     observeFeature();
+    observeMoviePage();
     observeCollections();
     window.addEventListener("resize", measureMarquee, { passive: true });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureMarquee).catch(() => {});

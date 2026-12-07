@@ -25,19 +25,6 @@ val Unbounded = FontFamily(
     variableFont(R.font.unbounded, FontWeight.W800),
 )
 
-val Manrope = FontFamily(
-    variableFont(R.font.manrope, FontWeight.W400),
-    variableFont(R.font.manrope, FontWeight.W500),
-    variableFont(R.font.manrope, FontWeight.W600),
-    variableFont(R.font.manrope, FontWeight.W700),
-    variableFont(R.font.manrope, FontWeight.W800),
-)
-
-val DMMono = FontFamily(
-    Font(R.font.dm_mono_regular, FontWeight.W400),
-    Font(R.font.dm_mono_medium, FontWeight.W500),
-)
-
 val Montserrat = FontFamily(
     Font(R.font.montserrat_regular, FontWeight.W400),
     Font(R.font.montserrat_medium, FontWeight.W500),

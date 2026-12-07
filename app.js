@@ -333,11 +333,6 @@ function isUnreleased(m) {
   return d !== null && d > 0;
 }
 
-function isSoonRelease(m) {
-  const d = daysUntilRelease(m);
-  return d !== null && d > 0 && d <= SOON_DAYS;
-}
-
 function isFarUpcoming(m) {
   const d = daysUntilRelease(m);
   return d !== null && d > SOON_DAYS;
@@ -1347,13 +1342,6 @@ function filteredList() {
 
 /* ── Отрисовка ─────────────────────────────────────── */
 
-const GENRE_EN = {
-  28: "ACTION", 12: "ADVENTURE", 16: "ANIMATION", 35: "COMEDY", 80: "CRIME",
-  99: "DOCUMENTARY", 18: "DRAMA", 10751: "FAMILY", 14: "FANTASY", 36: "HISTORY",
-  27: "HORROR", 10402: "MUSIC", 9648: "MYSTERY", 10749: "ROMANCE", 878: "SCI-FI",
-  10770: "TV MOVIE", 53: "THRILLER", 10752: "WAR", 37: "WESTERN",
-};
-
 // Русские названия стран TMDB (в данных они на английском).
 // Незнакомые страны показываем как есть — база обновляется автоматически.
 const COUNTRY_RU = {
@@ -1750,38 +1738,6 @@ function renderFeature() {
       </div>
     </div>`;
   feature.hidden = false;
-}
-
-/* ── Карточки жанров ───────────────────────────────── */
-
-function renderGenres() {
-  const strip = el("genreStrip");
-  if (!strip || !state.movies.length) return;
-  const counts = {};
-  state.movies.forEach((m) => (m.genres || []).forEach((g) => { counts[g] = (counts[g] || 0) + 1; }));
-  const top = state.genres
-    .map((g) => ({ ...g, count: counts[g.id] || 0 }))
-    .filter((g) => g.count > 4)
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 8);
-
-  strip.innerHTML = top
-    .map(
-      (g) => `
-    <div class="genre-card anim" data-genre="${g.id}">
-      <b>${escapeHtml(g.name.charAt(0).toUpperCase() + g.name.slice(1))}</b>
-      <span>${GENRE_EN[g.id] || "GENRE"} / ${g.count} ${filmsWord(g.count)} ↗</span>
-    </div>`
-    )
-    .join("");
-  reveal(strip);
-
-  strip.addEventListener("click", (e) => {
-    const card = e.target.closest(".genre-card");
-    if (!card) return;
-    setGenre(card.dataset.genre);
-    jumpTo(el("catalog"));
-  });
 }
 
 /* ── Подборки (#collections — список, #collections/<id> — одна подборка) ── */
@@ -2309,23 +2265,6 @@ function openMovie(id) {
   // Фильм из базы открывается отдельной страницей; адрес меняется,
   // поэтому кнопка «назад» в браузере возвращает к каталогу
   if (movieById(id)) location.hash = `movie/${id}`;
-}
-
-function probeImage(url, onOk, onFail, timeoutMs = 8000) {
-  // Зависшее соединение не вызывает ни onload, ни onerror —
-  // поэтому по таймауту считаем пробу неудачной и идём дальше по цепочке
-  const im = new Image();
-  let done = false;
-  const finish = (fn, arg) => {
-    if (done) return;
-    done = true;
-    clearTimeout(timer);
-    fn && fn(arg);
-  };
-  const timer = setTimeout(() => finish(onFail), timeoutMs);
-  im.onload = () => finish(onOk, url);
-  im.onerror = () => finish(onFail);
-  im.src = url;
 }
 
 function movieHeroSources(m) {

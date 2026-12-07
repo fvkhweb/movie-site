@@ -18,6 +18,10 @@ MOVIES = os.path.join(ROOT, "data", "movies.json")
 COLLECTIONS = os.path.join(ROOT, "data", "collections.json")
 STYLE = os.path.join(ROOT, "style.css")
 FONTS = os.path.join(ROOT, "fonts", "fonts.css")
+EFFECTS_CSS = os.path.join(ROOT, "effects.css")
+EFFECTS_JS = os.path.join(ROOT, "effects.js")
+NEWYEAR_CSS = os.path.join(ROOT, "newyear.css")
+NEWYEAR_JS = os.path.join(ROOT, "newyear.js")
 
 DATA_LINE = re.compile(r'(const DATA_VERSION = ")[^"]*(")')
 
@@ -71,6 +75,10 @@ def main():
     )
     style_hash = digest_text(STYLE)
     fonts_hash = digest_text(FONTS)
+    effects_css_hash = digest_text(EFFECTS_CSS)
+    effects_js_hash = digest_text(EFFECTS_JS)
+    newyear_css_hash = digest_text(NEWYEAR_CSS)
+    newyear_js_hash = digest_text(NEWYEAR_JS)
 
     app_after = DATA_LINE.sub(lambda m: m.group(1) + data_hash + m.group(2), app_before)
 
@@ -80,6 +88,10 @@ def main():
         ("app.js", app_hash),
         ("style.css", style_hash),
         ("fonts/fonts.css", fonts_hash),
+        ("effects.css", effects_css_hash),
+        ("effects.js", effects_js_hash),
+        ("newyear.css", newyear_css_hash),
+        ("newyear.js", newyear_js_hash),
         ("data/movies.json", data_hash),
     ):
         index_after = set_version(index_after, name, value)

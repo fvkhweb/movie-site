@@ -10,7 +10,6 @@
 html.ny-on{
   --ny-gold:#f5c86b;
   --ny-gold-soft:#ffd98f;
-  --ny-ice:#9ecbff;
 }
 
 /* Author-стили display перебивают UA-правило [hidden] — гасим декорации явно. */
