@@ -1,8 +1,12 @@
-﻿"""Статические страницы фильмов и sitemap.xml.
+﻿"""Статические страницы фильмов, подборок и sitemap.xml.
 
 Нужны поисковикам: hash-маршрут #movie/123 не индексируется как отдельная
 страница. Для каждого фильма создаётся film/<id>/index.html с title,
 description, canonical, OG и JSON-LD, а также ссылка в SPA.
+
+Подборки из data/collections.json получают collections/index.html со списком
+и collections/<id>/index.html с фильмами: те же метаданные, хлебные крошки
+и ссылки на постоянные страницы фильмов.
 
 Запуск из корня репозитория: python scripts/generate_pages.py
 """
@@ -16,7 +20,9 @@ import shutil
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
 FILM_DIR = os.path.join(ROOT, "film")
+COLLECTIONS_DIR = os.path.join(ROOT, "collections")
 BASE = "https://xn----7sbmqbckshk.xn--p1ai"
+COLLECTIONS_URL = f"{BASE}/collections/"
 
 STYLE = """
     :root{color-scheme:dark}
@@ -51,6 +57,30 @@ STYLE = """
     @media(max-width:640px){article{grid-template-columns:120px 1fr;gap:16px}main{padding-top:20px}}
 """
 
+COLLECTION_STYLE = """
+    .lead{color:#a2adbb;font-size:15px;max-width:720px;margin:0 0 26px}
+    .crumbs{font-size:13px;color:#8a8f9a;margin-bottom:14px}
+    .crumbs a{color:#8a8f9a;text-decoration:none}
+    .crumbs a:hover{color:#7fa0ff}
+    .crumbs span{color:#dce2eb}
+    .count{display:inline-block;border:1px solid #384252;border-radius:6px;padding:3px 8px;font-size:11px;color:#c6d0de}
+    .cards{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+    .card{display:block;border:1px solid #ffffff14;border-radius:14px;overflow:hidden;background:#11141a;color:inherit;text-decoration:none}
+    .card:hover{border-color:#3d5fd6}
+    .card img{width:100%;aspect-ratio:16/9;object-fit:cover;border:0;border-radius:0;background:#17181c}
+    .card-body{padding:14px 16px 16px}
+    .card h2{font-size:16px;line-height:1.3;margin:0 0 6px}
+    .card p{margin:0 0 10px;color:#8f99a8;font-size:13px}
+    .films{list-style:none;padding:0;margin:8px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+    .films a{display:block;color:inherit;text-decoration:none}
+    .films img{aspect-ratio:2/3;border-radius:10px}
+    .films a:hover img{border-color:#3d5fd6}
+    .film-name{display:block;font-size:13px;line-height:1.35;margin-top:8px;color:#dce2eb}
+    .film-year{display:block;font-size:12px;color:#8a8f9a}
+    .toolbar{margin:22px 0 26px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .toolbar .cta{margin-top:0}
+"""
+
 
 def text(value):
     return html.escape(str(value or ""), quote=True)
@@ -69,6 +99,235 @@ def poster_url(movie):
     if poster.startswith(("http://", "https://")):
         return poster
     return f"{BASE}/{poster.lstrip('/')}"
+
+
+def relative_poster(movie):
+    """Путь к постеру относительно страницы collections/<id>/."""
+    poster = movie.get("poster") or ""
+    if poster.startswith(("http://", "https://")):
+        return poster
+    return f"../../{poster.lstrip('/')}"
+
+
+
+def films_count(number):
+    tail = number % 10
+    hundred = number % 100
+    if tail == 1 and hundred != 11:
+        word = "фильм"
+    elif 2 <= tail <= 4 and not 12 <= hundred <= 14:
+        word = "фильма"
+    else:
+        word = "фильмов"
+    return f"{number} {word}"
+
+
+def collection_cover(collection):
+    """Локальная обложка подборки: снимок кадра с TMDB, скачанный в репозиторий.
+
+    Ссылаться на image.tmdb.org нельзя: из России он недоступен, и картинка
+    не открывается ни у людей, ни у робота.
+    """
+    path = f"posters/collections/{collection['id']}.webp"
+    if os.path.exists(os.path.join(ROOT, path)):
+        return path
+    return ""
+
+
+def collection_image(collection, items):
+    """OG-картинка: обложка подборки, иначе постер первого фильма."""
+    cover = collection_cover(collection)
+    if cover:
+        return f"{BASE}/{cover}"
+    if items:
+        return poster_url(items[0])
+    return f"{BASE}/favicon.png"
+
+
+def collection_schema(collection, items):
+    cid = collection["id"]
+    schema = {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        "name": collection.get("title") or "Подборка",
+        "url": f"{BASE}/collections/{cid}/",
+        "description": collection.get("description") or "",
+        "inLanguage": "ru",
+        "isPartOf": {"@type": "WebSite", "name": "Что посмотреть?", "url": f"{BASE}/"},
+        "mainEntity": {
+            "@type": "ItemList",
+            "numberOfItems": len(items),
+            "itemListElement": [
+                {
+                    "@type": "ListItem",
+                    "position": position,
+                    "url": f"{BASE}/film/{movie['id']}/",
+                    "name": movie.get("title") or "Фильм",
+                }
+                for position, movie in enumerate(items, 1)
+            ],
+        },
+    }
+    image = collection_image(collection, items)
+    if image:
+        schema["image"] = image
+    return json.dumps(schema, ensure_ascii=False).replace("</", "<\\/")
+
+
+def render_collections_index(collections):
+    """Страница списка подборок: collections/index.html."""
+    url = COLLECTIONS_URL
+    page_title = "Подборки фильмов — Что посмотреть?"
+    description = (
+        "Тематические подборки фильмов: новогодние и рождественские истории, фэнтези, "
+        "триллеры с неожиданным финалом, боевики, фантастика и многое другое. "
+        "Выбирайте подборку и смотрите фильмы в каталоге."
+    )
+    image = ""
+    if collections:
+        first_collection, first_items = collections[0]
+        image = collection_image(first_collection, first_items)
+
+    cards = []
+    for collection, items in collections:
+        cid = collection["id"]
+        # Путь от страницы /collections/, а не абсолютный: так сайт
+        # открывается и на локальном сервере, и после смены домена.
+        cover = collection_cover(collection)
+        if cover:
+            card_image = f"../{cover}"
+        elif items and (items[0].get("poster") or "").startswith(("http://", "https://")):
+            card_image = items[0]["poster"]
+        elif items:
+            card_image = f"../{(items[0].get('poster') or 'favicon.png').lstrip('/')}"
+        else:
+            card_image = "../favicon.png"
+        cards.append(
+            f'<li><a class="card" href="{text(cid)}/">'
+            f'<img src="{text(card_image)}" alt="{text(collection.get("title") or "Подборка")}" loading="lazy">'
+            f'<div class="card-body"><h2>{text(collection.get("title") or "Подборка")}</h2>'
+            f'<p>{text(short(collection.get("description") or "", 140))}</p>'
+            f'<span class="count">{text(films_count(len(items)))}</span></div></a></li>'
+        )
+
+    schema = {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        "name": "Подборки фильмов",
+        "url": url,
+        "description": description,
+        "inLanguage": "ru",
+        "isPartOf": {"@type": "WebSite", "name": "Что посмотреть?", "url": f"{BASE}/"},
+        "mainEntity": {
+            "@type": "ItemList",
+            "numberOfItems": len(collections),
+            "itemListElement": [
+                {
+                    "@type": "ListItem",
+                    "position": position,
+                    "url": f"{BASE}/collections/{collection['id']}/",
+                    "name": collection.get("title") or "Подборка",
+                }
+                for position, (collection, _items) in enumerate(collections, 1)
+            ],
+        },
+    }
+    if image:
+        schema["image"] = image
+    schema_json = json.dumps(schema, ensure_ascii=False).replace("</", "<\\/")
+    image_meta = f'  <meta property="og:image" content="{text(image)}">\n' if image else ""
+
+    return f"""<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; frame-src https://mc.yandex.ru; base-uri 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="robots" content="max-image-preview:large">
+  <title>{text(page_title)}</title>
+  <meta name="description" content="{text(description)}">
+  <link rel="canonical" href="{text(url)}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{text(page_title)}">
+  <meta property="og:description" content="{text(description)}">
+{image_meta}  <meta property="og:url" content="{text(url)}">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{schema_json}</script>
+  <style>{STYLE}{COLLECTION_STYLE}</style>
+</head>
+<body>
+  <main>
+    <a class="back" href="../">← Что посмотреть?</a>
+    <h1>Подборки фильмов</h1>
+    <p class="lead">{text(description)}</p>
+    <ul class="cards">{"".join(cards)}</ul>
+    <p class="note">Данные и постеры принадлежат их правообладателям. Этот продукт использует TMDB API, но не одобрен и не сертифицирован TMDB.</p>
+  </main>
+  <script src="../analytics.js" defer></script>
+</body>
+</html>
+"""
+
+
+def render_collection(collection, items):
+    """Страница одной подборки: collections/<id>/index.html."""
+    cid = collection["id"]
+    title = collection.get("title") or "Подборка"
+    description = collection.get("description") or ""
+    url = f"{BASE}/collections/{cid}/"
+    page_title = f"{title} — Что посмотреть?"
+    meta_description = short(description) or f"Подборка фильмов «{title}»."
+    image = collection_image(collection, items)
+    image_meta = f'  <meta property="og:image" content="{text(image)}">\n' if image else ""
+
+    films = []
+    for movie in items:
+        mid = movie["id"]
+        movie_title = movie.get("title") or "Фильм"
+        year = movie.get("year") or ""
+        year_html = f'<span class="film-year">{text(year)}</span>' if year else ""
+        films.append(
+            f'<li><a href="../../film/{mid}/">'
+            f'<img src="{text(relative_poster(movie))}" alt="{text(movie_title)}" loading="lazy">'
+            f'<span class="film-name">{text(movie_title)}</span>{year_html}</a></li>'
+        )
+
+    return f"""<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; frame-src https://mc.yandex.ru; base-uri 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="robots" content="max-image-preview:large">
+  <title>{text(page_title)}</title>
+  <meta name="description" content="{text(meta_description)}">
+  <link rel="canonical" href="{text(url)}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{text(page_title)}">
+  <meta property="og:description" content="{text(meta_description)}">
+{image_meta}  <meta property="og:url" content="{text(url)}">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{collection_schema(collection, items)}</script>
+  <style>{STYLE}{COLLECTION_STYLE}</style>
+</head>
+<body>
+  <main>
+    <nav class="crumbs"><a href="../../">Главная</a> → <a href="../">Подборки</a> → <span>{text(title)}</span></nav>
+    <h1>{text(title)}</h1>
+    <p class="lead">{text(description) or "Описание подборки отсутствует."}</p>
+    <div class="toolbar">
+      <a class="cta" href="../../#collections/{text(cid)}">Смотреть в каталоге</a>
+      <span class="count">{text(films_count(len(items)))}</span>
+    </div>
+    <ul class="films">{"".join(films)}</ul>
+    <p class="note">Данные и постеры принадлежат их правообладателям. Этот продукт использует TMDB API, но не одобрен и не сертифицирован TMDB.</p>
+  </main>
+  <script src="../../analytics.js" defer></script>
+</body>
+</html>
+"""
 
 
 def render(movie, genre_names, movies_by_id, series_items):
@@ -254,7 +513,50 @@ def main():
             shutil.rmtree(path)
             removed += 1
 
-    urls = [f"{BASE}/", f"{BASE}/privacy.html"] + [f"{BASE}/film/{mid}/" for mid in sorted(ids)]
+    with open(os.path.join(DATA, "collections.json"), encoding="utf-8") as f:
+        collections_data = json.load(f)
+    collections = [
+        collection
+        for collection in (collections_data.get("collections") or [])
+        if isinstance(collection, dict)
+        and isinstance(collection.get("id"), str)
+        and collection["id"]
+    ]
+
+    os.makedirs(COLLECTIONS_DIR, exist_ok=True)
+    collection_pages = []
+    skipped = {}
+    for collection in collections:
+        cid = collection["id"]
+        raw_items = collection.get("items") or []
+        missing = [item for item in raw_items if item not in movies_by_id]
+        if missing:
+            skipped[cid] = missing
+        items = [movies_by_id[item] for item in raw_items if item in movies_by_id]
+        collection_pages.append((collection, items))
+        write_atomic(
+            os.path.join(COLLECTIONS_DIR, cid, "index.html"),
+            render_collection(collection, items),
+        )
+
+    write_atomic(
+        os.path.join(COLLECTIONS_DIR, "index.html"),
+        render_collections_index(collection_pages),
+    )
+
+    removed_collections = 0
+    collection_ids = {collection["id"] for collection, _items in collection_pages}
+    for name in os.listdir(COLLECTIONS_DIR):
+        path = os.path.join(COLLECTIONS_DIR, name)
+        if os.path.isdir(path) and name not in collection_ids:
+            shutil.rmtree(path)
+            removed_collections += 1
+
+    urls = (
+        [f"{BASE}/", f"{BASE}/privacy.html", COLLECTIONS_URL]
+        + [f"{BASE}/collections/{collection['id']}/" for collection, _items in collection_pages]
+        + [f"{BASE}/film/{mid}/" for mid in sorted(ids)]
+    )
     sitemap = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
@@ -263,7 +565,12 @@ def main():
     )
     write_atomic(os.path.join(ROOT, "sitemap.xml"), sitemap)
 
-    print(f"страниц: {len(ids)}, удалено устаревших: {removed}, url в sitemap: {len(urls)}")
+    print(
+        f"страниц: {len(ids)}, подборок: {len(collection_pages)}, "
+        f"удалено устаревших: {removed + removed_collections}, url в sitemap: {len(urls)}"
+    )
+    for cid, missing in skipped.items():
+        print(f"подборка {cid}: пропущено id вне каталога: {', '.join(map(str, missing))}")
 
 
 if __name__ == "__main__":

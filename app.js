@@ -39,9 +39,11 @@ function readFavorites() {
   }
 }
 
-/* Отметки «просмотрено» и настройки раздела — только на этом устройстве.
-   В синхронизацию не уходят: её формат карты [время, 1/0] менять нельзя. */
+/* Отметки «просмотрено» синхронизируются вместе с избранным.
+   В общей карте они лежат под ключами "w:<id>": старые версии сайта и
+   приложения такие ключи не понимают, но сохраняют и возвращают обратно. */
 const SAVED_WATCHED_KEY = "favorites.watched";
+const WATCHED_PREFIX = "w:";
 const SAVED_SORT_KEY = "favorites.sort";
 const SAVED_TAB_KEY = "favorites.tab";
 
@@ -66,6 +68,30 @@ function saveWatched(ids) {
   try {
     localStorage.setItem(SAVED_WATCHED_KEY, JSON.stringify([...ids]));
   } catch {}
+}
+
+function watchedFromMap(map) {
+  const ids = new Set();
+  for (const [key, row] of Object.entries(map || {})) {
+    if (!key.startsWith(WATCHED_PREFIX)) continue;
+    if (!Array.isArray(row) || Number(row[1]) !== 1) continue;
+    const id = Number(key.slice(WATCHED_PREFIX.length));
+    if (Number.isFinite(id)) ids.add(id);
+  }
+  return ids;
+}
+
+function ensureWatchedTimestamps() {
+  const map = favMap();
+  // Старый локальный список переносим в карту. Если запись уже есть — она
+  // главнее: там может стоять снятая на другом устройстве отметка.
+  for (const id of state.watched) {
+    const key = `${WATCHED_PREFIX}${id}`;
+    if (!Array.isArray(map[key])) map[key] = [0, 1];
+  }
+  saveFavMap(map);
+  state.watched = watchedFromMap(map);
+  saveWatched(state.watched);
 }
 
 function readSavedPref(key, fallback, allowed) {
@@ -110,6 +136,7 @@ function favMap() {
   // Первый запуск после обновления: старый массив превращаем в карту.
   const map = {};
   for (const id of state.favorites) map[id] = [0, 1];
+  for (const id of state.watched) map[`${WATCHED_PREFIX}${id}`] = [0, 1];
   return map;
 }
 
@@ -127,6 +154,8 @@ function applyFavMap(map) {
     .filter((id) => Number.isFinite(id));
   state.favorites = ids;
   saveFavorites(ids);
+  state.watched = watchedFromMap(map);
+  saveWatched(state.watched);
   pruneWatched();
   updateFavBadge();
   paintFavorites();
@@ -1483,7 +1512,7 @@ function cardHtml(m, opts = {}) {
 
   return `
   <article class="movie anim" data-id="${m.id}">
-    <a class="movie-link" href="#movie/${m.id}" aria-label="Открыть «${savedTitle}»">
+    <a class="movie-link" href="${filmHref(m.id)}" data-film-link="${m.id}" aria-label="Открыть «${savedTitle}»">
       <div class="poster">
         <img alt="${escapeAttr(m.title || "")}" loading="lazy" decoding="async"
              src="${escapeAttr(local)}" ${fallback ? `data-fallback="${escapeAttr(fallback)}"` : ""}>
@@ -1768,7 +1797,7 @@ function renderCollectionsPage() {
       const total = c.total && c.total > list.length ? ` из ${c.total}` : "";
       const source = c.source === "letterboxd" ? " · LETTERBOXD" : "";
       return `
-    <a class="coll-tile anim" href="#collections/${encodeURIComponent(c.id)}" title="${escapeAttr(c.title || "")}">
+    <a class="coll-tile anim" href="/collections/${encodeURIComponent(c.id)}/" data-coll-link="${escapeAttr(c.id)}" title="${escapeAttr(c.title || "")}">
       <div class="coll-cover coll-cover-${Math.min(4, list.length)}">
         ${covers}
         <span class="coll-cover-count">${list.length}</span>
@@ -2034,7 +2063,7 @@ function railCardHtml(m, opts = {}) {
       ? `★ ${Number(m.rating).toFixed(1)}`
       : escapeHtml(m.year || "");
   return `
-  <a class="rail-card anim" href="#movie/${m.id}" data-id="${m.id}" title="${escapeAttr(m.title || "")}">
+  <a class="rail-card anim" href="${filmHref(m.id)}" data-film-link="${m.id}" data-id="${m.id}" title="${escapeAttr(m.title || "")}">
     <div class="poster">
       <img alt="${escapeAttr(m.title || "")}" loading="lazy" decoding="async"
            src="${escapeAttr(m.poster || `posters/${m.id}.webp`)}" ${m.poster_fallback ? `data-fallback="${escapeAttr(m.poster_fallback)}"` : ""}>
@@ -2096,13 +2125,19 @@ function ensureFavoriteTimestamps() {
 
 function pruneWatched() {
   let changed = false;
+  const map = favMap();
   for (const id of state.watched) {
     if (!state.favorites.includes(id)) {
       state.watched.delete(id);
+      // Снимаем отметку и в общей карте, иначе она вернётся с другого устройства.
+      map[`${WATCHED_PREFIX}${id}`] = [Date.now(), 0];
       changed = true;
     }
   }
-  if (changed) saveWatched(state.watched);
+  if (changed) {
+    saveFavMap(map);
+    saveWatched(state.watched);
+  }
 }
 
 function favoriteAddedAt(map, id) {
@@ -2154,9 +2189,14 @@ function renderSaved() {
 
 function toggleWatched(id) {
   if (!state.favorites.includes(id)) return;
-  if (state.watched.has(id)) state.watched.delete(id);
-  else state.watched.add(id);
+  const map = favMap();
+  const nowWatched = !state.watched.has(id);
+  if (nowWatched) state.watched.add(id);
+  else state.watched.delete(id);
+  map[`${WATCHED_PREFIX}${id}`] = [Date.now(), nowWatched ? 1 : 0];
   saveWatched(state.watched);
+  saveFavMap(map);
+  scheduleSync();
   renderSaved();
 }
 
@@ -2245,16 +2285,19 @@ function paintFavorites() {
 
 function toggleFavorite(id) {
   const i = state.favorites.indexOf(id);
+  const map = favMap();
   if (i === -1) {
     state.favorites.push(id);
   } else {
     state.favorites.splice(i, 1);
     // Убранный из избранного фильм не должен оставаться в «Просмотрено».
-    if (state.watched.delete(id)) saveWatched(state.watched);
+    if (state.watched.delete(id)) {
+      map[`${WATCHED_PREFIX}${id}`] = [Date.now(), 0];
+      saveWatched(state.watched);
+    }
   }
   saveFavorites(state.favorites);
   // Карта для синхронизации: отметка «добавлен/удалён» с временем.
-  const map = favMap();
   map[id] = [Date.now(), i === -1 ? 1 : 0];
   saveFavMap(map);
   scheduleSync();
@@ -2295,6 +2338,12 @@ function movieHeroSources(m) {
 
 function filmUrl(id) {
   return `${FILM_BASE}/film/${id}/`;
+}
+
+// Ссылка на настоящую страницу фильма: её видят поисковики и открывают
+// пользователи без JS. Внутри приложения такой клик перехватывается.
+function filmHref(id) {
+  return `/film/${id}/`;
 }
 
 function copyTextFallback(value) {
@@ -2396,7 +2445,7 @@ function moviePageHtml(m) {
     ? `<div class="similar-section"><h3>Похожее</h3><div class="similar-row">${similar
         .map(
           (s) => `
-      <a class="similar-card" href="#movie/${s.id}" data-id="${s.id}">
+      <a class="similar-card" href="${filmHref(s.id)}" data-film-link="${s.id}" data-id="${s.id}">
         <img alt="${escapeAttr(s.title || "")}" loading="lazy" src="${escapeAttr(s.poster || `posters/${s.id}.webp`)}">
         <span>${escapeHtml(s.title || "")}</span>
       </a>`
@@ -2410,7 +2459,7 @@ function moviePageHtml(m) {
       ? `<div class="series-section"><h3>Серия «${escapeHtml((m.series && m.series.name) || "Фильмы")}»</h3><div class="series-row">${series
           .map(
             (s, i) => `
-      <a class="series-card${s.id === m.id ? " current" : ""}" href="#movie/${s.id}" data-id="${s.id}"${s.id === m.id ? ' aria-current="page"' : ""}>
+      <a class="series-card${s.id === m.id ? " current" : ""}" href="${filmHref(s.id)}" data-film-link="${s.id}" data-id="${s.id}"${s.id === m.id ? ' aria-current="page"' : ""}>
         <span class="series-num">${i + 1}</span>
         <img alt="${escapeAttr(s.title || "")}" loading="lazy" src="${escapeAttr(s.poster || `posters/${s.id}.webp`)}">
         <span class="series-title">${escapeHtml(s.title || "")}</span>
@@ -2501,7 +2550,9 @@ function exitMoviePage() {
 
 function setNavActive(section) {
   document.querySelectorAll(".navlinks a, .tabbar a").forEach((a) => {
-    a.classList.toggle("active", a.getAttribute("href") === `#${section}`);
+    // У «Подборок» href — настоящий адрес страницы, подсветку задаёт data-section.
+    const target = a.dataset.section || (a.getAttribute("href") || "").replace(/^#/, "");
+    a.classList.toggle("active", target === section);
   });
 }
 
@@ -2954,7 +3005,7 @@ function bindEvents() {
   document.addEventListener(
     "click",
     (e) => {
-      if (e.target.closest('a[href^="#movie/"], a[href^="#collections/"]')) rememberViewScroll();
+      if (e.target.closest('a[data-film-link], a[data-coll-link]')) rememberViewScroll();
     },
     true
   );
@@ -3209,6 +3260,13 @@ function bindEvents() {
   document.addEventListener("click", (e) => {
     const link = e.target.closest(".navlinks a, .tabbar a, .brand");
     if (!link) return;
+    // «Подборки» в ссылке — настоящая страница /collections/, но в приложении
+    // открываем свой экран, чтобы не терять меню и оформление.
+    if (link.hasAttribute("data-coll-nav")) {
+      e.preventDefault();
+      location.hash = "collections";
+      return;
+    }
     const href = link.getAttribute("href");
     if (!href || !href.startsWith("#")) return;
     const id = href.slice(1);
@@ -3262,6 +3320,25 @@ function bindEvents() {
     const featHeart = e.target.closest("#feature [data-heart]");
     if (featHeart) {
       toggleFavorite(Number(featHeart.dataset.heart));
+      return;
+    }
+    // Карточки ведут на настоящую страницу /film/{id}/ (для поисковиков),
+    // но вживую открываем тот же фильм внутри приложения, без перезагрузки.
+    // Подборки так же: настоящая страница в ссылке, экран приложения по клику.
+    const collLink = e.target.closest("a[data-coll-link]");
+    if (collLink && !e.defaultPrevented) {
+      e.preventDefault();
+      location.hash = `collections/${collLink.dataset.collLink}`;
+      return;
+    }
+    const filmLink = e.target.closest("a[data-film-link]");
+    if (filmLink && !e.defaultPrevented) {
+      const fid = Number(filmLink.dataset.filmLink);
+      // Данные ещё не загрузились — отпускаем ссылку на настоящую страницу.
+      if (fid && movieById(fid)) {
+        e.preventDefault();
+        openMovie(fid);
+      }
     }
   });
 
@@ -3296,6 +3373,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Скелетоны на время загрузки данных
   el("grid").innerHTML = Array.from({ length: 12 }, () => '<div class="skeleton"></div>').join("");
   ensureFavoriteTimestamps();
+  ensureWatchedTimestamps();
   pruneWatched();
   bindEvents();
   // «Назад»/«Вперёд» браузера помечаем: роутеру нужно вернуть позицию экрана,
