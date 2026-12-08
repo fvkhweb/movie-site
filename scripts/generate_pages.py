@@ -1,4 +1,4 @@
-﻿"""Статические страницы фильмов, подборок и sitemap.xml.
+"""Статические страницы фильмов, подборок и sitemap.xml.
 
 Нужны поисковикам: hash-маршрут #movie/123 не индексируется как отдельная
 страница. Для каждого фильма создаётся film/<id>/index.html с title,
@@ -40,11 +40,11 @@ STYLE = """
     .ratings span{border:1px solid #384252;border-radius:6px;padding:5px 9px}
     .desc{color:#a2adbb;font-size:14px}
     .cta{display:inline-block;margin-top:22px;padding:12px 18px;border-radius:8px;background:#2f6bff;color:#fff;text-decoration:none;font-weight:800}
-    .similar{margin-top:30px}
-    .similar h2{font-size:15px;margin:0 0 10px}
-    .similar ul{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
-    .similar a{display:inline-block;border:1px solid #384252;border-radius:6px;padding:6px 10px;color:#c6d0de;text-decoration:none;font-size:12px}
-    .similar a:hover{border-color:#2f6bff;color:#fff}
+    .similar,.collections{margin-top:30px}
+    .similar h2,.collections h2{font-size:15px;margin:0 0 10px}
+    .similar ul,.collections ul{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
+    .similar a,.collections a{display:inline-block;border:1px solid #384252;border-radius:6px;padding:6px 10px;color:#c6d0de;text-decoration:none;font-size:12px}
+    .similar a:hover,.collections a:hover{border-color:#2f6bff;color:#fff}
     .series{margin-top:30px}
     .series h2{font-size:15px;margin:0 0 10px}
     .series ol{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px;counter-reset:part}
@@ -330,7 +330,7 @@ def render_collection(collection, items):
 """
 
 
-def render(movie, genre_names, movies_by_id, series_items):
+def render(movie, genre_names, movies_by_id, series_items, movie_collections=()):
     mid = movie["id"]
     title = movie.get("title") or "Без названия"
     year = movie.get("year") or ""
@@ -395,6 +395,18 @@ def render(movie, genre_names, movies_by_id, series_items):
         for sid in (movie.get("similar") or [])
         if sid != mid and sid in movies_by_id
     ][:6]
+    # Подборки, в которые входит фильм, — со ссылками на них.
+    collections_block = ""
+    if movie_collections:
+        collection_links = "".join(
+            f'<li><a href="../../collections/{text(cid)}/">{text(title)}</a></li>'
+            for cid, title in movie_collections
+        )
+        collections_block = (
+            '<section class="collections"><h2>В подборках</h2>'
+            f"<ul>{collection_links}</ul></section>"
+        )
+
     similar_block = ""
     if similar_items:
         links = "".join(
@@ -454,6 +466,7 @@ def render(movie, genre_names, movies_by_id, series_items):
         <p class="note">Данные и постеры принадлежат их правообладателям. Этот продукт использует TMDB API, но не одобрен и не сертифицирован TMDB.</p>
       </div>
     </article>
+    {collections_block}
     {series_block}
     {similar_block}
   </main>
@@ -518,24 +531,6 @@ def main():
         ))
         for movie in group:
             series_by_movie[movie["id"]] = group
-    ids = set()
-    for movie in movies:
-        mid = movie.get("id")
-        if not isinstance(mid, int):
-            continue
-        ids.add(mid)
-        write_atomic(
-            os.path.join(FILM_DIR, str(mid), "index.html"),
-            render(movie, genre_names, movies_by_id, series_by_movie.get(mid, [])),
-        )
-
-    removed = 0
-    for name in os.listdir(FILM_DIR):
-        path = os.path.join(FILM_DIR, name)
-        if os.path.isdir(path) and name.isdigit() and int(name) not in ids:
-            shutil.rmtree(path)
-            removed += 1
-
     with open(os.path.join(DATA, "collections.json"), encoding="utf-8") as f:
         collections_data = json.load(f)
     collections = [
@@ -545,6 +540,36 @@ def main():
         and isinstance(collection.get("id"), str)
         and collection["id"]
     ]
+    # Фильм → подборки, в которые он входит: блок «В подборках» на его странице.
+    collections_by_movie = {}
+    for collection in collections:
+        collection_title = collection.get("title") or "Подборка"
+        for item_id in collection.get("items") or []:
+            collections_by_movie.setdefault(item_id, []).append((collection["id"], collection_title))
+
+    ids = set()
+    for movie in movies:
+        mid = movie.get("id")
+        if not isinstance(mid, int):
+            continue
+        ids.add(mid)
+        write_atomic(
+            os.path.join(FILM_DIR, str(mid), "index.html"),
+            render(
+                movie,
+                genre_names,
+                movies_by_id,
+                series_by_movie.get(mid, []),
+                collections_by_movie.get(mid, []),
+            ),
+        )
+
+    removed = 0
+    for name in os.listdir(FILM_DIR):
+        path = os.path.join(FILM_DIR, name)
+        if os.path.isdir(path) and name.isdigit() and int(name) not in ids:
+            shutil.rmtree(path)
+            removed += 1
 
     os.makedirs(COLLECTIONS_DIR, exist_ok=True)
     collection_pages = []

@@ -97,9 +97,10 @@
     if (!page || page.hidden) return;
     const art = page.querySelector(".hero-art");
     if (!art) return;
-    const match = location.hash.match(/^#movie\/(\d+)/);
-    if (!match || typeof movieById !== "function") return;
-    const movie = movieById(Number(match[1]));
+    // id берём из data-атрибута страницы: адрес теперь без «#».
+    const movieId = Number(page.dataset.movieId);
+    if (!movieId || typeof movieById !== "function") return;
+    const movie = movieById(movieId);
     const hi = highResBackdrop(movie);
     if (!hi || art.getAttribute("src") === hi) return;
     if (art.dataset.hiLoading === hi) return;
@@ -143,7 +144,7 @@
       attributes: true,
       attributeFilter: ["src"]
     });
-    window.addEventListener("hashchange", () => setTimeout(upgradeMovieHero, 300));
+    window.addEventListener("popstate", () => setTimeout(upgradeMovieHero, 300));
     setTimeout(upgradeMovieHero, 300);
   }
 
@@ -242,19 +243,14 @@
 
   function collectionBackdrop(tile) {
     if (typeof state !== "undefined" && state && Array.isArray(state.collections) && typeof movieById === "function") {
+      // Адрес подборки теперь путь /collections/<id>/, а не хеш.
       const href = tile.getAttribute("href") || "";
-      const id = decodeURIComponent(href.replace(/^#collections\//, ""));
+      const match = href.match(/\/collections\/([^/?#]+)\/?$/) || href.match(/^#collections\/([^/?#]+)/);
+      const id = match ? decodeURIComponent(match[1]) : "";
       const collection = state.collections.find((item) => item.id === id);
       if (collection) {
-        const proxy = typeof PROXY_IMG !== "undefined" ? PROXY_IMG : "https://wsrv.nl/?url=";
-        if (collection.backdrop) {
-          return `${proxy}image.tmdb.org/t/p/w1280${collection.backdrop}`;
-        }
-        const list = collection.items.map(movieById).filter(Boolean);
-        const movie = list.find((item) => item.backdrop) || list[0];
-        if (movie && movie.backdrop) {
-          return `${proxy}image.tmdb.org/t/p/w1280${movie.backdrop}`;
-        }
+        // Обложка подборки лежит локально и уже скачана — она и нужна.
+        return `posters/collections/${collection.id}.webp`;
       }
     }
     return "";

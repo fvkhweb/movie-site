@@ -305,7 +305,8 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:#737e8d;font-s
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}
   .section-title{font-size:14px}
   .trailer-wrap{grid-column:1/-1;min-height:200px}
-  .facts-section,.cast-section,.similar-section,.series-section{padding-left:16px;padding-right:16px}
+  .facts-section,.cast-section,.similar-section,.series-section,.film-collections{padding-left:16px;padding-right:16px}
+  .film-coll,.film-coll img{width:150px}
   .foot{flex-direction:column}
 }
 
@@ -389,6 +390,15 @@ body[data-view="movie"] #movieBack{
 .movie-page-body .series-title{font-size:12px;font-weight:800;line-height:1.4;color:#d3d9e2}
 .movie-page-body .series-year{font-size:10.5px}
 .movie-page-body .series-here{font-size:9px}
+
+/* Фильм в подборках: карточки подборок со своими обложками */
+.movie-page-body .film-collections{padding:36px 0 0}
+.movie-page-body .film-collections h3{font-size:15px;margin-bottom:18px}
+.coll-row{display:flex;gap:14px;overflow-x:auto;padding-bottom:8px;scrollbar-width:thin}
+.film-coll{flex:none;width:190px;display:block;color:inherit;text-decoration:none}
+.film-coll img{width:190px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;border:1px solid #ffffff0d;display:block;margin-bottom:8px;background:var(--panel2);transition:transform .4s cubic-bezier(.16,1,.3,1);will-change:transform;backface-visibility:hidden}
+.film-coll:hover img{transform:scale(1.04)}
+.film-coll span{font-size:11.5px;font-weight:800;line-height:1.4;display:block;color:#d3d9e2}
 
 /* ── Страница подборок (#collections) ── */
 .coll-page-head{padding:34px 0 6px}

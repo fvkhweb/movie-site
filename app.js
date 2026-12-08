@@ -773,8 +773,9 @@ async function loadData() {
   renderRails();
   // Список с сервера подтягиваем после отрисовки, чтобы он сразу лёг в сетку
   if (syncCode) syncNow();
-  // Прямая ссылка на фильм: страницу можно отрисовать только после загрузки базы
-  if (currentMovieId() !== null) renderMoviePage(currentMovieId());
+  // Прямая ссылка на фильм (в том числе /?film=…): рисуем после загрузки базы
+  const directId = currentMovieId() ?? filmFromQuery();
+  if (directId !== null) renderMoviePage(directId);
   if (document.body.dataset.view === "rails") renderRailsPage();
   // /catalog/ и /nowplaying/: до отрисовки контента прокручивать было некуда,
   // поэтому доезжаем до секции уже с готовой сеткой.
@@ -797,6 +798,11 @@ async function loadData() {
       const view = document.body.dataset.view;
       if (view === "collections") renderCollectionsPage();
       else if (view === "collection") renderCollectionPage();
+      // На странице фильма появился блок «В подборках» — перерисовываем её.
+      else if (view === "movie") {
+        const mid = currentMovieId() ?? filmFromQuery();
+        if (mid !== null) renderMoviePage(mid);
+      }
     })
     .catch(() => {});
 }
@@ -1831,23 +1837,14 @@ function renderCollectionsPage() {
     .map((c) => {
       const list = c.items.map(movieById).filter(Boolean);
       if (!list.length) return "";
-      // Обложка — первые постеры, а не все 40: страница списка должна
-      // открываться быстро даже на телефоне.
-      const covers = list
-        .slice(0, 4)
-        .map((m) => {
-          const { local, fallback } = posterSources(m);
-          return `<img alt="" loading="lazy" decoding="async" src="${escapeAttr(local)}"${
-            fallback ? ` data-fallback="${escapeAttr(fallback)}"` : ""
-          }>`;
-        })
-        .join("");
+      // Обложка подборки — та же картинка, что на её странице и в og:image.
+      const cover = collectionCover(c);
       const total = c.total && c.total > list.length ? ` из ${c.total}` : "";
       const source = c.source === "letterboxd" ? " · LETTERBOXD" : "";
       return `
     <a class="coll-tile anim" href="/collections/${encodeURIComponent(c.id)}/" data-coll-link="${escapeAttr(c.id)}" title="${escapeAttr(c.title || "")}">
-      <div class="coll-cover coll-cover-${Math.min(4, list.length)}">
-        ${covers}
+      <div class="coll-cover coll-cover-1">
+        <img alt="" loading="lazy" decoding="async" src="${escapeAttr(cover.src)}" data-fallback="${escapeAttr(cover.fallback)}">
         <span class="coll-cover-count">${list.length}</span>
       </div>
       <div class="coll-tile-title">${escapeHtml(c.title || "Подборка")}</div>
@@ -1909,10 +1906,14 @@ function showCollectionPage(id) {
   const page = el("collectionsPage");
   const c = state.collections.find((x) => x.id === id);
   const title = (c && c.title ? c.title : "Подборка").toUpperCase();
-  page.innerHTML = `<div class="wrap coll-page-head">
+  page.innerHTML = `
+    <div class="wrap coll-page-head">
       <a class="movie-back" id="collBackToList" href="/collections/" data-nav title="Все подборки">← Все подборки</a>
       <div class="section-head"><div class="section-title" id="collTitle">${escapeHtml(title)}</div><div class="section-meta" id="collMeta"></div></div>
       <div class="coll-desc" id="collDesc"></div>
+      <div class="movie-actions">
+        <button class="movie-action" data-share-coll="${escapeAttr(id)}" title="Скопировать ссылку на подборку">Поделиться</button>
+      </div>
     </div>
     <div class="wrap"><div class="grid" id="collGrid"></div></div>`;
   page.hidden = false;
@@ -2384,6 +2385,15 @@ function currentMovieId() {
   return mm ? Number(mm[1]) : null;
 }
 
+/* Ссылка «поделиться» ведёт на приложение: /?film=123. Так человек попадает
+   в приложение, а не на статическую страницу для поисковика. */
+function filmFromQuery() {
+  if (currentPath() !== PATHS.home) return null;
+  const raw = new URLSearchParams(location.search).get("film");
+  const id = Number(raw);
+  return Number.isFinite(id) && id > 0 ? id : null;
+}
+
 function currentCollectionId() {
   const mm = currentPath().match(/^\/collections\/([^/]+)\/$/);
   if (!mm) return null;
@@ -2421,8 +2431,14 @@ function movieHeroSources(m) {
   return chain.filter(Boolean);
 }
 
-function filmUrl(id) {
-  return `${FILM_BASE}/film/${id}/`;
+/* Ссылка «поделиться» ведёт в приложение, а не на статическую страницу
+   для поисковика: человек должен увидеть сайт с меню, трейлером и актёрами. */
+function shareFilmUrl(id) {
+  return `${FILM_BASE}/?film=${id}`;
+}
+
+function collectionUrl(id) {
+  return `${FILM_BASE}/collections/${encodeURIComponent(id)}/`;
 }
 
 // Ссылка на настоящую страницу фильма: её видят поисковики и открывают
@@ -2458,13 +2474,32 @@ function copyText(value) {
   return Promise.resolve(copyTextFallback(value));
 }
 
-function shareMovie(id, btn) {
+function shareLink(url, btn) {
   const label = btn.textContent;
-  copyText(filmUrl(id)).then((copied) => {
+  copyText(url).then((copied) => {
     if (!copied) return; // prompt уже показал ссылку
     btn.textContent = "Ссылка скопирована";
-    setTimeout(() => { btn.textContent = label; }, 2000);
+    setTimeout(() => {
+      btn.textContent = label;
+    }, 2000);
   });
+}
+
+function shareMovie(id, btn) {
+  shareLink(shareFilmUrl(id), btn);
+}
+
+// Подборки, в которые входит фильм: на карточке фильма показываем ссылки.
+function collectionsFor(movieId) {
+  return (state.collections || []).filter(
+    (c) => Array.isArray(c.items) && c.items.includes(movieId)
+  );
+}
+
+function collectionCover(c) {
+  const first = (c.items || []).map(movieById).find(Boolean);
+  const fallback = first ? first.poster || `posters/${first.id}.webp` : "icons/no-poster.svg";
+  return { src: `posters/collections/${c.id}.webp`, fallback };
 }
 
 function moviePageHtml(m) {
@@ -2538,6 +2573,21 @@ function moviePageHtml(m) {
         .join("")}</div></div>`
     : "";
 
+  // Фильм может быть в нескольких подборках — показываем все со ссылками.
+  const relatedCollections = collectionsFor(m.id);
+  const collectionsHtml = relatedCollections.length
+    ? `<div class="film-collections"><h3>В подборках</h3><div class="coll-row">${relatedCollections
+        .map((c) => {
+          const cover = collectionCover(c);
+          return `
+      <a class="film-coll" href="${PATHS.collections}${encodeURIComponent(c.id)}/" data-coll-link="${escapeAttr(c.id)}">
+        <img alt="" loading="lazy" src="${escapeAttr(cover.src)}" data-fallback="${escapeAttr(cover.fallback)}">
+        <span>${escapeHtml(c.title || "Подборка")}</span>
+      </a>`;
+        })
+        .join("")}</div></div>`
+    : "";
+
   const series = seriesParts(m);
   const seriesHtml =
     series.length > 1
@@ -2586,6 +2636,7 @@ function moviePageHtml(m) {
   </div>
   <div class="wrap movie-page-body">
     <div class="overview-block"><p class="overview">${escapeHtml(movieDescription(m) || "Описание отсутствует.")}</p></div>
+    ${collectionsHtml}
     ${castHtml}
     ${factsHtml}
     ${seriesHtml}
@@ -2645,7 +2696,9 @@ function setNavActive(section) {
 function updateNavActive() {
   const path = currentPath();
   let section = "";
-  if (path === PATHS.home) section = "home";
+  // На странице фильма (в том числе по ссылке /?film=…) меню не подсвечиваем.
+  if (currentMovieId() !== null || filmFromQuery() !== null) section = "";
+  else if (path === PATHS.home) section = "home";
   else if (path === PATHS.catalog) section = "catalog";
   else if (path === PATHS.nowPlaying) section = "nowPlaying";
   else if (path === PATHS.saved) section = "saved";
@@ -2754,7 +2807,8 @@ function route() {
   // Любая навигация роутера отменяет незавершённую плавную прокрутку.
   scrollToken++;
   const path = currentPath();
-  const id = currentMovieId();
+  // /?film=123 — ссылка «поделиться»: фильм открываем прямо на главной.
+  const id = currentMovieId() ?? filmFromQuery();
   const view = document.body.dataset.view;
   const wasMovie = view === "movie";
   const wasColl = view === "collections" || view === "collection";
@@ -3388,6 +3442,12 @@ function bindEvents() {
       toggleFavorite(Number(featHeart.dataset.heart));
       return;
     }
+    // «Поделиться» на странице подборки: копируем короткий адрес с русским доменом.
+    const shareColl = e.target.closest("[data-share-coll]");
+    if (shareColl) {
+      shareLink(collectionUrl(shareColl.dataset.shareColl), shareColl);
+      return;
+    }
     // Карточки ведут на настоящую страницу /film/{id}/ (для поисковиков),
     // но вживую открываем тот же фильм внутри приложения, без перезагрузки.
     // Подборки так же: настоящая страница в ссылке, экран приложения по клику.
@@ -3409,6 +3469,7 @@ function bindEvents() {
   });
 
   bindMovieBodyActions(el("moviePage"));
+  bindImageFallbacks(el("moviePage"));
   bindSync();
 
   // Поворот телефона/ресайз меняет размер батча каталога.
