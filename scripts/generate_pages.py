@@ -471,6 +471,29 @@ def write_atomic(path, content):
     os.replace(tmp, path)
 
 
+SHELL_ROUTES = ("catalog", "nowplaying", "saved", "trending", "soon", "actor")
+
+
+def write_shells():
+    """Разделы живут по своим адресам: /catalog/, /nowplaying/, /saved/ и т.д.
+
+    GitHub Pages не переписывает пути, поэтому в каждом каталоге лежит копия
+    оболочки приложения. Адрес открывается с кодом 200, а нужный экран
+    рисует роутер по пути. Для поисковика это дубль главной — закрываем
+    его noindex, чтобы не плодить одинаковые страницы.
+    """
+    index_path = os.path.join(ROOT, "index.html")
+    with open(index_path, "rb") as f:
+        source = f.read().decode("utf-8")
+    shell = source.replace(
+        '<meta name="robots" content="max-image-preview:large">',
+        '<meta name="robots" content="noindex, follow">',
+    )
+    for name in SHELL_ROUTES:
+        write_atomic(os.path.join(ROOT, name, "index.html"), shell)
+    return len(SHELL_ROUTES)
+
+
 def main():
     with open(os.path.join(DATA, "movies.json"), encoding="utf-8") as f:
         movies = json.load(f)
@@ -564,9 +587,10 @@ def main():
         + "</urlset>\n"
     )
     write_atomic(os.path.join(ROOT, "sitemap.xml"), sitemap)
+    shells = write_shells()
 
     print(
-        f"страниц: {len(ids)}, подборок: {len(collection_pages)}, "
+        f"страниц: {len(ids)}, подборок: {len(collection_pages)}, разделов: {shells}, "
         f"удалено устаревших: {removed + removed_collections}, url в sitemap: {len(urls)}"
     )
     for cid, missing in skipped.items():

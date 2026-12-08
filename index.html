@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
+  <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://mc.yandex.ru; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://mc.yandex.ru https://yandex.ru https://gxrobwzdcgigvnchpzua.supabase.co; frame-src https://www.youtube.com https://rutube.ru https://vk.com https://vkvideo.ru https://mc.yandex.ru; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -33,13 +34,13 @@
 <body>
   <header>
     <div class="wrap nav">
-      <a class="brand" href="#home">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
+      <a class="brand" href="/" data-nav>ЧТО ПОСМОТРЕТЬ<span>?</span></a>
       <nav class="navlinks">
-        <a class="active" href="#home">Главная</a>
-        <a href="#catalog">Каталог</a>
-        <a href="#nowPlaying">Обзор</a>
-        <a href="/collections/" data-coll-nav data-section="collections">Подборки</a>
-        <a href="#saved">Избранное</a>
+        <a class="active" href="/" data-nav data-section="home">Главная</a>
+        <a href="/catalog/" data-nav data-section="catalog">Каталог</a>
+        <a href="/nowplaying/" data-nav data-section="nowPlaying">Обзор</a>
+        <a href="/collections/" data-nav data-section="collections">Подборки</a>
+        <a href="/saved/" data-nav data-section="saved">Избранное</a>
       </nav>
       <div class="navright">
         <span class="favcount" id="favCount">0 В ИЗБРАННОМ</span>
@@ -209,13 +210,13 @@
     </div>
 
     <section class="catalog-section" id="nowPlaying">
-      <div class="section-head"><div class="section-title"><a href="#trending">НА СЛУХУ СЕЙЧАС</a></div><div class="section-meta">TRENDING NOW</div></div>
+      <div class="section-head"><div class="section-title"><a href="/trending/" data-nav>НА СЛУХУ СЕЙЧАС</a></div><div class="section-meta">TRENDING NOW</div></div>
       <div class="rail" id="nowRow"></div>
       <div id="nowEmpty" class="empty" hidden>Список премьер подтянется при следующем обновлении базы.</div>
     </section>
 
     <section class="catalog-section" id="upcoming">
-      <div class="section-head"><div class="section-title"><a href="#soon">СКОРО В КИНО</a></div><div class="section-meta">COMING SOON</div></div>
+      <div class="section-head"><div class="section-title"><a href="/soon/" data-nav>СКОРО В КИНО</a></div><div class="section-meta">COMING SOON</div></div>
       <div class="rail" id="upRow"></div>
       <div id="upEmpty" class="empty" hidden>Список анонсов подтянется при следующем обновлении базы.</div>
     </section>
@@ -283,14 +284,14 @@
   <section id="railsPage" hidden></section>
 
   <nav class="tabbar" aria-label="Навигация">
-    <a href="#home" data-tab="home"><span>⌂</span>Главная</a>
-    <a href="#catalog" data-tab="catalog"><span>▤</span>Каталог</a>
-    <a href="#nowPlaying" data-tab="overview"><span>◉</span>Обзор</a>
-    <a href="/collections/" data-coll-nav data-section="collections" data-tab="collections"><span>✦</span>Подборки</a>
-    <a href="#saved" data-tab="saved"><span>♡</span>Избранное</a>
+    <a href="/" data-nav data-section="home" data-tab="home"><span>⌂</span>Главная</a>
+    <a href="/catalog/" data-nav data-section="catalog" data-tab="catalog"><span>▤</span>Каталог</a>
+    <a href="/nowplaying/" data-nav data-section="nowPlaying" data-tab="overview"><span>◉</span>Обзор</a>
+    <a href="/collections/" data-nav data-section="collections" data-tab="collections"><span>✦</span>Подборки</a>
+    <a href="/saved/" data-nav data-section="saved" data-tab="saved"><span>♡</span>Избранное</a>
   </nav>
 
-<script src="app.js?v=5e4b6e76"></script>
+<script src="app.js?v=c7f960f4"></script>
   <script src="effects.js?v=8a97acab"></script>
   <script src="newyear.js?v=77e75501"></script>
   <script>
