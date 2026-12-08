@@ -3,8 +3,8 @@
 **Это единственное место, откуда раздаются обновления Android-приложения.**
 GitHub Pages отдаёт файлы по адресам:
 
-- `https://fvkhweb.github.io/movie-site/app/latest.json` — манифест версии
-- `https://fvkhweb.github.io/movie-site/app/WhatToWatch-<версия>.apk` — сам APK
+- `https://найди-кино.рф/app/latest.json` — манифест версии
+- `https://найди-кино.рф/app/WhatToWatch-<версия>.apk` — сам APK
 
 ## Правила
 

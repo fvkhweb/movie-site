@@ -100,7 +100,7 @@ $size = (Get-Item $apkPath).Length
 $manifest = [ordered]@{
     versionCode = $code
     versionName = $name
-    apkUrl      = "https://fvkhweb.github.io/movie-site/app/$apkName"
+    apkUrl      = "https://xn----7sbmqbckshk.xn--p1ai/app/$apkName"
     sha256      = $hash
     size        = $size
     notes       = @($Notes)
@@ -190,7 +190,7 @@ if ($NoRelease) {
 }
 
 # --- 8. Ждём, пока GitHub Pages отдаст новую версию ---
-$base = "https://fvkhweb.github.io/movie-site/app/latest.json"
+$base = "https://xn----7sbmqbckshk.xn--p1ai/app/latest.json"
 $live = $false
 for ($i = 1; $i -le 12 -and -not $live; $i++) {
     Start-Sleep -Seconds 15
@@ -203,7 +203,7 @@ for ($i = 1; $i -le 12 -and -not $live; $i++) {
 }
 
 if ($live) {
-    Write-Host "Готово: https://fvkhweb.github.io/movie-site/app/latest.json" -ForegroundColor Green
+    Write-Host "Готово: https://xn----7sbmqbckshk.xn--p1ai/app/latest.json" -ForegroundColor Green
 } else {
     Write-Host "Запушено, но Pages пока не отдаёт версию $code — проверь через минуту:" -ForegroundColor Yellow
     Write-Host "  .\check-release.ps1 -Remote" -ForegroundColor Yellow

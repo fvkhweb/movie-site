@@ -212,7 +212,7 @@ class AppUpdater(
     }
 
     companion object {
-        const val MANIFEST_URL = "https://fvkhweb.github.io/movie-site/app/latest.json"
+        const val MANIFEST_URL = "https://xn----7sbmqbckshk.xn--p1ai/app/latest.json"
         private const val KEY_LAST_CHECK = "last_check_at"
         const val CHECK_INTERVAL_MS = 6L * 60 * 60 * 1000
     }

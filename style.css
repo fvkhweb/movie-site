@@ -220,7 +220,7 @@ header{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:
 
 /* ── Подвал ── */
 footer{border-top:1px solid var(--line);padding:28px 0 40px;color:#737e8d;font-size:11px}
-.foot{display:flex;justify-content:space-between;gap:20px}
+.foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .foot strong{color:#cbd2dc;font:600 12px Unbounded}
 .foot a:hover{color:var(--blue2)}
 

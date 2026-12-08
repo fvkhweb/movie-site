@@ -7,7 +7,7 @@
 ## Что это за проект
 
 - `movie-site/` — статический сайт «Что посмотреть?» (HTML/CSS/JS + JSON-данные).
-  Живёт на GitHub Pages: https://fvkhweb.github.io/movie-site/
+  Живёт на GitHub Pages: https://найди-кино.рф/
 - `movie-site/android/` — нативное Android-приложение (Kotlin + Jetpack Compose),
   повторяет сайт 1:1: тёмная тема, сетка 2/4/5 колонок, шрифты сайта.
 - `movie-site/data/*.json` и `movie-site/posters/*.webp` — данные. Их ежедневно
@@ -120,7 +120,7 @@ cd movie-site\android
 {
   "versionCode": 3,
   "versionName": "1.1.0",
-  "apkUrl": "https://fvkhweb.github.io/movie-site/app/WhatToWatch-1.1.0.apk",
+  "apkUrl": "https://найди-кино.рф/app/WhatToWatch-1.1.0.apk",
   "sha256": "64 hex-символа в нижнем регистре",
   "size": 2738505,
   "notes": ["строка 1", "строка 2"],

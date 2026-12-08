@@ -1,6 +1,6 @@
 # «Что посмотреть?» — Android-приложение
 
-Нативная версия сайта [movie-site](https://fvkhweb.github.io/movie-site/) на Kotlin + Jetpack Compose.
+Нативная версия сайта [movie-site](https://найди-кино.рф/) на Kotlin + Jetpack Compose.
 Данные (каталог, актёры, подборки) приложение берёт с GitHub Pages, постеры кэширует на устройстве.
 
 ## Что уже есть
@@ -47,8 +47,8 @@ cd android
 Скрипт собирает release-APK, кладёт его и `app/latest.json` в корень репозитория,
 коммитит и пушит. GitHub Pages раздаёт файлы:
 
-- `https://fvkhweb.github.io/movie-site/app/latest.json`
-- `https://fvkhweb.github.io/movie-site/app/WhatToWatch-<версия>.apk`
+- `https://найди-кино.рф/app/latest.json`
+- `https://найди-кино.рф/app/WhatToWatch-<версия>.apk`
 
 Приложение при запуске (не чаще раза в 6 часов) сравнивает `versionCode` из манифеста
 со своим и показывает диалог «Вышла обнова». Дальше — скачивание с прогрессом, проверка

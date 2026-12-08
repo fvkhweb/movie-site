@@ -16,7 +16,8 @@ $repoDir = Split-Path -Parent $androidDir
 $appDir = Join-Path $repoDir "app"
 $manifestPath = Join-Path $appDir "latest.json"
 $packageName = "ru.fvkhweb.movies"
-$baseUrl = "https://fvkhweb.github.io/movie-site/app/"
+$baseUrl = "https://xn----7sbmqbckshk.xn--p1ai/app/"
+$legacyBaseUrl = "https://fvkhweb.github.io/movie-site/app/"
 
 $errors = New-Object System.Collections.Generic.List[string]
 $warnings = New-Object System.Collections.Generic.List[string]
@@ -53,8 +54,8 @@ if ($m.notes -isnot [array]) {
 }
 
 $apkUrl = [string]$m.apkUrl
-if (-not $apkUrl.StartsWith($baseUrl)) {
-    Add-Error "latest.json: apkUrl должен начинаться с $baseUrl"
+if (-not ($apkUrl.StartsWith($baseUrl) -or $apkUrl.StartsWith($legacyBaseUrl))) {
+    Add-Error "latest.json: apkUrl должен начинаться с $baseUrl или $legacyBaseUrl"
 }
 $apkName = Split-Path $apkUrl -Leaf
 $expectedName = "WhatToWatch-$($m.versionName).apk"

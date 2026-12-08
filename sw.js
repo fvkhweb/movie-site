@@ -1,10 +1,10 @@
-/* Service Worker: офлайн и мгновенная повторная загрузка.
+﻿/* Service Worker: офлайн и мгновенная повторная загрузка.
    Стратегии:
    - навигация и data/*.json — сеть, при сбое кэш (данные всегда свежие);
    - статика (app.js, style.css, шрифты, иконки) — stale-while-revalidate;
    - постеры — stale-while-revalidate: сразу из кэша, обновление в фоне.
    Кэш статики чистится только по постерам, служебные файлы не трогаем. */
-const CACHE = "movie-site-v3";
+const CACHE = "movie-site-v5";
 const POSTER_LIMIT = 400;
 const NAV_TIMEOUT = 5000;
 

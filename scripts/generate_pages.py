@@ -1,4 +1,4 @@
-"""Статические страницы фильмов и sitemap.xml.
+﻿"""Статические страницы фильмов и sitemap.xml.
 
 Нужны поисковикам: hash-маршрут #movie/123 не индексируется как отдельная
 страница. Для каждого фильма создаётся film/<id>/index.html с title,
@@ -16,7 +16,7 @@ import shutil
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
 FILM_DIR = os.path.join(ROOT, "film")
-BASE = "https://fvkhweb.github.io/movie-site"
+BASE = "https://xn----7sbmqbckshk.xn--p1ai"
 
 STYLE = """
     :root{color-scheme:dark}
@@ -166,7 +166,7 @@ def render(movie, genre_names, movies_by_id, series_items):
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; frame-src https://mc.yandex.ru; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="max-image-preview:large">
   <title>{text(title_year)} — Что посмотреть?</title>
@@ -198,6 +198,7 @@ def render(movie, genre_names, movies_by_id, series_items):
     {series_block}
     {similar_block}
   </main>
+  <script src="../../analytics.js" defer></script>
 </body>
 </html>
 """

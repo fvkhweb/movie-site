@@ -6,7 +6,7 @@
 
 Находи фильмы под настроение, изучай рейтинги и актёрский состав, собирай личный список и открывай для себя новое кино — на сайте и в нативном Android-приложении.
 
-[![Открыть сайт](https://img.shields.io/badge/LIVE_DEMO-OPEN-e85d45?style=for-the-badge&logo=githubpages&logoColor=white)](https://fvkhweb.github.io/movie-site/)
+[![Открыть сайт](https://img.shields.io/badge/LIVE_DEMO-OPEN-e85d45?style=for-the-badge&logo=githubpages&logoColor=white)](https://найди-кино.рф/)
 [![Android](https://img.shields.io/badge/ANDROID-APP-3DDC84?style=for-the-badge&logo=android&logoColor=white)](android/README.md)
 
 <br>
@@ -300,6 +300,6 @@ movie-site/
 
 **Не бесконечный выбор. Только фильмы, которые стоит добавить в список.**
 
-[Перейти к каталогу →](https://fvkhweb.github.io/movie-site/)
+[Перейти к каталогу →](https://найди-кино.рф/)
 
 </div>

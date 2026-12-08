@@ -10,8 +10,8 @@ function pageSize() {
 let PAGE_SIZE = pageSize();
 const PROXY_IMG = "https://wsrv.nl/?url=";
 const PROXY_IMG_2 = "https://images.weserv.nl/?url=";
-const FILM_BASE = "https://fvkhweb.github.io/movie-site";
-const DATA_VERSION = "f7ec6bf6"; // bump при изменении формата данных — сбрасывает кэш файлов data/*
+const FILM_BASE = "https://найди-кино.рф";
+const DATA_VERSION = "9731ae20"; // bump при изменении формата данных — сбрасывает кэш файлов data/*
 
 // Битое или старое значение в localStorage не должно ронять весь сайт
 function saveFavorites(ids) {

@@ -7,7 +7,7 @@ import ru.fvkhweb.movies.data.model.Movie
  * в TMDB, который из РФ может быть недоступен, поэтому идём через зеркала.
  */
 object Media {
-    const val BASE = "https://fvkhweb.github.io/movie-site/"
+    const val BASE = "https://xn----7sbmqbckshk.xn--p1ai/"
 
     private const val PROXY_1 = "https://wsrv.nl/?url="
     private const val PROXY_2 = "https://images.weserv.nl/?url="

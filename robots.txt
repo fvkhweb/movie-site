@@ -1,8 +1,8 @@
 User-agent: *
 Allow: /
-Disallow: /movie-site/data/
-Disallow: /movie-site/posters/
-Disallow: /movie-site/app/
-Disallow: /movie-site/icons/
+Disallow: /data/
+Disallow: /posters/
+Disallow: /app/
+Disallow: /icons/
 
-Sitemap: https://fvkhweb.github.io/movie-site/sitemap.xml
+Sitemap: https://xn----7sbmqbckshk.xn--p1ai/sitemap.xml
