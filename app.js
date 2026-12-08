@@ -274,6 +274,7 @@ const state = {
   people: null, // [{ id, name, photo, movies: [] }]
   collections: [], // пользовательские подборки (data/collections.json)
   collId: null, // открытая подборка (#collections/<id>)
+  trailerOpenId: null, // id фильма с открытым трейлером (переживает перерисовку)
   genre: "",    // активный жанр (чипсы)
   genreExclude: new Set(), // исключённые жанры (чипсы, второй клик)
   status: "",   // показ: все / вышедшие / премьеры
@@ -1924,6 +1925,14 @@ function renderActorPage() {
     </div>`;
   const grid = el("actorGrid");
   if (grid) reveal(grid);
+  // people.json мог догрузиться уже после возврата из фильма: пока списка
+  // не было, страница была короткой и прокрутку некуда было поставить.
+  if (pendingActorScroll != null && document.body.dataset.view === "actor") {
+    const y = pendingActorScroll;
+    pendingActorScroll = null;
+    scrollToken++;
+    window.scrollTo({ top: y, behavior: "instant" });
+  }
 }
 
 function showActorPage(name) {
@@ -1938,6 +1947,7 @@ function showActorPage(name) {
 
 function hideActorPage() {
   state.actorName = "";
+  pendingActorScroll = null;
   document.body.dataset.view = "";
   const page = el("actorPage");
   page.hidden = true;
@@ -2264,7 +2274,9 @@ function currentMovieId() {
 function openMovie(id) {
   // Фильм из базы открывается отдельной страницей; адрес меняется,
   // поэтому кнопка «назад» в браузере возвращает к каталогу
-  if (movieById(id)) location.hash = `movie/${id}`;
+  if (!movieById(id)) return;
+  rememberViewScroll();
+  location.hash = `movie/${id}`;
 }
 
 function movieHeroSources(m) {
@@ -2455,6 +2467,9 @@ function renderMoviePage(id) {
   }
   const page = el("moviePage");
   const same = document.body.dataset.view === "movie" && page.dataset.movieId === String(id);
+  // Трейлер мог быть открыт до того, как догрузился cast.json:
+  // renderMoviePage ниже перерисует страницу и без этого потеряет плеер.
+  if (state.trailerOpenId !== null && state.trailerOpenId !== id) state.trailerOpenId = null;
   if (!state.cast) {
     ensureCast().then(() => {
       if (document.body.dataset.view === "movie" && el("moviePage").dataset.movieId === String(id)) {
@@ -2466,6 +2481,10 @@ function renderMoviePage(id) {
   page.innerHTML = moviePageHtml(m);
   page.dataset.movieId = String(id);
   page.hidden = false;
+  if (state.trailerOpenId === id) {
+    const btn = page.querySelector(".trailer-btn");
+    if (btn) btn.click();
+  }
   document.title = `${m.title || "Фильм"} — Что посмотреть?`;
   if (!same) {
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -2474,6 +2493,7 @@ function renderMoviePage(id) {
 
 function exitMoviePage() {
   document.body.dataset.view = "";
+  state.trailerOpenId = null;
   el("moviePage").hidden = true;
   el("moviePage").innerHTML = "";
   document.title = "Что посмотреть?";
@@ -2551,6 +2571,40 @@ function bindNavScrollSpy() {
   run();
 }
 
+/* ── Возврат со страницы фильма ──────────────────────
+   Позицию экрана запоминаем в момент клика по карточке: все карточки —
+   обычные ссылки #movie/..., поэтому после смены адреса роутер видит только
+   новый хеш и уже не знает, откуда пришли. Ключ — адрес без #movie/...:
+   home, trending, saved, collections/<id>, actor/<имя>. */
+const viewScroll = new Map();
+let pendingActorScroll = null;
+let historyNav = false; // навигация кнопками браузера «назад/вперёд»
+
+function viewKey(hash = location.hash) {
+  if (!hash || hash === "#" || hash === "#home") return "home";
+  return hash.slice(1);
+}
+
+function rememberViewScroll() {
+  // Уходим с фильма на другой фильм — прежнюю позицию не перезаписываем.
+  if (location.hash.startsWith("#movie/")) return;
+  viewScroll.set(viewKey(), window.scrollY);
+}
+
+function restoreViewScroll() {
+  const key = viewKey();
+  if (!viewScroll.has(key)) return false;
+  const y = viewScroll.get(key);
+  const actor = key.startsWith("actor/");
+  const peopleMissing = actor && !state.people;
+  if (peopleMissing) pendingActorScroll = y;
+  scrollToken++;
+  window.scrollTo({ top: y, behavior: "instant" });
+  updateNavActive();
+  updateNavFromScroll();
+  return true;
+}
+
 /* Роутер: #movie/{id} — страница фильма, #collections — список подборок,
    #collections/{id} — одна подборка, #секция — прыжок по главной */
 function route() {
@@ -2564,6 +2618,10 @@ function route() {
   const wasSaved = view === "saved";
   const wasActor = view === "actor";
   const wasAny = wasMovie || wasColl || wasRails || wasSaved || wasActor;
+  // «Назад»/«вперёд» браузера: возвращаемся туда же, где экран оставили.
+  // Обычный переход по ссылке (hashchange без popstate) — это новый экран.
+  const returning = historyNav;
+  historyNav = false;
   // #catalog?actor=Имя — каталог актёра. Держим его в адресе,
   // чтобы «Назад» из фильма возвращал именно к нему.
   if (location.hash.startsWith("#catalog?actor=")) {
@@ -2603,6 +2661,7 @@ function route() {
     if (wasSaved) hideSavedPage();
     if (wasActor) hideActorPage();
     if (view !== "collection" || state.collId !== collId) showCollectionPage(collId);
+    if (returning) restoreViewScroll();
     return;
   }
   if (location.hash === "#collections") {
@@ -2612,6 +2671,7 @@ function route() {
     if (wasSaved) hideSavedPage();
     if (wasActor) hideActorPage();
     if (view !== "collections") showCollectionsPage();
+    if (returning) restoreViewScroll();
     return;
   }
   if (location.hash === "#saved") {
@@ -2621,6 +2681,7 @@ function route() {
     if (wasRails) hideRailsPage();
     if (wasActor) hideActorPage();
     if (view !== "saved") showSavedPage();
+    if (returning) restoreViewScroll();
     return;
   }
   if (location.hash.startsWith("#actor/")) {
@@ -2636,6 +2697,7 @@ function route() {
     if (wasRails) hideRailsPage();
     if (wasSaved) hideSavedPage();
     if (view !== "actor" || state.actorName !== name) showActorPage(name);
+    if (returning) restoreViewScroll();
     return;
   }
   if (location.hash === "#trending" || location.hash === "#soon") {
@@ -2646,6 +2708,7 @@ function route() {
     if (wasSaved) hideSavedPage();
     if (wasActor) hideActorPage();
     if (!wasRails || state.railsMode !== mode) showRailsPage(mode);
+    if (returning) restoreViewScroll();
     return;
   }
   // возврат на главную
@@ -2672,10 +2735,13 @@ function route() {
     }
     const target = document.getElementById(targetId);
     if (target) {
+      // Возврат из фильма: остаёмся там, где был пользователь, а не у заголовка.
+      if (returning && restoreViewScroll()) return;
       jumpTo(target);
       return;
     }
   }
+  if (returning && restoreViewScroll()) return;
   if (wasAny && state.homeScroll) {
     window.scrollTo({ top: state.homeScroll, behavior: "instant" });
   } else {
@@ -2754,7 +2820,9 @@ function bindMovieBodyActions(root) {
         else root.appendChild(wrap);
       }
       trailer.style.display = "none";
+      state.trailerOpenId = Number(root.dataset.movieId) || null;
       const restore = () => {
+        state.trailerOpenId = null;
         document.removeEventListener("keydown", onTrailerEsc);
         if (!wrap.isConnected) return;
         if (art) wrap.replaceWith(art);
@@ -2879,6 +2947,17 @@ function bindEvents() {
   bindImageFallbacks(el("actorPage"));
   bindImageFallbacks(el("nowRow"));
   bindImageFallbacks(el("upRow"));
+
+  // Позиция экрана до перехода вглубь (фильм, подборка). Ссылки —
+  // обычные <a href="#...">, поэтому запоминаем её в фазе перехвата:
+  // к моменту hashchange адрес уже новый и старый экран не восстановить.
+  document.addEventListener(
+    "click",
+    (e) => {
+      if (e.target.closest('a[href^="#movie/"], a[href^="#collections/"]')) rememberViewScroll();
+    },
+    true
+  );
 
   // Поиск перерисовывает сетку на каждый символ — даём 150 мс на паузу.
   const renderSearch = debounce(render, 150);
@@ -3219,6 +3298,11 @@ document.addEventListener("DOMContentLoaded", () => {
   ensureFavoriteTimestamps();
   pruneWatched();
   bindEvents();
+  // «Назад»/«Вперёд» браузера помечаем: роутеру нужно вернуть позицию экрана,
+  // а не открыть его сверху. Слушатель должен стоять до обработки очереди.
+  window.addEventListener("popstate", () => {
+    historyNav = true;
+  });
   // hashchange и popstate могут прийти парой (pushState + «Назад»),
   // поэтому ставим route в очередь на ближайший тик и схлопываем дубли.
   let routeQueued = false;
