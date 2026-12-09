@@ -3,12 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; frame-src https://mc.yandex.ru; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="max-image-preview:large">
   <title>Ферма (2019) — Что посмотреть?</title>
   <meta name="description" content="Молодая пара, проезжая очередной городок, решила заскочить в закусочную поесть бургеров и отдохнуть. В итоге их поездка обернулась кошмаром. Их похитили…">
   <link rel="canonical" href="https://xn----7sbmqbckshk.xn--p1ai/film/517764/">
+  <link rel="icon" type="image/png" href="/favicon.png?v=2">
+  <link rel="stylesheet" href="/fonts/fonts.css?v=c67672fd">
+  <link rel="stylesheet" href="/style.css?v=ab31ad49">
   <meta property="og:type" content="video.movie">
   <meta property="og:title" content="Ферма (2019)">
   <meta property="og:description" content="Молодая пара, проезжая очередной городок, решила заскочить в закусочную поесть бургеров и отдохнуть. В итоге их поездка обернулась кошмаром. Их похитили…">
@@ -16,57 +19,70 @@
   <meta property="og:url" content="https://xn----7sbmqbckshk.xn--p1ai/film/517764/">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Movie", "name": "Ферма", "url": "https://xn----7sbmqbckshk.xn--p1ai/film/517764/", "image": "https://wsrv.nl/?url=image.tmdb.org/t/p/w342/yND55rgjOQcJM9qlXqtpe6l3KUP.jpg", "description": "Молодая пара, проезжая очередной городок, решила заскочить в закусочную поесть бургеров и отдохнуть. В итоге их поездка обернулась кошмаром. Их похитили неизвестные, посадили в клетки и обращаются, как со скотом, в прямом смысле этого слова.", "alternateName": "The Farm", "datePublished": "2019-04-19", "genre": ["ужасы"], "director": [{"@type": "Person", "name": "Hans Stjernswärd"}]}</script>
-  <style>
-    :root{color-scheme:dark}
-    *{box-sizing:border-box}
-    body{margin:0;background:#090b0f;color:#dce2eb;font-family:Manrope,Arial,sans-serif;line-height:1.6}
-    main{max-width:980px;margin:0 auto;padding:34px 20px 70px}
-    .back{color:#8a8f9a;text-decoration:none;font-size:13px;font-weight:700}
-    .back:hover{color:#7fa0ff}
-    article{display:grid;grid-template-columns:220px 1fr;gap:28px;margin-top:26px}
-    img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:12px;border:1px solid #ffffff14;background:#17181c}
-    h1{font-size:clamp(24px,4vw,38px);line-height:1.15;margin:0 0 6px}
-    .year{color:#8a8f9a;font-weight:400}
-    .meta{color:#9aa3b1;margin:0 0 12px}
-    .ratings{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;font-size:13px;color:#cdd5e0}
-    .ratings span{border:1px solid #384252;border-radius:6px;padding:5px 9px}
-    .desc{color:#a2adbb;font-size:14px}
-    .cta{display:inline-block;margin-top:22px;padding:12px 18px;border-radius:8px;background:#2f6bff;color:#fff;text-decoration:none;font-weight:800}
-    .similar,.collections{margin-top:30px}
-    .similar h2,.collections h2{font-size:15px;margin:0 0 10px}
-    .similar ul,.collections ul{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
-    .similar a,.collections a{display:inline-block;border:1px solid #384252;border-radius:6px;padding:6px 10px;color:#c6d0de;text-decoration:none;font-size:12px}
-    .similar a:hover,.collections a:hover{border-color:#2f6bff;color:#fff}
-    .series{margin-top:30px}
-    .series h2{font-size:15px;margin:0 0 10px}
-    .series ol{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px;counter-reset:part}
-    .series li{counter-increment:part}
-    .series a{display:inline-block;border:1px solid #384252;border-radius:6px;padding:6px 10px;color:#c6d0de;text-decoration:none;font-size:12px}
-    .series a:before{content:counter(part) ". ";color:#7fa0ff;font-weight:700}
-    .series a:hover{border-color:#2f6bff;color:#fff}
-    .series a.current{border-color:#2f6bff;background:#2f6bff1a;color:#fff}
-    .note{margin-top:26px;color:#6f7783;font-size:11px}
-    @media(max-width:640px){article{grid-template-columns:120px 1fr;gap:16px}main{padding-top:20px}}
-</style>
 </head>
 <body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
+      <nav class="navlinks">
+        <a href="/">Главная</a>
+        <a href="/catalog/">Каталог</a>
+        <a href="/nowplaying/">Обзор</a>
+        <a href="/collections/">Подборки</a>
+        <a href="/saved/">Избранное</a>
+      </nav>
+    </div>
+  </header>
+
   <main>
-    <a class="back" href="../../">← Что посмотреть?</a>
-    <article>
-      <img src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/yND55rgjOQcJM9qlXqtpe6l3KUP.jpg" alt="Ферма" loading="eager">
-      <div>
-        <h1>Ферма <span class="year">2019</span></h1>
-        <p class="meta">The Farm · Hans Stjernswärd · ужасы</p>
-        <div class="ratings"><span>TMDB ★ 5.4</span><span>80 мин</span></div>
-        <p class="desc">Молодая пара, проезжая очередной городок, решила заскочить в закусочную поесть бургеров и отдохнуть. В итоге их поездка обернулась кошмаром. Их похитили неизвестные, посадили в клетки и обращаются, как со скотом, в прямом смысле этого слова.</p>
-        <a class="cta" href="../../#movie/517764">Открыть в каталоге</a>
-        <p class="note">Данные и постеры принадлежат их правообладателям. Этот продукт использует TMDB API, но не одобрен и не сертифицирован TMDB.</p>
+    <div class="wrap"><a class="film-back" href="/">← Все фильмы</a></div>
+
+    <div class="movie-head no-hero">
+      <img class="hero-thumb" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/yND55rgjOQcJM9qlXqtpe6l3KUP.jpg" alt="Ферма">
+      <div class="hero-text">
+        <h1>Ферма</h1>
+        <p class="movie-byline">Режиссёр: <b>Hans Stjernswärd</b></p>
+        <p class="movie-sub">The Farm</p>
+        <div class="movie-meta-strip"><div class="mi-row"><span class="mi score bad">★ 5.4</span><span class="mi">2019</span><span class="mi">1 ч 20 мин</span></div><div class="mi-row"><span class="mi">США</span></div></div>
+        <div class="chips"><span class="chip">ужасы</span></div>
+        <div class="movie-actions">
+          
+          <button class="movie-action" type="button" data-share-link="https://найди-кино.рф/film/517764/">Поделиться</button>
+        </div>
       </div>
-    </article>
-    
-    
-    <section class="similar"><h2>Похожие фильмы</h2><ul><li><a href="../538858/">Тумбад</a></li><li><a href="../501170/">Доктор Сон</a></li><li><a href="../419430/">Прочь</a></li><li><a href="../513434/">Зомби одним планом!</a></li><li><a href="../601844/">Бекки</a></li><li><a href="../543917/">Тёмная сторона</a></li></ul></section>
+    </div>
+
+    <div class="wrap movie-page-body">
+      <div class="overview-block"><p class="overview">Молодая пара, проезжая очередной городок, решила заскочить в закусочную поесть бургеров и отдохнуть. В итоге их поездка обернулась кошмаром. Их похитили неизвестные, посадили в клетки и обращаются, как со скотом, в прямом смысле этого слова.</p></div>
+      
+      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Nora Yessayan" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/wlMyVLxdnXB1OL0l48qcs39fgK0.jpg"><div class="cast-name">Nora Yessayan</div><div class="cast-role">Nora</div></div><div class="cast-card"><img alt="Alec Gaylord" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/8fyV0ar3FXIGUauLAPklW8mLSPL.jpg"><div class="cast-name">Alec Gaylord</div><div class="cast-role">Alec</div></div><div class="cast-card"><img alt="Ken Volok" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/uo05hSSwoJKtRp1EeeHo1tQwri6.jpg"><div class="cast-name">Ken Volok</div><div class="cast-role">Landlord</div></div><div class="cast-card"><div class="cast-photo-empty">R</div><div class="cast-name">Rob Tisdale</div><div class="cast-role">Andrew</div></div><div class="cast-card"><img alt="Kelly Mis" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/b9E81cs3CZfA48EuNWswuPDIOYP.jpg"><div class="cast-name">Kelly Mis</div><div class="cast-role">Ashley</div></div><div class="cast-card"><img alt="Jola Cora" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/oTLCigP9570pw6i8s1Tk90MrSzP.jpg"><div class="cast-name">Jola Cora</div><div class="cast-role">Women in Cages</div></div><div class="cast-card"><div class="cast-photo-empty">D</div><div class="cast-name">David Air</div><div class="cast-role">Guy at Diner</div></div><div class="cast-card"><div class="cast-photo-empty">S</div><div class="cast-name">Sandra Cruze</div><div class="cast-role">Waitress</div></div></div></div>
+      
+      
+      <div class="similar-section"><h3>Похожее</h3><div class="similar-row"><a class="similar-card" href="../538858/"><img alt="Тумбад" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/z1xOCxw780WFJC5uCTMfCkQ4Agi.jpg"><span>Тумбад</span></a><a class="similar-card" href="../501170/"><img alt="Доктор Сон" loading="lazy" src="../../posters/501170.webp"><span>Доктор Сон</span></a><a class="similar-card" href="../419430/"><img alt="Прочь" loading="lazy" src="../../posters/419430.webp"><span>Прочь</span></a><a class="similar-card" href="../513434/"><img alt="Зомби одним планом!" loading="lazy" src="../../posters/513434.webp"><span>Зомби одним планом!</span></a><a class="similar-card" href="../601844/"><img alt="Бекки" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/A07HnBrT3foqIsT9ukO7Xc6AVz7.jpg"><span>Бекки</span></a><a class="similar-card" href="../543917/"><img alt="Тёмная сторона" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/56x3NTw1AtAxdNegoSfqTTQD8O.jpg"><span>Тёмная сторона</span></a></div></div>
+    </div>
   </main>
+
+  <footer>
+    <div class="wrap foot">
+      <strong>ЧТО ПОСМОТРЕТЬ<span style="color:var(--blue)">?</span></strong>
+      <span>Данные — <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a> и <a href="https://kinopoisk.dev" target="_blank" rel="noopener">Кинопоиск API</a></span>
+      <nav class="foot-docs">
+        <a href="/contacts.html">Контакты</a>
+        <a href="/privacy.html">Политика конфиденциальности</a>
+        <a href="/terms.html">Пользовательское соглашение</a>
+      </nav>
+    </div>
+  </footer>
+
+  <nav class="tabbar" aria-label="Навигация">
+    <a href="/"><span>⌂</span>Главная</a>
+    <a href="/catalog/"><span>▤</span>Каталог</a>
+    <a href="/nowplaying/"><span>◉</span>Обзор</a>
+    <a href="/collections/"><span>✦</span>Подборки</a>
+    <a href="/saved/"><span>♡</span>Избранное</a>
+  </nav>
+
+  <script src="/film.js" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>
 </html>

@@ -3,12 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; frame-src https://mc.yandex.ru; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="max-image-preview:large">
   <title>Этот дом (2022) — Что посмотреть?</title>
   <meta name="description" content="История дома, в который в разные периоды заезжают новые обитатели и сталкиваются со сверхъестественными существами, сводящими их с ума.">
   <link rel="canonical" href="https://xn----7sbmqbckshk.xn--p1ai/film/926899/">
+  <link rel="icon" type="image/png" href="/favicon.png?v=2">
+  <link rel="stylesheet" href="/fonts/fonts.css?v=c67672fd">
+  <link rel="stylesheet" href="/style.css?v=ab31ad49">
   <meta property="og:type" content="video.movie">
   <meta property="og:title" content="Этот дом (2022)">
   <meta property="og:description" content="История дома, в который в разные периоды заезжают новые обитатели и сталкиваются со сверхъестественными существами, сводящими их с ума.">
@@ -16,57 +19,70 @@
   <meta property="og:url" content="https://xn----7sbmqbckshk.xn--p1ai/film/926899/">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Movie", "name": "Этот дом", "url": "https://xn----7sbmqbckshk.xn--p1ai/film/926899/", "image": "https://xn----7sbmqbckshk.xn--p1ai/posters/926899.webp", "description": "История дома, в который в разные периоды заезжают новые обитатели и сталкиваются со сверхъестественными существами, сводящими их с ума.", "alternateName": "The House", "datePublished": "2022-01-14", "genre": ["мультфильм", "драма", "комедия", "ужасы", "фэнтези"], "director": [{"@type": "Person", "name": "Палома Баеза"}, {"@type": "Person", "name": "Marc James Roels"}, {"@type": "Person", "name": "Emma De Swaef"}, {"@type": "Person", "name": "Niki Lindroth von Bahr"}]}</script>
-  <style>
-    :root{color-scheme:dark}
-    *{box-sizing:border-box}
-    body{margin:0;background:#090b0f;color:#dce2eb;font-family:Manrope,Arial,sans-serif;line-height:1.6}
-    main{max-width:980px;margin:0 auto;padding:34px 20px 70px}
-    .back{color:#8a8f9a;text-decoration:none;font-size:13px;font-weight:700}
-    .back:hover{color:#7fa0ff}
-    article{display:grid;grid-template-columns:220px 1fr;gap:28px;margin-top:26px}
-    img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:12px;border:1px solid #ffffff14;background:#17181c}
-    h1{font-size:clamp(24px,4vw,38px);line-height:1.15;margin:0 0 6px}
-    .year{color:#8a8f9a;font-weight:400}
-    .meta{color:#9aa3b1;margin:0 0 12px}
-    .ratings{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;font-size:13px;color:#cdd5e0}
-    .ratings span{border:1px solid #384252;border-radius:6px;padding:5px 9px}
-    .desc{color:#a2adbb;font-size:14px}
-    .cta{display:inline-block;margin-top:22px;padding:12px 18px;border-radius:8px;background:#2f6bff;color:#fff;text-decoration:none;font-weight:800}
-    .similar,.collections{margin-top:30px}
-    .similar h2,.collections h2{font-size:15px;margin:0 0 10px}
-    .similar ul,.collections ul{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
-    .similar a,.collections a{display:inline-block;border:1px solid #384252;border-radius:6px;padding:6px 10px;color:#c6d0de;text-decoration:none;font-size:12px}
-    .similar a:hover,.collections a:hover{border-color:#2f6bff;color:#fff}
-    .series{margin-top:30px}
-    .series h2{font-size:15px;margin:0 0 10px}
-    .series ol{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px;counter-reset:part}
-    .series li{counter-increment:part}
-    .series a{display:inline-block;border:1px solid #384252;border-radius:6px;padding:6px 10px;color:#c6d0de;text-decoration:none;font-size:12px}
-    .series a:before{content:counter(part) ". ";color:#7fa0ff;font-weight:700}
-    .series a:hover{border-color:#2f6bff;color:#fff}
-    .series a.current{border-color:#2f6bff;background:#2f6bff1a;color:#fff}
-    .note{margin-top:26px;color:#6f7783;font-size:11px}
-    @media(max-width:640px){article{grid-template-columns:120px 1fr;gap:16px}main{padding-top:20px}}
-</style>
 </head>
 <body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
+      <nav class="navlinks">
+        <a href="/">Главная</a>
+        <a href="/catalog/">Каталог</a>
+        <a href="/nowplaying/">Обзор</a>
+        <a href="/collections/">Подборки</a>
+        <a href="/saved/">Избранное</a>
+      </nav>
+    </div>
+  </header>
+
   <main>
-    <a class="back" href="../../">← Что посмотреть?</a>
-    <article>
-      <img src="../../posters/926899.webp" alt="Этот дом" loading="eager">
-      <div>
-        <h1>Этот дом <span class="year">2022</span></h1>
-        <p class="meta">The House · Палома Баеза, Marc James Roels, Emma De Swaef, Niki Lindroth von Bahr · мультфильм, драма, комедия, ужасы, фэнтези</p>
-        <div class="ratings"><span>TMDB ★ 6.8</span><span>Кинопоиск ★ 7.2</span><span>97 мин</span></div>
-        <p class="desc">История дома, в который в разные периоды заезжают новые обитатели и сталкиваются со сверхъестественными существами, сводящими их с ума.</p>
-        <a class="cta" href="../../#movie/926899">Открыть в каталоге</a>
-        <p class="note">Данные и постеры принадлежат их правообладателям. Этот продукт использует TMDB API, но не одобрен и не сертифицирован TMDB.</p>
+    <div class="wrap"><a class="film-back" href="/">← Все фильмы</a></div>
+
+    <div class="movie-head no-hero">
+      <img class="hero-thumb" src="../../posters/926899.webp" alt="Этот дом">
+      <div class="hero-text">
+        <h1>Этот дом</h1>
+        <p class="movie-byline">Режиссёр: <b>Палома Баеза, Marc James Roels, Emma De Swaef, Niki Lindroth von Bahr</b></p>
+        <p class="movie-sub">The House</p>
+        <div class="movie-meta-strip"><div class="mi-row"><span class="mi score mid">★ 6.8</span><span class="mi kp mid">КП 7.2</span><span class="mi">2022</span><span class="mi">1 ч 37 мин</span></div><div class="mi-row"><span class="mi">Великобритания</span></div></div>
+        <div class="chips"><span class="chip">мультфильм</span><span class="chip">драма</span><span class="chip">комедия</span><span class="chip">ужасы</span><span class="chip">фэнтези</span></div>
+        <div class="movie-actions">
+          <a class="primary" href="https://www.youtube.com/watch?v=wqbZlAEUb5w" target="_blank" rel="noopener">▶ Трейлер</a>
+          <button class="movie-action" type="button" data-share-link="https://найди-кино.рф/film/926899/">Поделиться</button>
+        </div>
       </div>
-    </article>
-    
-    
-    <section class="similar"><h2>Похожие фильмы</h2><ul><li><a href="../1139087/">Однажды в студии</a></li><li><a href="../508943/">Лука</a></li><li><a href="../869626/">Марсель, ракушка в ботинках</a></li><li><a href="../530079/">На твоей волне</a></li><li><a href="../514754/">Бао</a></li><li><a href="../615774/">Скуби-Ду: Возвращение на остров зомби</a></li></ul></section>
+    </div>
+
+    <div class="wrap movie-page-body">
+      <div class="overview-block"><p class="overview">История дома, в который в разные периоды заезжают новые обитатели и сталкиваются со сверхъестественными существами, сводящими их с ума.</p></div>
+      <div class="facts-section"><h3>Интересные факты</h3><ul><li>Изначально проект задумывался как мини-сериал, но в конце концов было решено сделать фильм-антологию.</li></ul></div>
+      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Миа Гот" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/rwko7XVaKFcJH1dtAIIsrgLMzHb.jpg"><div class="cast-name">Миа Гот</div><div class="cast-role">Mabel (voice)</div></div><div class="cast-card"><img alt="Мэтью Гуд" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/3XaKKl0bKswTWbJ0Lh9nZ4UdAQo.jpg"><div class="cast-name">Мэтью Гуд</div><div class="cast-role">Raymond (voice)</div></div><div class="cast-card"><img alt="Клоди Блейкли" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/bUy1X1ili9Goj3AQNrBD1kd7A8q.jpg"><div class="cast-name">Клоди Блейкли</div><div class="cast-role">Penelope (voice)</div></div><div class="cast-card"><div class="cast-photo-empty">E</div><div class="cast-name">Eleanor De Swaef-Roels</div><div class="cast-role">Isobel (voice)</div></div><div class="cast-card"><img alt="Марк Хип" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/kHqwlCSxN0MQY3BxayIL1U55uxS.jpg"><div class="cast-name">Марк Хип</div><div class="cast-role">Mr. Thomas (voice)</div></div><div class="cast-card"><img alt="Stephanie Cole" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/dlMR2jluEpWqXeEq6y2yoYFnMlL.jpg"><div class="cast-name">Stephanie Cole</div><div class="cast-role">Great Aunt Eleanor (voice)</div></div><div class="cast-card"><img alt="Миранда Ричардсон" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/2IEW3fxqHb4AHBl5xU8JuipJbNK.jpg"><div class="cast-name">Миранда Ричардсон</div><div class="cast-role">Aunt Clarice (voice)</div></div><div class="cast-card"><div class="cast-photo-empty">D</div><div class="cast-name">David Peacock</div><div class="cast-role">Uncle Lucien (voice)</div></div></div></div>
+      
+      
+      <div class="similar-section"><h3>Похожее</h3><div class="similar-row"><a class="similar-card" href="../1139087/"><img alt="Однажды в студии" loading="lazy" src="../../posters/1139087.webp"><span>Однажды в студии</span></a><a class="similar-card" href="../508943/"><img alt="Лука" loading="lazy" src="../../posters/508943.webp"><span>Лука</span></a><a class="similar-card" href="../869626/"><img alt="Марсель, ракушка в ботинках" loading="lazy" src="https://m.media-amazon.com/images/M/MV5BMmVhYWEzMGEtZjhkYS00ZWE0LTlhOWQtZTRlODZlMTM0Y2JmXkEyXkFqcGc@._V1_QL75_UX380_CR0,4,380,562_.jpg"><span>Марсель, ракушка в ботинках</span></a><a class="similar-card" href="../530079/"><img alt="На твоей волне" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/yEk138V0T9yaE4kplzIMb26L4SU.jpg"><span>На твоей волне</span></a><a class="similar-card" href="../514754/"><img alt="Бао" loading="lazy" src="../../posters/514754.webp"><span>Бао</span></a><a class="similar-card" href="../615774/"><img alt="Скуби-Ду: Возвращение на остров зомби" loading="lazy" src="../../posters/615774.webp"><span>Скуби-Ду: Возвращение на остров зомби</span></a></div></div>
+    </div>
   </main>
+
+  <footer>
+    <div class="wrap foot">
+      <strong>ЧТО ПОСМОТРЕТЬ<span style="color:var(--blue)">?</span></strong>
+      <span>Данные — <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a> и <a href="https://kinopoisk.dev" target="_blank" rel="noopener">Кинопоиск API</a></span>
+      <nav class="foot-docs">
+        <a href="/contacts.html">Контакты</a>
+        <a href="/privacy.html">Политика конфиденциальности</a>
+        <a href="/terms.html">Пользовательское соглашение</a>
+      </nav>
+    </div>
+  </footer>
+
+  <nav class="tabbar" aria-label="Навигация">
+    <a href="/"><span>⌂</span>Главная</a>
+    <a href="/catalog/"><span>▤</span>Каталог</a>
+    <a href="/nowplaying/"><span>◉</span>Обзор</a>
+    <a href="/collections/"><span>✦</span>Подборки</a>
+    <a href="/saved/"><span>♡</span>Избранное</a>
+  </nav>
+
+  <script src="/film.js" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>
 </html>

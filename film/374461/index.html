@@ -3,12 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; frame-src https://mc.yandex.ru; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="max-image-preview:large">
   <title>Мистер Черч (2016) — Что посмотреть?</title>
   <meta name="description" content="Картина рассказывает о дружбе и почти семейных отношениях между двумя белыми женщинами, матерью и дочерью, и их чернокожим поваром по имени мистер Чёрч.">
   <link rel="canonical" href="https://xn----7sbmqbckshk.xn--p1ai/film/374461/">
+  <link rel="icon" type="image/png" href="/favicon.png?v=2">
+  <link rel="stylesheet" href="/fonts/fonts.css?v=c67672fd">
+  <link rel="stylesheet" href="/style.css?v=ab31ad49">
   <meta property="og:type" content="video.movie">
   <meta property="og:title" content="Мистер Черч (2016)">
   <meta property="og:description" content="Картина рассказывает о дружбе и почти семейных отношениях между двумя белыми женщинами, матерью и дочерью, и их чернокожим поваром по имени мистер Чёрч.">
@@ -16,57 +19,70 @@
   <meta property="og:url" content="https://xn----7sbmqbckshk.xn--p1ai/film/374461/">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Movie", "name": "Мистер Черч", "url": "https://xn----7sbmqbckshk.xn--p1ai/film/374461/", "image": "https://wsrv.nl/?url=image.tmdb.org/t/p/w342/lAqfrnU2UmbHZKmI9eYgAeqT5YC.jpg", "description": "Картина рассказывает о дружбе и почти семейных отношениях между двумя белыми женщинами, матерью и дочерью, и их чернокожим поваром по имени мистер Чёрч.", "alternateName": "Mr. Church", "datePublished": "2016-09-16", "genre": ["драма"], "director": [{"@type": "Person", "name": "Брюс Бересфорд"}]}</script>
-  <style>
-    :root{color-scheme:dark}
-    *{box-sizing:border-box}
-    body{margin:0;background:#090b0f;color:#dce2eb;font-family:Manrope,Arial,sans-serif;line-height:1.6}
-    main{max-width:980px;margin:0 auto;padding:34px 20px 70px}
-    .back{color:#8a8f9a;text-decoration:none;font-size:13px;font-weight:700}
-    .back:hover{color:#7fa0ff}
-    article{display:grid;grid-template-columns:220px 1fr;gap:28px;margin-top:26px}
-    img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:12px;border:1px solid #ffffff14;background:#17181c}
-    h1{font-size:clamp(24px,4vw,38px);line-height:1.15;margin:0 0 6px}
-    .year{color:#8a8f9a;font-weight:400}
-    .meta{color:#9aa3b1;margin:0 0 12px}
-    .ratings{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;font-size:13px;color:#cdd5e0}
-    .ratings span{border:1px solid #384252;border-radius:6px;padding:5px 9px}
-    .desc{color:#a2adbb;font-size:14px}
-    .cta{display:inline-block;margin-top:22px;padding:12px 18px;border-radius:8px;background:#2f6bff;color:#fff;text-decoration:none;font-weight:800}
-    .similar,.collections{margin-top:30px}
-    .similar h2,.collections h2{font-size:15px;margin:0 0 10px}
-    .similar ul,.collections ul{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
-    .similar a,.collections a{display:inline-block;border:1px solid #384252;border-radius:6px;padding:6px 10px;color:#c6d0de;text-decoration:none;font-size:12px}
-    .similar a:hover,.collections a:hover{border-color:#2f6bff;color:#fff}
-    .series{margin-top:30px}
-    .series h2{font-size:15px;margin:0 0 10px}
-    .series ol{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px;counter-reset:part}
-    .series li{counter-increment:part}
-    .series a{display:inline-block;border:1px solid #384252;border-radius:6px;padding:6px 10px;color:#c6d0de;text-decoration:none;font-size:12px}
-    .series a:before{content:counter(part) ". ";color:#7fa0ff;font-weight:700}
-    .series a:hover{border-color:#2f6bff;color:#fff}
-    .series a.current{border-color:#2f6bff;background:#2f6bff1a;color:#fff}
-    .note{margin-top:26px;color:#6f7783;font-size:11px}
-    @media(max-width:640px){article{grid-template-columns:120px 1fr;gap:16px}main{padding-top:20px}}
-</style>
 </head>
 <body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
+      <nav class="navlinks">
+        <a href="/">Главная</a>
+        <a href="/catalog/">Каталог</a>
+        <a href="/nowplaying/">Обзор</a>
+        <a href="/collections/">Подборки</a>
+        <a href="/saved/">Избранное</a>
+      </nav>
+    </div>
+  </header>
+
   <main>
-    <a class="back" href="../../">← Что посмотреть?</a>
-    <article>
-      <img src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/lAqfrnU2UmbHZKmI9eYgAeqT5YC.jpg" alt="Мистер Черч" loading="eager">
-      <div>
-        <h1>Мистер Черч <span class="year">2016</span></h1>
-        <p class="meta">Mr. Church · Брюс Бересфорд · драма</p>
-        <div class="ratings"><span>TMDB ★ 7.4</span><span>104 мин</span></div>
-        <p class="desc">Картина рассказывает о дружбе и почти семейных отношениях между двумя белыми женщинами, матерью и дочерью, и их чернокожим поваром по имени мистер Чёрч.</p>
-        <a class="cta" href="../../#movie/374461">Открыть в каталоге</a>
-        <p class="note">Данные и постеры принадлежат их правообладателям. Этот продукт использует TMDB API, но не одобрен и не сертифицирован TMDB.</p>
+    <div class="wrap"><a class="film-back" href="/">← Все фильмы</a></div>
+
+    <div class="movie-head no-hero">
+      <img class="hero-thumb" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/lAqfrnU2UmbHZKmI9eYgAeqT5YC.jpg" alt="Мистер Черч">
+      <div class="hero-text">
+        <h1>Мистер Черч</h1>
+        <p class="movie-byline">Режиссёр: <b>Брюс Бересфорд</b></p>
+        <p class="movie-sub">Mr. Church</p>
+        <div class="movie-meta-strip"><div class="mi-row"><span class="mi score mid">★ 7.4</span><span class="mi">2016</span><span class="mi">1 ч 44 мин</span></div><div class="mi-row"><span class="mi">США</span></div></div>
+        <div class="chips"><span class="chip">драма</span></div>
+        <div class="movie-actions">
+          
+          <button class="movie-action" type="button" data-share-link="https://найди-кино.рф/film/374461/">Поделиться</button>
+        </div>
       </div>
-    </article>
-    
-    
-    <section class="similar"><h2>Похожие фильмы</h2><ul><li><a href="../1441/">Контракт</a></li><li><a href="../290098/">Служанка</a></li><li><a href="../324786/">По соображениям совести</a></li><li><a href="../157336/">Интерстеллар</a></li><li><a href="../381284/">Скрытые фигуры</a></li><li><a href="../244786/">Одержимость</a></li></ul></section>
+    </div>
+
+    <div class="wrap movie-page-body">
+      <div class="overview-block"><p class="overview">Картина рассказывает о дружбе и почти семейных отношениях между двумя белыми женщинами, матерью и дочерью, и их чернокожим поваром по имени мистер Чёрч.</p></div>
+      
+      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Эдди Мёрфи" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/qgjMfefsKwSYsyCaIX46uyOXIpy.jpg"><div class="cast-name">Эдди Мёрфи</div><div class="cast-role">Henry Church</div></div><div class="cast-card"><img alt="Бритт Робертсон" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/6lnipeQ6auGaxn4gQ8UX68xoxOy.jpg"><div class="cast-name">Бритт Робертсон</div><div class="cast-role">Charlotte &#x27;Charlie&#x27; Brooks</div></div><div class="cast-card"><img alt="Наташа Макэлхоун" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/9pxaoasotR1pdCXYSfN1pkm0geO.jpg"><div class="cast-name">Наташа Макэлхоун</div><div class="cast-role">Marie Brooks</div></div><div class="cast-card"><img alt="Завьер Сэмюел" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/gHvKqCXfpzaGp46gqsy9MVDfmSf.jpg"><div class="cast-name">Завьер Сэмюел</div><div class="cast-role">Owen</div></div><div class="cast-card"><img alt="Люси Фрай" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/lCVsNdEhjmzRij5T2tRkjgktKOW.jpg"><div class="cast-name">Люси Фрай</div><div class="cast-role">Poppy</div></div><div class="cast-card"><img alt="Кристиан Мадсен" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/3j8ZaqJktp2eRGB8hgiYqoFBxAW.jpg"><div class="cast-name">Кристиан Мадсен</div><div class="cast-role">Eddie Larson</div></div><div class="cast-card"><img alt="Маккенна Грейс" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/sK0CVa56IIpFhCDrcXSTqPWxNbx.jpg"><div class="cast-name">Маккенна Грейс</div><div class="cast-role">Izzy</div></div><div class="cast-card"><img alt="Natalie Coughlin" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/snDCwcw3fAuszfHJXiOxNNBVLB2.jpg"><div class="cast-name">Natalie Coughlin</div><div class="cast-role">Young Charlie</div></div></div></div>
+      
+      
+      <div class="similar-section"><h3>Похожее</h3><div class="similar-row"><a class="similar-card" href="../1441/"><img alt="Контракт" loading="lazy" src="https://m.media-amazon.com/images/M/MV5BMjEzNTIwMjg2OV5BMl5BanBnXkFtZTcwMzMxNzg0MQ@@._V1_QL75_UY562_CR6,0,380,562_.jpg"><span>Контракт</span></a><a class="similar-card" href="../290098/"><img alt="Служанка" loading="lazy" src="../../posters/290098.webp"><span>Служанка</span></a><a class="similar-card" href="../324786/"><img alt="По соображениям совести" loading="lazy" src="../../posters/324786.webp"><span>По соображениям совести</span></a><a class="similar-card" href="../157336/"><img alt="Интерстеллар" loading="lazy" src="../../posters/157336.webp"><span>Интерстеллар</span></a><a class="similar-card" href="../381284/"><img alt="Скрытые фигуры" loading="lazy" src="../../posters/381284.webp"><span>Скрытые фигуры</span></a><a class="similar-card" href="../244786/"><img alt="Одержимость" loading="lazy" src="../../posters/244786.webp"><span>Одержимость</span></a></div></div>
+    </div>
   </main>
+
+  <footer>
+    <div class="wrap foot">
+      <strong>ЧТО ПОСМОТРЕТЬ<span style="color:var(--blue)">?</span></strong>
+      <span>Данные — <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a> и <a href="https://kinopoisk.dev" target="_blank" rel="noopener">Кинопоиск API</a></span>
+      <nav class="foot-docs">
+        <a href="/contacts.html">Контакты</a>
+        <a href="/privacy.html">Политика конфиденциальности</a>
+        <a href="/terms.html">Пользовательское соглашение</a>
+      </nav>
+    </div>
+  </footer>
+
+  <nav class="tabbar" aria-label="Навигация">
+    <a href="/"><span>⌂</span>Главная</a>
+    <a href="/catalog/"><span>▤</span>Каталог</a>
+    <a href="/nowplaying/"><span>◉</span>Обзор</a>
+    <a href="/collections/"><span>✦</span>Подборки</a>
+    <a href="/saved/"><span>♡</span>Избранное</a>
+  </nav>
+
+  <script src="/film.js" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>
 </html>

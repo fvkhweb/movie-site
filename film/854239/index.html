@@ -3,12 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; frame-src https://mc.yandex.ru; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="max-image-preview:large">
   <title>Тилл (2022) — Что посмотреть?</title>
   <meta name="description" content="1955 год. После того как юный афроамериканец Эммет Тилл был убит, его мать решает во что бы то ни стало добиться наказания для виновных.">
   <link rel="canonical" href="https://xn----7sbmqbckshk.xn--p1ai/film/854239/">
+  <link rel="icon" type="image/png" href="/favicon.png?v=2">
+  <link rel="stylesheet" href="/fonts/fonts.css?v=c67672fd">
+  <link rel="stylesheet" href="/style.css?v=ab31ad49">
   <meta property="og:type" content="video.movie">
   <meta property="og:title" content="Тилл (2022)">
   <meta property="og:description" content="1955 год. После того как юный афроамериканец Эммет Тилл был убит, его мать решает во что бы то ни стало добиться наказания для виновных.">
@@ -16,57 +19,70 @@
   <meta property="og:url" content="https://xn----7sbmqbckshk.xn--p1ai/film/854239/">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Movie", "name": "Тилл", "url": "https://xn----7sbmqbckshk.xn--p1ai/film/854239/", "image": "https://m.media-amazon.com/images/M/MV5BYThmY2I1ZDktZGUyNi00MmU2LTkzMDktNGIwM2Y5YzVmZGMxXkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg", "description": "1955 год. После того как юный афроамериканец Эммет Тилл был убит, его мать решает во что бы то ни стало добиться наказания для виновных.", "alternateName": "Till", "datePublished": "2022-10-14", "genre": ["драма", "история"], "director": [{"@type": "Person", "name": "Chinonye Chukwu"}]}</script>
-  <style>
-    :root{color-scheme:dark}
-    *{box-sizing:border-box}
-    body{margin:0;background:#090b0f;color:#dce2eb;font-family:Manrope,Arial,sans-serif;line-height:1.6}
-    main{max-width:980px;margin:0 auto;padding:34px 20px 70px}
-    .back{color:#8a8f9a;text-decoration:none;font-size:13px;font-weight:700}
-    .back:hover{color:#7fa0ff}
-    article{display:grid;grid-template-columns:220px 1fr;gap:28px;margin-top:26px}
-    img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:12px;border:1px solid #ffffff14;background:#17181c}
-    h1{font-size:clamp(24px,4vw,38px);line-height:1.15;margin:0 0 6px}
-    .year{color:#8a8f9a;font-weight:400}
-    .meta{color:#9aa3b1;margin:0 0 12px}
-    .ratings{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;font-size:13px;color:#cdd5e0}
-    .ratings span{border:1px solid #384252;border-radius:6px;padding:5px 9px}
-    .desc{color:#a2adbb;font-size:14px}
-    .cta{display:inline-block;margin-top:22px;padding:12px 18px;border-radius:8px;background:#2f6bff;color:#fff;text-decoration:none;font-weight:800}
-    .similar,.collections{margin-top:30px}
-    .similar h2,.collections h2{font-size:15px;margin:0 0 10px}
-    .similar ul,.collections ul{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
-    .similar a,.collections a{display:inline-block;border:1px solid #384252;border-radius:6px;padding:6px 10px;color:#c6d0de;text-decoration:none;font-size:12px}
-    .similar a:hover,.collections a:hover{border-color:#2f6bff;color:#fff}
-    .series{margin-top:30px}
-    .series h2{font-size:15px;margin:0 0 10px}
-    .series ol{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px;counter-reset:part}
-    .series li{counter-increment:part}
-    .series a{display:inline-block;border:1px solid #384252;border-radius:6px;padding:6px 10px;color:#c6d0de;text-decoration:none;font-size:12px}
-    .series a:before{content:counter(part) ". ";color:#7fa0ff;font-weight:700}
-    .series a:hover{border-color:#2f6bff;color:#fff}
-    .series a.current{border-color:#2f6bff;background:#2f6bff1a;color:#fff}
-    .note{margin-top:26px;color:#6f7783;font-size:11px}
-    @media(max-width:640px){article{grid-template-columns:120px 1fr;gap:16px}main{padding-top:20px}}
-</style>
 </head>
 <body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
+      <nav class="navlinks">
+        <a href="/">Главная</a>
+        <a href="/catalog/">Каталог</a>
+        <a href="/nowplaying/">Обзор</a>
+        <a href="/collections/">Подборки</a>
+        <a href="/saved/">Избранное</a>
+      </nav>
+    </div>
+  </header>
+
   <main>
-    <a class="back" href="../../">← Что посмотреть?</a>
-    <article>
-      <img src="https://m.media-amazon.com/images/M/MV5BYThmY2I1ZDktZGUyNi00MmU2LTkzMDktNGIwM2Y5YzVmZGMxXkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg" alt="Тилл" loading="eager">
-      <div>
-        <h1>Тилл <span class="year">2022</span></h1>
-        <p class="meta">Till · Chinonye Chukwu · драма, история</p>
-        <div class="ratings"><span>TMDB ★ 7.2</span><span>Кинопоиск ★ 6.8</span><span>131 мин</span></div>
-        <p class="desc">1955 год. После того как юный афроамериканец Эммет Тилл был убит, его мать решает во что бы то ни стало добиться наказания для виновных.</p>
-        <a class="cta" href="../../#movie/854239">Открыть в каталоге</a>
-        <p class="note">Данные и постеры принадлежат их правообладателям. Этот продукт использует TMDB API, но не одобрен и не сертифицирован TMDB.</p>
+    <div class="wrap"><a class="film-back" href="/">← Все фильмы</a></div>
+
+    <div class="movie-head no-hero">
+      <img class="hero-thumb" src="https://m.media-amazon.com/images/M/MV5BYThmY2I1ZDktZGUyNi00MmU2LTkzMDktNGIwM2Y5YzVmZGMxXkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg" alt="Тилл">
+      <div class="hero-text">
+        <h1>Тилл</h1>
+        <p class="movie-byline">Режиссёр: <b>Chinonye Chukwu</b></p>
+        <p class="movie-sub">Till</p>
+        <div class="movie-meta-strip"><div class="mi-row"><span class="mi score mid">★ 7.2</span><span class="mi kp mid">КП 6.8</span><span class="mi">2022</span><span class="mi">2 ч 11 мин</span></div><div class="mi-row"><span class="mi">Великобритания</span><span class="mi">США</span></div></div>
+        <div class="chips"><span class="chip">драма</span><span class="chip">история</span></div>
+        <div class="movie-actions">
+          
+          <button class="movie-action" type="button" data-share-link="https://найди-кино.рф/film/854239/">Поделиться</button>
+        </div>
       </div>
-    </article>
-    
-    
-    <section class="similar"><h2>Похожие фильмы</h2><ul><li><a href="../872585/">Оппенгеймер</a></li><li><a href="../906126/">Снежное братство</a></li><li><a href="../626332/">Обжигающе горячий</a></li><li><a href="../1026227/">Всегда есть завтра</a></li><li><a href="../1317149/">Я ругаюсь</a></li><li><a href="../522212/">Просто помиловать</a></li></ul></section>
+    </div>
+
+    <div class="wrap movie-page-body">
+      <div class="overview-block"><p class="overview">1955 год. После того как юный афроамериканец Эммет Тилл был убит, его мать решает во что бы то ни стало добиться наказания для виновных.</p></div>
+      <div class="facts-section"><h3>Интересные факты</h3><ul><li>В фильме кинокомпании «Orion Pictures» использованы результаты 27 лет поисков, проделанных Китом Бошаном, усилия которого завершились в 2004 году повторным открытием дела об убийстве Эмметта Тилла (1941-1955).</li><li>Симеон Райт, кузен Тилла, видевший всё случившееся с ним своими глазами, работал консультантом фильма до смерти в 2017 году. Сценарий фильма был написан режиссёром Чинонье Чукву в соавторстве с продюсером Майклом Рейли и Китом Бошаном.</li><li>Распухшее лицо Эмметта Тилла, практически неузнаваемое, получило известность благодаря снимку, который сделал Дэвид Джексон и который впервые был опубликован в журнале «Jet».</li></ul></div>
+      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Даниэль Дедуайлер" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/9XIVrT3xzmEnovPiM5ZV7n89c2b.jpg"><div class="cast-name">Даниэль Дедуайлер</div><div class="cast-role">Mamie Till-Mobley</div></div><div class="cast-card"><img alt="Jalyn Hall" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/jpSsw7xKb5QRvOAOXtw1BPz7DpK.jpg"><div class="cast-name">Jalyn Hall</div><div class="cast-role">Emmett Till</div></div><div class="cast-card"><img alt="Фрэнки Фэйзон" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/3717JOXK2Z8qelfyvScDGimfFBf.jpg"><div class="cast-name">Фрэнки Фэйзон</div><div class="cast-role">John Carthan</div></div><div class="cast-card"><img alt="Хейли Беннетт" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/gNJN5I254ilKEH4cKT90ydjYeyJ.jpg"><div class="cast-name">Хейли Беннетт</div><div class="cast-role">Carolyn Bryant</div></div><div class="cast-card"><img alt="Джон Дуглас Томпсон" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/ieN9RkPSnsdaXWjarOhXkl4Jofm.jpg"><div class="cast-name">Джон Дуглас Томпсон</div><div class="cast-role">Moses Wright</div></div><div class="cast-card"><img alt="Вупи Голдберг" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/78LZMMzNUJVfLI1MObxejScwZz5.jpg"><div class="cast-name">Вупи Голдберг</div><div class="cast-role">Alma</div></div><div class="cast-card"><img alt="Джейми Лоусон" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/1PQmquJ3LRnTnUnut0UZBLZuBuO.jpg"><div class="cast-name">Джейми Лоусон</div><div class="cast-role">Myrlie Evers</div></div><div class="cast-card"><img alt="Тосин Коул" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/8sFFg9Pw2OmAXPr4Lhql8ANzd4e.jpg"><div class="cast-name">Тосин Коул</div><div class="cast-role">Medgar Evers</div></div></div></div>
+      
+      
+      <div class="similar-section"><h3>Похожее</h3><div class="similar-row"><a class="similar-card" href="../872585/"><img alt="Оппенгеймер" loading="lazy" src="../../posters/872585.webp"><span>Оппенгеймер</span></a><a class="similar-card" href="../906126/"><img alt="Снежное братство" loading="lazy" src="../../posters/906126.webp"><span>Снежное братство</span></a><a class="similar-card" href="../626332/"><img alt="Обжигающе горячий" loading="lazy" src="../../posters/626332.webp"><span>Обжигающе горячий</span></a><a class="similar-card" href="../1026227/"><img alt="Всегда есть завтра" loading="lazy" src="../../posters/1026227.webp"><span>Всегда есть завтра</span></a><a class="similar-card" href="../1317149/"><img alt="Я ругаюсь" loading="lazy" src="../../posters/1317149.webp"><span>Я ругаюсь</span></a><a class="similar-card" href="../522212/"><img alt="Просто помиловать" loading="lazy" src="../../posters/522212.webp"><span>Просто помиловать</span></a></div></div>
+    </div>
   </main>
+
+  <footer>
+    <div class="wrap foot">
+      <strong>ЧТО ПОСМОТРЕТЬ<span style="color:var(--blue)">?</span></strong>
+      <span>Данные — <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a> и <a href="https://kinopoisk.dev" target="_blank" rel="noopener">Кинопоиск API</a></span>
+      <nav class="foot-docs">
+        <a href="/contacts.html">Контакты</a>
+        <a href="/privacy.html">Политика конфиденциальности</a>
+        <a href="/terms.html">Пользовательское соглашение</a>
+      </nav>
+    </div>
+  </footer>
+
+  <nav class="tabbar" aria-label="Навигация">
+    <a href="/"><span>⌂</span>Главная</a>
+    <a href="/catalog/"><span>▤</span>Каталог</a>
+    <a href="/nowplaying/"><span>◉</span>Обзор</a>
+    <a href="/collections/"><span>✦</span>Подборки</a>
+    <a href="/saved/"><span>♡</span>Избранное</a>
+  </nav>
+
+  <script src="/film.js" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>
 </html>

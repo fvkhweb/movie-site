@@ -808,3 +808,8 @@ html.filters-open,body.filters-open{overflow:hidden}
   .movie-page-body .cast-card img,.movie-page-body .cast-photo-empty{width:104px;height:104px}
   .movie-page-body .cast-name{font-size:13px}
 }
+
+/* Статическая страница фильма: кнопка «назад» в потоке и ссылка на трейлер */
+.film-back{display:inline-flex;align-items:center;height:38px;padding:0 14px;border-radius:100px;border:1px solid #ffffff30;background:rgba(9,11,15,.72);color:#dfe6f0;font-size:12px;font-weight:800;margin:24px 0 0}
+.film-back:hover{border-color:var(--blue)}
+.movie-actions a.primary{display:inline-flex;align-items:center;gap:6px;border-radius:6px;padding:11px 16px;font-size:12px;font-weight:800;text-decoration:none}

@@ -3,12 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; frame-src https://mc.yandex.ru; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="max-image-preview:large">
   <title>Я, Франкенштейн (2014) — Что посмотреть?</title>
   <meta name="description" content="Монстр Адам, созданный доктором Франкенштейном, благодаря своим уникальным генам доживает до наших дней. Оказавшись в мрачном готическом метрополисе, он…">
   <link rel="canonical" href="https://xn----7sbmqbckshk.xn--p1ai/film/100241/">
+  <link rel="icon" type="image/png" href="/favicon.png?v=2">
+  <link rel="stylesheet" href="/fonts/fonts.css?v=c67672fd">
+  <link rel="stylesheet" href="/style.css?v=ab31ad49">
   <meta property="og:type" content="video.movie">
   <meta property="og:title" content="Я, Франкенштейн (2014)">
   <meta property="og:description" content="Монстр Адам, созданный доктором Франкенштейном, благодаря своим уникальным генам доживает до наших дней. Оказавшись в мрачном готическом метрополисе, он…">
@@ -16,57 +19,70 @@
   <meta property="og:url" content="https://xn----7sbmqbckshk.xn--p1ai/film/100241/">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Movie", "name": "Я, Франкенштейн", "url": "https://xn----7sbmqbckshk.xn--p1ai/film/100241/", "image": "https://xn----7sbmqbckshk.xn--p1ai/posters/100241.webp", "description": "Монстр Адам, созданный доктором Франкенштейном, благодаря своим уникальным генам доживает до наших дней. Оказавшись в мрачном готическом метрополисе, он попадает в самую гущу вековой войны между двумя кланами бессмертных существ…", "alternateName": "I, Frankenstein", "datePublished": "2014-01-22", "genre": ["ужасы", "триллер"], "director": [{"@type": "Person", "name": "Стюарт Битти"}]}</script>
-  <style>
-    :root{color-scheme:dark}
-    *{box-sizing:border-box}
-    body{margin:0;background:#090b0f;color:#dce2eb;font-family:Manrope,Arial,sans-serif;line-height:1.6}
-    main{max-width:980px;margin:0 auto;padding:34px 20px 70px}
-    .back{color:#8a8f9a;text-decoration:none;font-size:13px;font-weight:700}
-    .back:hover{color:#7fa0ff}
-    article{display:grid;grid-template-columns:220px 1fr;gap:28px;margin-top:26px}
-    img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:12px;border:1px solid #ffffff14;background:#17181c}
-    h1{font-size:clamp(24px,4vw,38px);line-height:1.15;margin:0 0 6px}
-    .year{color:#8a8f9a;font-weight:400}
-    .meta{color:#9aa3b1;margin:0 0 12px}
-    .ratings{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;font-size:13px;color:#cdd5e0}
-    .ratings span{border:1px solid #384252;border-radius:6px;padding:5px 9px}
-    .desc{color:#a2adbb;font-size:14px}
-    .cta{display:inline-block;margin-top:22px;padding:12px 18px;border-radius:8px;background:#2f6bff;color:#fff;text-decoration:none;font-weight:800}
-    .similar,.collections{margin-top:30px}
-    .similar h2,.collections h2{font-size:15px;margin:0 0 10px}
-    .similar ul,.collections ul{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
-    .similar a,.collections a{display:inline-block;border:1px solid #384252;border-radius:6px;padding:6px 10px;color:#c6d0de;text-decoration:none;font-size:12px}
-    .similar a:hover,.collections a:hover{border-color:#2f6bff;color:#fff}
-    .series{margin-top:30px}
-    .series h2{font-size:15px;margin:0 0 10px}
-    .series ol{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px;counter-reset:part}
-    .series li{counter-increment:part}
-    .series a{display:inline-block;border:1px solid #384252;border-radius:6px;padding:6px 10px;color:#c6d0de;text-decoration:none;font-size:12px}
-    .series a:before{content:counter(part) ". ";color:#7fa0ff;font-weight:700}
-    .series a:hover{border-color:#2f6bff;color:#fff}
-    .series a.current{border-color:#2f6bff;background:#2f6bff1a;color:#fff}
-    .note{margin-top:26px;color:#6f7783;font-size:11px}
-    @media(max-width:640px){article{grid-template-columns:120px 1fr;gap:16px}main{padding-top:20px}}
-</style>
 </head>
 <body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
+      <nav class="navlinks">
+        <a href="/">Главная</a>
+        <a href="/catalog/">Каталог</a>
+        <a href="/nowplaying/">Обзор</a>
+        <a href="/collections/">Подборки</a>
+        <a href="/saved/">Избранное</a>
+      </nav>
+    </div>
+  </header>
+
   <main>
-    <a class="back" href="../../">← Что посмотреть?</a>
-    <article>
-      <img src="../../posters/100241.webp" alt="Я, Франкенштейн" loading="eager">
-      <div>
-        <h1>Я, Франкенштейн <span class="year">2014</span></h1>
-        <p class="meta">I, Frankenstein · Стюарт Битти · ужасы, триллер</p>
-        <div class="ratings"><span>TMDB ★ 5.1</span><span>89 мин</span></div>
-        <p class="desc">Монстр Адам, созданный доктором Франкенштейном, благодаря своим уникальным генам доживает до наших дней. Оказавшись в мрачном готическом метрополисе, он попадает в самую гущу вековой войны между двумя кланами бессмертных существ…</p>
-        <a class="cta" href="../../#movie/100241">Открыть в каталоге</a>
-        <p class="note">Данные и постеры принадлежат их правообладателям. Этот продукт использует TMDB API, но не одобрен и не сертифицирован TMDB.</p>
+    <div class="wrap"><a class="film-back" href="/">← Все фильмы</a></div>
+
+    <div class="movie-head no-hero">
+      <img class="hero-thumb" src="../../posters/100241.webp" alt="Я, Франкенштейн">
+      <div class="hero-text">
+        <h1>Я, Франкенштейн</h1>
+        <p class="movie-byline">Режиссёр: <b>Стюарт Битти</b></p>
+        <p class="movie-sub">I, Frankenstein</p>
+        <div class="movie-meta-strip"><div class="mi-row"><span class="mi score bad">★ 5.1</span><span class="mi">2014</span><span class="mi">1 ч 29 мин</span></div><div class="mi-row"><span class="mi">Австралия</span><span class="mi">США</span></div></div>
+        <div class="chips"><span class="chip">ужасы</span><span class="chip">триллер</span></div>
+        <div class="movie-actions">
+          <a class="primary" href="https://www.youtube.com/watch?v=ovMhzpIcl3E" target="_blank" rel="noopener">▶ Трейлер</a>
+          <button class="movie-action" type="button" data-share-link="https://найди-кино.рф/film/100241/">Поделиться</button>
+        </div>
       </div>
-    </article>
-    
-    
-    <section class="similar"><h2>Похожие фильмы</h2><ul><li><a href="../396535/">Поезд в Пусан</a></li><li><a href="../138843/">Заклятие</a></li><li><a href="../49797/">Я видел дьявола</a></li><li><a href="../44214/">Чёрный лебедь</a></li><li><a href="../1127384/">Крушение рейса</a></li><li><a href="../527261/">Молчание</a></li></ul></section>
+    </div>
+
+    <div class="wrap movie-page-body">
+      <div class="overview-block"><p class="overview">Монстр Адам, созданный доктором Франкенштейном, благодаря своим уникальным генам доживает до наших дней. Оказавшись в мрачном готическом метрополисе, он попадает в самую гущу вековой войны между двумя кланами бессмертных существ…</p></div>
+      
+      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Аарон Екгарт" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/5EFQvRHlpP1Iaw2e6vjOaBny6DV.jpg"><div class="cast-name">Аарон Екгарт</div><div class="cast-role">Adam</div></div><div class="cast-card"><img alt="Ивонн Страховски" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/2IQEjn5T8urx6ikXM87QGs5MrWg.jpg"><div class="cast-name">Ивонн Страховски</div><div class="cast-role">Terra</div></div><div class="cast-card"><img alt="Билл Найи" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/ixFI2YCGNGJfwlpI8iyhvVZRg8C.jpg"><div class="cast-name">Билл Найи</div><div class="cast-role">Naberius</div></div><div class="cast-card"><img alt="Джай Кортни" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/6vEaNwbOKov6yzQx15CdtrqfK3L.jpg"><div class="cast-name">Джай Кортни</div><div class="cast-role">Gideon</div></div><div class="cast-card"><img alt="Миранда Отто" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/szME1IBVTLgiKrO5D5wvOGnvUDW.jpg"><div class="cast-name">Миранда Отто</div><div class="cast-role">Leonore</div></div><div class="cast-card"><img alt="Кейтлин Стэйси" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/uJW62qSjIyI0OP30s5U8KLlDw32.jpg"><div class="cast-name">Кейтлин Стэйси</div><div class="cast-role">Keziah</div></div><div class="cast-card"><img alt="Penny Higgs" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/lqnB5JH7f2lH1mJm1mqZwXlrRyo.jpg"><div class="cast-name">Penny Higgs</div><div class="cast-role">Sargon</div></div><div class="cast-card"><img alt="Aden Young" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/y7YoyvmNEJWZZP4UiDzPhz4zaPP.jpg"><div class="cast-name">Aden Young</div><div class="cast-role">Dr. Frankenstein</div></div></div></div>
+      
+      
+      <div class="similar-section"><h3>Похожее</h3><div class="similar-row"><a class="similar-card" href="../396535/"><img alt="Поезд в Пусан" loading="lazy" src="../../posters/396535.webp"><span>Поезд в Пусан</span></a><a class="similar-card" href="../138843/"><img alt="Заклятие" loading="lazy" src="../../posters/138843.webp"><span>Заклятие</span></a><a class="similar-card" href="../49797/"><img alt="Я видел дьявола" loading="lazy" src="../../posters/49797.webp"><span>Я видел дьявола</span></a><a class="similar-card" href="../44214/"><img alt="Чёрный лебедь" loading="lazy" src="../../posters/44214.webp"><span>Чёрный лебедь</span></a><a class="similar-card" href="../1127384/"><img alt="Крушение рейса" loading="lazy" src="../../posters/1127384.webp"><span>Крушение рейса</span></a><a class="similar-card" href="../527261/"><img alt="Молчание" loading="lazy" src="../../posters/527261.webp"><span>Молчание</span></a></div></div>
+    </div>
   </main>
+
+  <footer>
+    <div class="wrap foot">
+      <strong>ЧТО ПОСМОТРЕТЬ<span style="color:var(--blue)">?</span></strong>
+      <span>Данные — <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a> и <a href="https://kinopoisk.dev" target="_blank" rel="noopener">Кинопоиск API</a></span>
+      <nav class="foot-docs">
+        <a href="/contacts.html">Контакты</a>
+        <a href="/privacy.html">Политика конфиденциальности</a>
+        <a href="/terms.html">Пользовательское соглашение</a>
+      </nav>
+    </div>
+  </footer>
+
+  <nav class="tabbar" aria-label="Навигация">
+    <a href="/"><span>⌂</span>Главная</a>
+    <a href="/catalog/"><span>▤</span>Каталог</a>
+    <a href="/nowplaying/"><span>◉</span>Обзор</a>
+    <a href="/collections/"><span>✦</span>Подборки</a>
+    <a href="/saved/"><span>♡</span>Избранное</a>
+  </nav>
+
+  <script src="/film.js" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>
 </html>

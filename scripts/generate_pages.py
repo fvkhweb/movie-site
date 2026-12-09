@@ -11,6 +11,7 @@ description, canonical, OG и JSON-LD, а также ссылка в SPA.
 Запуск из корня репозитория: python scripts/generate_pages.py
 """
 
+import hashlib
 import html
 import json
 import os
@@ -22,6 +23,8 @@ DATA = os.path.join(ROOT, "data")
 FILM_DIR = os.path.join(ROOT, "film")
 COLLECTIONS_DIR = os.path.join(ROOT, "collections")
 BASE = "https://xn----7sbmqbckshk.xn--p1ai"
+# Для кнопки «Поделиться»: человеку нужен читаемый адрес, а не punycode.
+READABLE_BASE = "https://\u043d\u0430\u0439\u0434\u0438-\u043a\u0438\u043d\u043e.\u0440\u0444"
 COLLECTIONS_URL = f"{BASE}/collections/"
 
 STYLE = """
@@ -94,19 +97,29 @@ def short(text_value, limit=160):
     return cut + "…"
 
 
-def poster_url(movie):
+def poster_rel(movie, prefix="../../"):
+    """Путь к постеру от текущей страницы; если файла нет — заглушка."""
     poster = movie.get("poster") or ""
     if poster.startswith(("http://", "https://")):
         return poster
+    if not poster or not os.path.exists(os.path.join(ROOT, poster)):
+        return f"{prefix}icons/no-poster.svg"
+    return f"{prefix}{poster.lstrip('/')}"
+
+
+def poster_url(movie):
+    """Абсолютный адрес постера для og:image и разметки."""
+    poster = movie.get("poster") or ""
+    if poster.startswith(("http://", "https://")):
+        return poster
+    if not poster or not os.path.exists(os.path.join(ROOT, poster)):
+        return f"{BASE}/posters/placeholder.webp"
     return f"{BASE}/{poster.lstrip('/')}"
 
 
 def relative_poster(movie):
-    """Путь к постеру относительно страницы collections/<id>/."""
-    poster = movie.get("poster") or ""
-    if poster.startswith(("http://", "https://")):
-        return poster
-    return f"../../{poster.lstrip('/')}"
+    """Путь к постеру относительно страницы collections/<id>/ или film/<id>/."""
+    return poster_rel(movie, "../../")
 
 
 
@@ -174,8 +187,109 @@ def collection_schema(collection, items):
     return json.dumps(schema, ensure_ascii=False).replace("</", "<\\/")
 
 
-def render_collections_index(collections):
+def page_shell(page_title, description, url, body, assets=None, analytics_src="/analytics.js",
+               schema="", image="", og_type="website"):
+    """Общая обёртка статической страницы: шапка, меню, подвал, нижнее меню на телефоне."""
+    assets = assets or {}
+    style_v = assets.get("style", "")
+    fonts_v = assets.get("fonts", "")
+    image_meta = f'  <meta property="og:image" content="{text(image)}">\n' if image else ""
+    schema_tag = f'  <script type="application/ld+json">{schema}</script>\n' if schema else ""
+    return f"""<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="robots" content="max-image-preview:large">
+  <title>{text(page_title)}</title>
+  <meta name="description" content="{text(description)}">
+  <link rel="canonical" href="{text(url)}">
+  <link rel="icon" type="image/png" href="/favicon.png?v=2">
+  <link rel="stylesheet" href="/fonts/fonts.css?v={fonts_v}">
+  <link rel="stylesheet" href="/style.css?v={style_v}">
+  <meta property="og:type" content="{og_type}">
+  <meta property="og:title" content="{text(page_title)}">
+  <meta property="og:description" content="{text(description)}">
+{image_meta}  <meta property="og:url" content="{text(url)}">
+  <meta name="twitter:card" content="summary_large_image">
+{schema_tag}</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
+      <nav class="navlinks">
+        <a href="/">Главная</a>
+        <a href="/catalog/">Каталог</a>
+        <a href="/nowplaying/">Обзор</a>
+        <a href="/collections/"{" class=\"active\"" if url.startswith(COLLECTIONS_URL) else ""}>Подборки</a>
+        <a href="/saved/">Избранное</a>
+      </nav>
+    </div>
+  </header>
+
+  {body}
+
+  <footer>
+    <div class="wrap foot">
+      <strong>ЧТО ПОСМОТРЕТЬ<span style="color:var(--blue)">?</span></strong>
+      <span>Данные — <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a> и <a href="https://kinopoisk.dev" target="_blank" rel="noopener">Кинопоиск API</a></span>
+      <nav class="foot-docs">
+        <a href="/contacts.html">Контакты</a>
+        <a href="/privacy.html">Политика конфиденциальности</a>
+        <a href="/terms.html">Пользовательское соглашение</a>
+      </nav>
+    </div>
+  </footer>
+
+  <nav class="tabbar" aria-label="Навигация">
+    <a href="/"><span>⌂</span>Главная</a>
+    <a href="/catalog/"><span>▤</span>Каталог</a>
+    <a href="/nowplaying/"><span>◉</span>Обзор</a>
+    <a href="/collections/"><span>✦</span>Подборки</a>
+    <a href="/saved/"><span>♡</span>Избранное</a>
+  </nav>
+
+  <script src="/film.js" defer></script>
+  <script src="{analytics_src}" defer></script>
+</body>
+</html>
+"""
+
+
+def movie_card(movie, genre_names, prefix="../../"):
+    """Карточка фильма в оформлении каталога: постер, название, год и жанр."""
+    mid = movie["id"]
+    movie_title = movie.get("title") or "Фильм"
+    genre = ""
+    for gid in movie.get("genres") or []:
+        genre = genre_names.get(gid, "")
+        if genre:
+            break
+    sub_parts = [str(movie.get("year") or ""), genre.upper() if genre else ""]
+    sub = " · ".join(part for part in sub_parts if part)
+    rating = movie.get("rating")
+    rating_html = ""
+    if rating:
+        rating_html = (
+            '<span class="poster-rating"><span class="rating-star" aria-hidden="true">★</span>'
+            f"<span>{float(rating):.1f}</span></span>"
+        )
+    poster_src = poster_rel(movie, prefix)
+    return (
+        '<article class="movie">'
+        f'<a class="movie-link" href="{prefix}film/{mid}/" aria-label="Открыть «{text(movie_title)}»">'
+        f'<div class="poster"><img alt="{text(movie_title)}" loading="lazy" src="{text(poster_src)}">{rating_html}</div>'
+        f'<div class="movie-title">{text(movie_title)}</div>'
+        f'<div class="movie-sub">{text(sub)}</div>'
+        "</a></article>"
+    )
+
+
+def render_collections_index(collections, assets=None, genre_names=None):
     """Страница списка подборок: collections/index.html."""
+    genre_names = genre_names or {}
     url = COLLECTIONS_URL
     page_title = "Подборки фильмов — Что посмотреть?"
     description = (
@@ -188,26 +302,23 @@ def render_collections_index(collections):
         first_collection, first_items = collections[0]
         image = collection_image(first_collection, first_items)
 
-    cards = []
+    tiles = []
     for collection, items in collections:
         cid = collection["id"]
-        # Путь от страницы /collections/, а не абсолютный: так сайт
-        # открывается и на локальном сервере, и после смены домена.
         cover = collection_cover(collection)
         if cover:
-            card_image = f"../{cover}"
-        elif items and (items[0].get("poster") or "").startswith(("http://", "https://")):
-            card_image = items[0]["poster"]
+            tile_image = f"../{cover}"
         elif items:
-            card_image = f"../{(items[0].get('poster') or 'favicon.png').lstrip('/')}"
+            tile_image = relative_poster(items[0]).replace("../../", "../", 1)
         else:
-            card_image = "../favicon.png"
-        cards.append(
-            f'<li><a class="card" href="{text(cid)}/">'
-            f'<img src="{text(card_image)}" alt="{text(collection.get("title") or "Подборка")}" loading="lazy">'
-            f'<div class="card-body"><h2>{text(collection.get("title") or "Подборка")}</h2>'
-            f'<p>{text(short(collection.get("description") or "", 140))}</p>'
-            f'<span class="count">{text(films_count(len(items)))}</span></div></a></li>'
+            tile_image = "../favicon.png"
+        tiles.append(
+            f'<a class="coll-tile" href="{text(cid)}/">'
+            f'<div class="coll-cover coll-cover-1"><img alt="" loading="lazy" src="{text(tile_image)}">'
+            f'<span class="coll-cover-count">{len(items)}</span></div>'
+            f'<div class="coll-tile-title">{text(collection.get("title") or "Подборка")}</div>'
+            f'<div class="coll-tile-meta">{text(films_count(len(items)))}</div>'
+            "</a>"
         )
 
     schema = {
@@ -235,43 +346,30 @@ def render_collections_index(collections):
     if image:
         schema["image"] = image
     schema_json = json.dumps(schema, ensure_ascii=False).replace("</", "<\\/")
-    image_meta = f'  <meta property="og:image" content="{text(image)}">\n' if image else ""
 
-    return f"""<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; frame-src https://mc.yandex.ru; base-uri 'self'">
-  <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta name="robots" content="max-image-preview:large">
-  <title>{text(page_title)}</title>
-  <meta name="description" content="{text(description)}">
-  <link rel="canonical" href="{text(url)}">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="{text(page_title)}">
-  <meta property="og:description" content="{text(description)}">
-{image_meta}  <meta property="og:url" content="{text(url)}">
-  <meta name="twitter:card" content="summary_large_image">
-  <script type="application/ld+json">{schema_json}</script>
-  <style>{STYLE}{COLLECTION_STYLE}</style>
-</head>
-<body>
-  <main>
-    <a class="back" href="../">← Что посмотреть?</a>
-    <h1>Подборки фильмов</h1>
-    <p class="lead">{text(description)}</p>
-    <ul class="cards">{"".join(cards)}</ul>
-    <p class="note">Данные и постеры принадлежат их правообладателям. Этот продукт использует TMDB API, но не одобрен и не сертифицирован TMDB.</p>
-  </main>
-  <script src="../analytics.js" defer></script>
-</body>
-</html>
-"""
+    body = f"""<main>
+    <div class="wrap coll-page-head">
+      <div class="section-head"><div class="section-title">ПОДБОРКИ</div><div class="section-meta">COLLECTIONS</div></div>
+      <p class="coll-desc">{text(description)}</p>
+    </div>
+    <div class="wrap"><div class="coll-tiles">{"".join(tiles)}</div></div>
+  </main>"""
+
+    return page_shell(
+        page_title=page_title,
+        description=description,
+        url=url,
+        body=body,
+        assets=assets,
+        analytics_src="../analytics.js",
+        schema=schema_json,
+        image=image,
+    )
 
 
-def render_collection(collection, items):
+def render_collection(collection, items, genre_names=None, assets=None):
     """Страница одной подборки: collections/<id>/index.html."""
+    genre_names = genre_names or {}
     cid = collection["id"]
     title = collection.get("title") or "Подборка"
     description = collection.get("description") or ""
@@ -279,82 +377,210 @@ def render_collection(collection, items):
     page_title = f"{title} — Что посмотреть?"
     meta_description = short(description) or f"Подборка фильмов «{title}»."
     image = collection_image(collection, items)
-    image_meta = f'  <meta property="og:image" content="{text(image)}">\n' if image else ""
 
-    films = []
-    for movie in items:
-        mid = movie["id"]
-        movie_title = movie.get("title") or "Фильм"
-        year = movie.get("year") or ""
-        year_html = f'<span class="film-year">{text(year)}</span>' if year else ""
-        films.append(
-            f'<li><a href="../../film/{mid}/">'
-            f'<img src="{text(relative_poster(movie))}" alt="{text(movie_title)}" loading="lazy">'
-            f'<span class="film-name">{text(movie_title)}</span>{year_html}</a></li>'
-        )
+    cards = "".join(movie_card(movie, genre_names) for movie in items)
+    share_url = f"{READABLE_BASE}/collections/{cid}/"
 
-    return f"""<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; frame-src https://mc.yandex.ru; base-uri 'self'">
-  <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta name="robots" content="max-image-preview:large">
-  <title>{text(page_title)}</title>
-  <meta name="description" content="{text(meta_description)}">
-  <link rel="canonical" href="{text(url)}">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="{text(page_title)}">
-  <meta property="og:description" content="{text(meta_description)}">
-{image_meta}  <meta property="og:url" content="{text(url)}">
-  <meta name="twitter:card" content="summary_large_image">
-  <script type="application/ld+json">{collection_schema(collection, items)}</script>
-  <style>{STYLE}{COLLECTION_STYLE}</style>
-</head>
-<body>
-  <main>
-    <nav class="crumbs"><a href="../../">Главная</a> → <a href="../">Подборки</a> → <span>{text(title)}</span></nav>
-    <h1>{text(title)}</h1>
-    <p class="lead">{text(description) or "Описание подборки отсутствует."}</p>
-    <div class="toolbar">
-      <a class="cta" href="../../#collections/{text(cid)}">Смотреть в каталоге</a>
-      <span class="count">{text(films_count(len(items)))}</span>
+    body = f"""<main>
+    <div class="wrap coll-page-head">
+      <a class="film-back" href="/collections/">← Все подборки</a>
+      <div class="section-head"><div class="section-title">{text(title)}</div><div class="section-meta">{text(films_count(len(items)))}</div></div>
+      <p class="coll-desc">{text(description) or "Описание подборки отсутствует."}</p>
+      <div class="movie-actions">
+        <button class="movie-action" type="button" data-share-link="{text(share_url)}">Поделиться</button>
+      </div>
     </div>
-    <ul class="films">{"".join(films)}</ul>
-    <p class="note">Данные и постеры принадлежат их правообладателям. Этот продукт использует TMDB API, но не одобрен и не сертифицирован TMDB.</p>
-  </main>
-  <script src="../../analytics.js" defer></script>
-</body>
-</html>
-"""
+    <div class="wrap"><div class="grid">{cards}</div></div>
+  </main>"""
+
+    return page_shell(
+        page_title=page_title,
+        description=meta_description,
+        url=url,
+        body=body,
+        assets=assets,
+        analytics_src="../../analytics.js",
+        schema=collection_schema(collection, items),
+        image=image,
+    )
+
+def asset_version(path):
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read().replace(b"\r\n", b"\n")).hexdigest()[:8]
 
 
-def render(movie, genre_names, movies_by_id, series_items, movie_collections=()):
+COUNTRY_ALIAS = {"United States": "United States of America", "USA": "United States of America"}
+
+
+def load_country_ru():
+    """Названия стран по-русски лежат в app.js — берём оттуда, чтобы не держать две копии."""
+    try:
+        with open(os.path.join(ROOT, "app.js"), encoding="utf-8") as f:
+            source = f.read()
+        start = source.index("const COUNTRY_RU =") + len("const COUNTRY_RU =")
+        end = source.index("\n};", start)
+        raw = source[start:end + 2]
+        # В app.js это JS-объект: перед закрывающей скобкой стоит висячая запятая.
+        return json.loads(re.sub(r",\s*}", "}", raw.strip()))
+    except Exception:
+        return {}
+
+
+COUNTRY_RU = load_country_ru()
+
+
+def country_label(name):
+    return COUNTRY_RU.get(COUNTRY_ALIAS.get(name, name), name)
+
+
+def rating_class(value):
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        return "bad"
+    return "good" if value >= 7.5 else ("mid" if value >= 6 else "bad")
+
+
+def runtime_label(minutes):
+    try:
+        minutes = int(minutes)
+    except (TypeError, ValueError):
+        return ""
+    if minutes <= 0:
+        return ""
+    hours, rest = divmod(minutes, 60)
+    if hours and rest:
+        return f"{hours} ч {rest} мин"
+    return f"{hours} ч" if hours else f"{rest} мин"
+
+
+def render(movie, genre_names, movies_by_id, series_items, movie_collections=(), cast=(), assets=None):
+    """Страница фильма в оформлении сайта: шапка, постер, метаданные, актёры.
+
+    Всё содержимое — в HTML, JS нужен только для кнопки «Поделиться».
+    """
+    assets = assets or {}
     mid = movie["id"]
-    title = movie.get("title") or "Без названия"
+    title = (movie.get("title") or "Без названия").strip()
     year = movie.get("year") or ""
     original = movie.get("original_title") or ""
     description = movie.get("description") or movie.get("description_en") or ""
     url = f"{BASE}/film/{mid}/"
     image = poster_url(movie)
-    poster = movie.get("poster") or ""
-    img_src = poster if poster.startswith(("http://", "https://")) else f"../../{poster.lstrip('/')}"
+    poster_src = poster_rel(movie, "../../")
 
     genre_list = [genre_names.get(g, "") for g in movie.get("genres") or []]
     genre_list = [g for g in genre_list if g]
     director = movie.get("director") or ""
 
-    ratings = []
+    meta_top = []
     if movie.get("rating"):
-        ratings.append(f"TMDB ★ {float(movie['rating']):.1f}")
+        meta_top.append(
+            f'<span class="mi score {rating_class(movie["rating"])}">★ {float(movie["rating"]):.1f}</span>'
+        )
     if movie.get("kp_rating"):
-        ratings.append(f"Кинопоиск ★ {float(movie['kp_rating']):.1f}")
-    if movie.get("runtime"):
-        ratings.append(f"{int(movie['runtime'])} мин")
+        meta_top.append(
+            f'<span class="mi kp {rating_class(movie["kp_rating"])}">КП {float(movie["kp_rating"]):.1f}</span>'
+        )
+    if year:
+        meta_top.append(f'<span class="mi">{text(year)}</span>')
+    runtime = runtime_label(movie.get("runtime"))
+    if runtime:
+        meta_top.append(f'<span class="mi">{text(runtime)}</span>')
 
-    meta_parts = [original, director, ", ".join(genre_list)]
-    meta_line = " · ".join(part for part in meta_parts if part)
+    countries = [country_label(c) for c in (movie.get("countries") or [])]
+    countries = list(dict.fromkeys(countries))
+
+    meta_rows = []
+    if meta_top:
+        meta_rows.append('<div class="mi-row">' + "".join(meta_top) + "</div>")
+    if countries:
+        country_spans = "".join(f'<span class="mi">{text(c)}</span>' for c in countries)
+        meta_rows.append('<div class="mi-row">' + country_spans + "</div>")
+    meta_strip = '<div class="movie-meta-strip">' + "".join(meta_rows) + "</div>" if meta_rows else ""
+
+    chips = "".join(f'<span class="chip">{text(g)}</span>' for g in genre_list)
+
+    vk = (movie.get("trailer_vk") or "").strip()
+    rutube = (movie.get("trailer_rutube") or "").strip()
+    youtube = (movie.get("trailer") or "").strip()
+    trailer_url = ""
+    if vk:
+        trailer_url = f"https://vk.com/video{vk}"
+    elif rutube:
+        trailer_url = f"https://rutube.ru/video/{rutube}/"
+    elif youtube:
+        trailer_url = f"https://www.youtube.com/watch?v={youtube}"
+    trailer_html = (
+        f'<a class="primary" href="{text(trailer_url)}" target="_blank" rel="noopener">▶ Трейлер</a>'
+        if trailer_url
+        else ""
+    )
+
+    cast_cards = []
+    for person in list(cast)[:12]:
+        person_name = text(person.get("name") or "")
+        photo = person.get("photo") or ""
+        if photo:
+            face = f'<img alt="{person_name}" loading="lazy" src="{text("https://wsrv.nl/?url=image.tmdb.org/t/p/w185" + photo)}">'
+        else:
+            initial = (person.get("name") or "?").strip()[:1].upper()
+            face = f'<div class="cast-photo-empty">{text(initial)}</div>'
+        role = f'<div class="cast-role">{text(person.get("character"))}</div>' if person.get("character") else ""
+        cast_cards.append(f'<div class="cast-card">{face}<div class="cast-name">{person_name}</div>{role}</div>')
+    cast_html = (
+        '<div class="cast-section"><h3>Актёры</h3><div class="cast-row">'
+        + "".join(cast_cards)
+        + "</div></div>"
+        if cast_cards
+        else ""
+    )
+
+    facts = [fact for fact in (movie.get("facts") or []) if fact][:5]
+    facts_html = ""
+    if facts:
+        items = "".join(f"<li>{text(fact)}</li>" for fact in facts)
+        facts_html = f'<div class="facts-section"><h3>Интересные факты</h3><ul>{items}</ul></div>'
+
+    similar_items = [movies_by_id[i] for i in (movie.get("similar") or []) if i in movies_by_id][:6]
+    similar_html = ""
+    if similar_items:
+        cards = "".join(
+            f'<a class="similar-card" href="../{m["id"]}/">'
+            f'<img alt="{text(m.get("title") or "")}" loading="lazy" src="{text(relative_poster(m))}">'
+            f'<span>{text(m.get("title") or "Фильм")}</span></a>'
+            for m in similar_items
+        )
+        similar_html = f'<div class="similar-section"><h3>Похожее</h3><div class="similar-row">{cards}</div></div>'
+
+    series_html = ""
+    if len(series_items) > 1:
+        series_name = (movie.get("series") or {}).get("name") or "Серия"
+        parts = []
+        for index, part in enumerate(series_items, 1):
+            is_current = part["id"] == mid
+            part_year = f'<span class="series-year">{text(part["year"])}</span>' if part.get("year") else ""
+            parts.append(
+                f'<a class="series-card{" current" if is_current else ""}" href="../{part["id"]}/"'
+                f'{" aria-current=page" if is_current else ""}>'
+                f'<span class="series-num">{index}</span>'
+                f'<img alt="{text(part.get("title") or "")}" loading="lazy" src="{text(relative_poster(part))}">'
+                f'<span class="series-title">{text(part.get("title") or "Фильм")}</span>{part_year}</a>'
+            )
+        series_html = (
+            f'<div class="series-section"><h3>Серия «{text(series_name)}»</h3>'
+            f'<div class="series-row">{"".join(parts)}</div></div>'
+        )
+
+    collections_html = ""
+    if movie_collections:
+        links = "".join(
+            f'<a class="film-coll" href="../../collections/{text(cid)}/">'
+            f'<img alt="" loading="lazy" src="../../posters/collections/{text(cid)}.webp">'
+            f'<span>{text(ctitle)}</span></a>'
+            for cid, ctitle in movie_collections
+        )
+        collections_html = f'<div class="film-collections"><h3>В подборках</h3><div class="coll-row">{links}</div></div>'
 
     schema = {
         "@context": "https://schema.org",
@@ -373,76 +599,33 @@ def render(movie, genre_names, movies_by_id, series_items, movie_collections=())
     if director:
         # У фильма может быть несколько режиссёров — schema.org ждёт массив Person.
         schema["director"] = [
-            {"@type": "Person", "name": name.strip()}
-            for name in director.split(",")
-            if name.strip()
+            {"@type": "Person", "name": name.strip()} for name in director.split(",") if name.strip()
         ]
-    # aggregateRating без ratingCount Google помечает как неполный,
-    # поэтому рейтинг в разметку не отдаём: карточку и так видно на странице.
     schema_json = json.dumps(schema, ensure_ascii=False).replace("</", "<\\/")
 
+    share_url = f"{READABLE_BASE}/film/{mid}/"
     title_year = f"{title} ({year})" if year else title
-    year_span = f' <span class="year">{text(year)}</span>' if year else ""
     meta_description = short(description) or f"Описание фильма {title}."
-    ratings_html = "".join(f"<span>{text(r)}</span>" for r in ratings)
-    ratings_block = f'<div class="ratings">{ratings_html}</div>' if ratings else ""
-    meta_block = f'<p class="meta">{text(meta_line)}</p>' if meta_line else ""
-
-    # Внутренние ссылки на похожие фильмы: поисковики обходят статичные
-    # страницы не только по sitemap, но и по ссылкам между ними.
-    similar_items = [
-        movies_by_id[sid]
-        for sid in (movie.get("similar") or [])
-        if sid != mid and sid in movies_by_id
-    ][:6]
-    # Подборки, в которые входит фильм, — со ссылками на них.
-    collections_block = ""
-    if movie_collections:
-        collection_links = "".join(
-            f'<li><a href="../../collections/{text(cid)}/">{text(title)}</a></li>'
-            for cid, title in movie_collections
-        )
-        collections_block = (
-            '<section class="collections"><h2>В подборках</h2>'
-            f"<ul>{collection_links}</ul></section>"
-        )
-
-    similar_block = ""
-    if similar_items:
-        links = "".join(
-            f'<li><a href="../{m["id"]}/">{text(m.get("title") or "Фильм")}</a></li>'
-            for m in similar_items
-        )
-        similar_block = f'<section class="similar"><h2>Похожие фильмы</h2><ul>{links}</ul></section>'
-
-    # Части той же серии, которые есть в каталоге, — по порядку выхода.
-    series_block = ""
-    if len(series_items) > 1:
-        series_name = (movie.get("series") or {}).get("name") or "Серия"
-        series_links = []
-        for part in series_items:
-            part_title = text(part.get("title") or "Фильм")
-            part_year = f" ({text(part['year'])})" if part.get("year") else ""
-            current = ' class="current"' if part["id"] == mid else ""
-            series_links.append(
-                f'<li><a{current} href="../{part["id"]}/">{part_title}{part_year}</a></li>'
-            )
-        series_block = (
-            f'<section class="series"><h2>Серия «{text(series_name)}»</h2>'
-            f'<ol>{"".join(series_links)}</ol></section>'
-        )
+    description_html = text(description) or "Описание отсутствует."
+    director_html = f'<p class="movie-byline">Режиссёр: <b>{text(director)}</b></p>' if director else ""
+    original_html = f'<p class="movie-sub">{text(original)}</p>' if original else ""
+    style_v = assets.get("style", "")
+    fonts_v = assets.get("fonts", "")
 
     return f"""<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; frame-src https://mc.yandex.ru; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="max-image-preview:large">
   <title>{text(title_year)} — Что посмотреть?</title>
   <meta name="description" content="{text(meta_description)}">
   <link rel="canonical" href="{text(url)}">
+  <link rel="icon" type="image/png" href="/favicon.png?v=2">
+  <link rel="stylesheet" href="/fonts/fonts.css?v={fonts_v}">
+  <link rel="stylesheet" href="/style.css?v={style_v}">
   <meta property="og:type" content="video.movie">
   <meta property="og:title" content="{text(title_year)}">
   <meta property="og:description" content="{text(short(description))}">
@@ -450,31 +633,74 @@ def render(movie, genre_names, movies_by_id, series_items, movie_collections=())
   <meta property="og:url" content="{text(url)}">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{schema_json}</script>
-  <style>{STYLE}</style>
 </head>
 <body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
+      <nav class="navlinks">
+        <a href="/">Главная</a>
+        <a href="/catalog/">Каталог</a>
+        <a href="/nowplaying/">Обзор</a>
+        <a href="/collections/">Подборки</a>
+        <a href="/saved/">Избранное</a>
+      </nav>
+    </div>
+  </header>
+
   <main>
-    <a class="back" href="../../">← Что посмотреть?</a>
-    <article>
-      <img src="{text(img_src)}" alt="{text(title)}" loading="eager">
-      <div>
-        <h1>{text(title)}{year_span}</h1>
-        {meta_block}
-        {ratings_block}
-        <p class="desc">{text(description) or "Описание отсутствует."}</p>
-        <a class="cta" href="../../#movie/{mid}">Открыть в каталоге</a>
-        <p class="note">Данные и постеры принадлежат их правообладателям. Этот продукт использует TMDB API, но не одобрен и не сертифицирован TMDB.</p>
+    <div class="wrap"><a class="film-back" href="/">← Все фильмы</a></div>
+
+    <div class="movie-head no-hero">
+      <img class="hero-thumb" src="{text(poster_src)}" alt="{text(title)}">
+      <div class="hero-text">
+        <h1>{text(title)}</h1>
+        {director_html}
+        {original_html}
+        {meta_strip}
+        <div class="chips">{chips}</div>
+        <div class="movie-actions">
+          {trailer_html}
+          <button class="movie-action" type="button" data-share-link="{text(share_url)}">Поделиться</button>
+        </div>
       </div>
-    </article>
-    {collections_block}
-    {series_block}
-    {similar_block}
+    </div>
+
+    <div class="wrap movie-page-body">
+      <div class="overview-block"><p class="overview">{description_html}</p></div>
+      {facts_html}
+      {cast_html}
+      {collections_html}
+      {series_html}
+      {similar_html}
+    </div>
   </main>
+
+  <footer>
+    <div class="wrap foot">
+      <strong>ЧТО ПОСМОТРЕТЬ<span style="color:var(--blue)">?</span></strong>
+      <span>Данные — <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a> и <a href="https://kinopoisk.dev" target="_blank" rel="noopener">Кинопоиск API</a></span>
+      <nav class="foot-docs">
+        <a href="/contacts.html">Контакты</a>
+        <a href="/privacy.html">Политика конфиденциальности</a>
+        <a href="/terms.html">Пользовательское соглашение</a>
+      </nav>
+    </div>
+  </footer>
+
+  <nav class="tabbar" aria-label="Навигация">
+    <a href="/"><span>⌂</span>Главная</a>
+    <a href="/catalog/"><span>▤</span>Каталог</a>
+    <a href="/nowplaying/"><span>◉</span>Обзор</a>
+    <a href="/collections/"><span>✦</span>Подборки</a>
+    <a href="/saved/"><span>♡</span>Избранное</a>
+  </nav>
+
+  <script src="/film.js" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>
 </html>
 """
-
 
 def write_atomic(path, content):
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -547,6 +773,17 @@ def main():
         for item_id in collection.get("items") or []:
             collections_by_movie.setdefault(item_id, []).append((collection["id"], collection_title))
 
+    cast_by_movie = {}
+    cast_path = os.path.join(DATA, "cast.json")
+    if os.path.exists(cast_path):
+        with open(cast_path, encoding="utf-8") as f:
+            cast_by_movie = json.load(f)
+
+    assets = {
+        "style": asset_version(os.path.join(ROOT, "style.css")),
+        "fonts": asset_version(os.path.join(ROOT, "fonts", "fonts.css")),
+    }
+
     ids = set()
     for movie in movies:
         mid = movie.get("id")
@@ -561,6 +798,8 @@ def main():
                 movies_by_id,
                 series_by_movie.get(mid, []),
                 collections_by_movie.get(mid, []),
+                cast_by_movie.get(str(mid), []),
+                assets,
             ),
         )
 
@@ -584,12 +823,12 @@ def main():
         collection_pages.append((collection, items))
         write_atomic(
             os.path.join(COLLECTIONS_DIR, cid, "index.html"),
-            render_collection(collection, items),
+            render_collection(collection, items, genre_names, assets),
         )
 
     write_atomic(
         os.path.join(COLLECTIONS_DIR, "index.html"),
-        render_collections_index(collection_pages),
+        render_collections_index(collection_pages, assets, genre_names),
     )
 
     removed_collections = 0
