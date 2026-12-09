@@ -2921,7 +2921,9 @@ function route() {
     }
   }
   if (returning && restoreViewScroll()) return;
-  if (wasAny && state.homeScroll) {
+  // Прежнюю позицию в каталоге возвращаем только кнопкой «Назад».
+  // Обычный переход по меню «Главная» должен открывать начало страницы.
+  if (wasAny && returning && state.homeScroll) {
     window.scrollTo({ top: state.homeScroll, behavior: "instant" });
   } else {
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -3497,6 +3499,9 @@ function bindEvents() {
 /* ── Старт ─────────────────────────────────────────── */
 
 document.addEventListener("DOMContentLoaded", () => {
+  // Прокрутку восстанавливаем сами (см. route): иначе браузер при переходе
+  // на главную возвращает старую позицию и кидает в середину каталога.
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   // Скелетоны на время загрузки данных
   el("grid").innerHTML = Array.from({ length: 12 }, () => '<div class="skeleton"></div>').join("");
   ensureFavoriteTimestamps();

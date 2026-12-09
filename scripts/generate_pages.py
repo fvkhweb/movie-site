@@ -215,7 +215,7 @@ def page_shell(page_title, description, url, body, assets=None, analytics_src="/
 {image_meta}  <meta property="og:url" content="{text(url)}">
   <meta name="twitter:card" content="summary_large_image">
 {schema_tag}</head>
-<body>
+<body class="static">
   <header>
     <div class="wrap nav">
       <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
@@ -634,7 +634,7 @@ def render(movie, genre_names, movies_by_id, series_items, movie_collections=(),
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{schema_json}</script>
 </head>
-<body>
+<body class="static">
   <header>
     <div class="wrap nav">
       <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
