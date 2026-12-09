@@ -120,6 +120,22 @@ fun CatalogScreen(
 
     var limit by remember(filters) { mutableIntStateOf(30) }
     val visible = remember(filtered, limit) { filtered.take(limit) }
+    val suggestions = remember(filters.query, state.movies) {
+        val query = filters.query.trim()
+        if (query.length < 2) {
+            emptyList()
+        } else {
+            state.movies
+                .asSequence()
+                .filter {
+                    it.title.contains(query, ignoreCase = true) ||
+                        it.originalTitle?.contains(query, ignoreCase = true) == true
+                }
+                .sortedByDescending { it.popularity ?: 0.0 }
+                .take(6)
+                .toList()
+        }
+    }
     val gridState = rememberLazyGridState()
 
     LaunchedEffect(gridState, filtered.size, limit) {
@@ -182,6 +198,50 @@ fun CatalogScreen(
                 onValueChange = viewModel::setQuery,
                 modifier = Modifier.padding(top = 14.dp),
             )
+
+            if (suggestions.isNotEmpty()) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(Color(0xFF10141B))
+                        .border(1.dp, Line, RoundedCornerShape(9.dp)),
+                ) {
+                    suggestions.forEachIndexed { index, movie ->
+                        if (index > 0) {
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(Line.copy(alpha = 0.45f)))
+                        }
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    viewModel.setQuery("")
+                                    onOpenMovie(movie.id)
+                                }
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                movie.title.ifBlank { "Без названия" },
+                                style = AppText.bodySmall,
+                                color = White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            movie.year?.takeIf { it.isNotBlank() }?.let {
+                                Text(
+                                    it,
+                                    style = AppText.meta,
+                                    color = Muted,
+                                    modifier = Modifier.padding(start = 10.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
 
             Row(
                 Modifier.fillMaxWidth().padding(top = 10.dp),

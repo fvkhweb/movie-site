@@ -53,6 +53,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import kotlinx.coroutines.flow.Flow
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -86,6 +89,7 @@ import ru.fvkhweb.movies.ui.screens.HomeScreen
 import ru.fvkhweb.movies.ui.screens.MovieDetailScreen
 import ru.fvkhweb.movies.ui.screens.PersonScreen
 import ru.fvkhweb.movies.ui.screens.RailScreen
+import ru.fvkhweb.movies.ui.screens.SettingsScreen
 import ru.fvkhweb.movies.ui.theme.AppText
 import ru.fvkhweb.movies.ui.theme.Bg
 import ru.fvkhweb.movies.ui.theme.Blue
@@ -99,6 +103,7 @@ object Routes {
     const val GENRES = "genres"
     const val COLLECTIONS = "collections"
     const val FAVORITES = "favorites"
+    const val SETTINGS = "settings"
     const val MOVIE = "movie/{movieId}"
     const val PERSON = "person/{name}"
     const val COLLECTION = "collection/{collectionId}"
@@ -126,11 +131,27 @@ private val dockShape = RoundedCornerShape(26.dp)
 private val pillShape = RoundedCornerShape(20.dp)
 
 @Composable
-fun MoviesApp(container: AppContainer) {
+fun MoviesApp(container: AppContainer, movieEvents: Flow<Long>? = null) {
     val viewModel: MainViewModel = viewModel(factory = MainViewModel.factory(container))
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+
+    // Переход из уведомления. Навигация ждёт, пока NavHost выставит граф:
+    // navigate() до готовности хоста оставляет пустой экран.
+    var pendingMovie by remember { mutableStateOf<Long?>(null) }
+    if (movieEvents != null) {
+        LaunchedEffect(movieEvents) {
+            movieEvents.collect { id -> pendingMovie = id }
+        }
+        LaunchedEffect(pendingMovie, backStackEntry) {
+            val id = pendingMovie
+            if (id != null && backStackEntry != null) {
+                pendingMovie = null
+                navController.navigate(Routes.movie(id))
+            }
+        }
+    }
 
     LaunchedEffect(currentRoute) {
         Analytics.screen(
@@ -219,7 +240,14 @@ fun MoviesApp(container: AppContainer) {
                 )
             }
             composable(Routes.FAVORITES) {
-                FavoritesScreen(viewModel) { navController.navigate(Routes.movie(it)) }
+                FavoritesScreen(
+                    viewModel = viewModel,
+                    onOpenMovie = { navController.navigate(Routes.movie(it)) },
+                    onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                )
+            }
+            composable(Routes.SETTINGS) {
+                SettingsScreen(onBack = { navController.popBackStack() })
             }
             composable(
                 route = Routes.COLLECTION,
@@ -304,18 +332,13 @@ private fun NavHostController.navigateTab(route: String) {
 
 @Composable
 private fun AppTabBar(currentRoute: String?, onSelect: (String) -> Unit) {
-    // Панель во всю ширину, без «острова» и рамок: мягкий градиент, чтобы контент
-    // растворялся под ней, иконки с подписями, активный пункт — синий.
+    // Панель во всю ширину, непрозрачная: карточки не должны просвечивать
+    // сквозь неё при быстрой прокрутке (раньше прозрачная кромка давала
+    // «чёрный квадрат» поверх правого пункта).
     Column(
         Modifier
             .fillMaxWidth()
-            .background(
-                Brush.verticalGradient(
-                    0f to Color.Transparent,
-                    0.45f to Bg.copy(alpha = 0.9f),
-                    1f to Bg,
-                ),
-            )
+            .background(Bg)
             .navigationBarsPadding(),
     ) {
         Row(

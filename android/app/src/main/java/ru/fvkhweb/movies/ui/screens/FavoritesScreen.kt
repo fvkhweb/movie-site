@@ -25,6 +25,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,6 +39,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +56,7 @@ import androidx.compose.ui.window.DialogProperties
 import ru.fvkhweb.movies.data.model.Movie
 import ru.fvkhweb.movies.ui.MainViewModel
 import ru.fvkhweb.movies.ui.SyncStatus
+import ru.fvkhweb.movies.ui.components.Chip
 import ru.fvkhweb.movies.ui.components.EmptyState
 import ru.fvkhweb.movies.ui.components.MovieCard
 import ru.fvkhweb.movies.ui.components.PrimaryButton
@@ -74,21 +83,31 @@ import ru.fvkhweb.movies.ui.theme.White
 fun FavoritesScreen(
     viewModel: MainViewModel,
     onOpenMovie: (Long) -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     val state by viewModel.catalog.collectAsState()
     val favoriteOrder by viewModel.favoriteOrder.collectAsState()
+    val watched by viewModel.watched.collectAsState()
     val syncCode by viewModel.syncCode.collectAsState()
     val syncStatus by viewModel.syncStatus.collectAsState()
 
     var dialogOpen by remember { mutableStateOf(false) }
+    var watchedTab by rememberSaveable { mutableStateOf(false) }
+    var sort by rememberSaveable { mutableStateOf(FavoriteSort.NEW) }
+    var sortOpen by remember { mutableStateOf(false) }
 
     // Открыли список — подтянули изменения с другого устройства.
     LaunchedEffect(Unit) { viewModel.syncNow() }
 
     // Порядок задаёт хранилище: последний добавленный фильм идёт первым.
-    val movies = remember(favoriteOrder, state.moviesById) {
-        favoriteOrder.mapNotNull { state.moviesById[it] }
+    val want = remember(favoriteOrder, watched, state.moviesById) {
+        favoriteOrder.filter { it !in watched }.mapNotNull { state.moviesById[it] }
     }
+    val seen = remember(favoriteOrder, watched, state.moviesById) {
+        favoriteOrder.filter { it in watched }.mapNotNull { state.moviesById[it] }
+    }
+    val base = if (watchedTab) seen else want
+    val movies = remember(base, sort) { sort.apply(base) }
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(gridColumns()),
@@ -103,13 +122,64 @@ fun FavoritesScreen(
                     .fillMaxWidth()
                     .staggerReveal(index = 0, duration = 360),
             ) {
-                Text("ТВОЙ СПИСОК", style = AppText.h2, color = White)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "ТВОЙ СПИСОК",
+                        style = AppText.h2,
+                        color = White,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(onClick = onOpenSettings, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            Icons.Filled.Settings,
+                            contentDescription = "Настройки",
+                            tint = Muted,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
                 Text(
                     "BOOKMARKS / ${movies.size} ${filmsWord(movies.size)}",
                     style = AppText.meta,
                     color = Muted,
                     modifier = Modifier.padding(top = 4.dp),
                 )
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Chip(
+                        text = "ИЗБРАННОЕ ${want.size}",
+                        selected = !watchedTab,
+                        onClick = { watchedTab = false },
+                    )
+                    Chip(
+                        text = "ПРОСМОТРЕНО ${seen.size}",
+                        selected = watchedTab,
+                        onClick = { watchedTab = true },
+                    )
+                }
+                Box(Modifier.padding(top = 10.dp)) {
+                    SecondaryButton(
+                        text = sort.label,
+                        onClick = { sortOpen = true },
+                        trailingIcon = Icons.Filled.KeyboardArrowDown,
+                    )
+                    DropdownMenu(
+                        expanded = sortOpen,
+                        onDismissRequest = { sortOpen = false },
+                    ) {
+                        FavoriteSort.entries.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option.label, style = AppText.bodySmall, color = White) },
+                                onClick = {
+                                    sort = option
+                                    sortOpen = false
+                                },
+                            )
+                        }
+                    }
+                }
                 CatalogSyncStatus(
                     refreshing = state.refreshing,
                     offline = state.offline,
@@ -126,7 +196,13 @@ fun FavoritesScreen(
 
         if (movies.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                EmptyState("Нажми на сердечко у фильма, чтобы сохранить его здесь.")
+                EmptyState(
+                    if (watchedTab) {
+                        "Здесь появятся фильмы из избранного, отмеченные просмотренными."
+                    } else {
+                        "Нажми на сердечко у фильма, чтобы сохранить его здесь."
+                    },
+                )
             }
         }
 
@@ -138,6 +214,8 @@ fun FavoritesScreen(
                 onClick = { onOpenMovie(movie.id) },
                 onToggleFavorite = { viewModel.toggleFavorite(movie.id) },
                 revealIndex = index % 10,
+                isWatched = movie.id in watched,
+                onToggleWatched = { viewModel.toggleWatched(movie.id) },
             )
         }
     }
@@ -400,4 +478,19 @@ private fun statusColor(status: SyncStatus): Color = when (status) {
     SyncStatus.ERROR -> Bad
     SyncStatus.OK, SyncStatus.IDLE -> Good
     else -> Muted
+}
+
+/** Сортировка списка избранного. «Новые/Старые» — по дате добавления в избранное. */
+private enum class FavoriteSort(val label: String) {
+    NEW("Новые"),
+    OLD("Старые"),
+    YEAR("По году"),
+    RATING("По рейтингу");
+
+    fun apply(items: List<Movie>): List<Movie> = when (this) {
+        NEW -> items
+        OLD -> items.reversed()
+        YEAR -> items.sortedByDescending { it.year?.toIntOrNull() ?: 0 }
+        RATING -> items.sortedByDescending { it.rating ?: 0.0 }
+    }
 }

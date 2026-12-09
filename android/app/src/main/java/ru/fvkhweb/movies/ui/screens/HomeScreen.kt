@@ -150,10 +150,6 @@ fun HomeScreen(
             HomeHeader(refreshing = state.refreshing, offline = state.offline)
         }
 
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            SearchTeaser(onOpenCatalog)
-        }
-
         if (featured != null) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 FeatureCard(
@@ -289,32 +285,6 @@ private fun HomeHeader(refreshing: Boolean, offline: Boolean) {
             color = White,
             modifier = Modifier.padding(top = 10.dp),
         )
-        Text(
-            "Не бесконечный выбор. Только фильмы, которые стоит добавить в список.",
-            style = AppText.bodySmall,
-            color = Muted,
-            modifier = Modifier.padding(top = 12.dp),
-        )
-    }
-}
-
-@Composable
-private fun SearchTeaser(onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(top = 20.dp)
-            .height(48.dp)
-            .clip(RoundedCornerShape(9.dp))
-            .background(Color(0xFF10141B))
-            .border(1.dp, Line, RoundedCornerShape(9.dp))
-            .clickScale(scaleDown = 0.98f, onClick = onClick)
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Icons.Filled.Search, contentDescription = null, tint = Muted, modifier = Modifier.size(17.dp))
-        Spacer(Modifier.width(10.dp))
-        Text("Название фильма или актёр…", style = AppText.body, color = Color(0xFF667080))
     }
 }
 

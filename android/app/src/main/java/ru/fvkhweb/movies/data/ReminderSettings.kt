@@ -1,0 +1,65 @@
+package ru.fvkhweb.movies.data
+
+import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+private val Context.remindersDataStore by preferencesDataStore(name = "reminders")
+
+/** Настройки локальных напоминаний о фильмах из избранного. */
+data class ReminderSettings(
+    val enabled: Boolean = false,
+    val days: Int = 3,
+    val hour: Int = 15,
+)
+
+class ReminderSettingsStore(private val context: Context) {
+
+    val settings: Flow<ReminderSettings> = context.remindersDataStore.data.map { prefs ->
+        ReminderSettings(
+            enabled = prefs[enabledKey] ?: false,
+            days = prefs[daysKey] ?: 3,
+            hour = prefs[hourKey] ?: 15,
+        )
+    }
+
+    suspend fun update(settings: ReminderSettings) {
+        context.remindersDataStore.edit { prefs ->
+            prefs[enabledKey] = settings.enabled
+            prefs[daysKey] = settings.days.coerceIn(1, 60)
+            prefs[hourKey] = settings.hour.coerceIn(0, 23)
+        }
+    }
+
+    /** Когда последний раз отправляли напоминание; 0 — ещё не отправляли. */
+    suspend fun lastSentAt(): Long =
+        context.remindersDataStore.data.first()[lastSentKey] ?: 0L
+
+    suspend fun markSent(at: Long) {
+        context.remindersDataStore.edit { prefs -> prefs[lastSentKey] = at }
+    }
+
+    /** Номер следующего варианта текста (0..2), чередуется по кругу. */
+    suspend fun nextVariant(): Int {
+        var value = 0
+        context.remindersDataStore.edit { prefs ->
+            value = prefs[variantKey] ?: 0
+            prefs[variantKey] = (value + 1) % 3
+        }
+        return value
+    }
+
+    private companion object {
+        val enabledKey = booleanPreferencesKey("enabled")
+        val daysKey = intPreferencesKey("days")
+        val hourKey = intPreferencesKey("hour")
+        val lastSentKey = longPreferencesKey("last_sent")
+        val variantKey = intPreferencesKey("variant")
+    }
+}

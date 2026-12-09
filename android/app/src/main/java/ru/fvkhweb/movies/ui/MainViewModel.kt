@@ -99,6 +99,13 @@ class MainViewModel(
         emptyList(),
     )
 
+    /** Отметки «просмотрено» внутри избранного. */
+    val watched: StateFlow<Set<Long>> = favoritesStore.watched.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        emptySet(),
+    )
+
     private val _syncCode = MutableStateFlow<String?>(null)
     val syncCode: StateFlow<String?> = _syncCode.asStateFlow()
 
@@ -137,6 +144,13 @@ class MainViewModel(
         Analytics.favorite(id, id !in favorites.value)
         viewModelScope.launch {
             favoritesStore.toggle(id)
+            scheduleSync()
+        }
+    }
+
+    fun toggleWatched(id: Long) {
+        viewModelScope.launch {
+            favoritesStore.toggleWatched(id)
             scheduleSync()
         }
     }

@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
@@ -101,6 +102,7 @@ fun MovieDetailScreen(
 ) {
     val state by viewModel.catalog.collectAsState()
     val favorites by viewModel.favorites.collectAsState()
+    val watched by viewModel.watched.collectAsState()
     val movie = state.moviesById[movieId]
     val context = LocalContext.current
 
@@ -117,6 +119,7 @@ fun MovieDetailScreen(
     }
 
     val isFavorite = movie.id in favorites
+    val isWatched = movie.id in watched
     val cast = state.castOf(movie.id).ifEmpty { movie.cast }
     val similar = remember(movie.similar, state.moviesById) {
         movie.similar.mapNotNull { state.moviesById[it] }.take(10)
@@ -313,6 +316,21 @@ fun MovieDetailScreen(
                         runCatching { context.startActivity(intent) }
                     })
                 }
+            }
+        }
+
+        if (isFavorite) {
+            item {
+                SecondaryButton(
+                    text = if (isWatched) "Вернуть в избранное" else "Отметить просмотренным",
+                    onClick = { viewModel.toggleWatched(movie.id) },
+                    active = isWatched,
+                    icon = Icons.Filled.Check,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 14.dp),
+                )
             }
         }
 

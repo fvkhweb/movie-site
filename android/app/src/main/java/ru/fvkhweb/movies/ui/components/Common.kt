@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.CircularProgressIndicator
@@ -273,10 +274,45 @@ fun HeartButton(
     }
 }
 
+/** Отметка «просмотрено» — подмножество избранного, как на сайте. */
+@Composable
+fun WatchedButton(
+    watched: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Int = 24,
+) {
+    val background by animateColorAsState(
+        targetValue = if (watched) Blue.copy(alpha = 0.3f) else Color(0xB8090B0F),
+        animationSpec = tween(220),
+        label = "watched-bg",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (watched) Blue.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.12f),
+        animationSpec = tween(220),
+        label = "watched-border",
+    )
+    Box(
+        modifier
+            .size(size.dp)
+            .clip(CircleShape)
+            .background(background)
+            .border(1.dp, borderColor, CircleShape)
+            .clickScale(scaleDown = 0.86f, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Check,
+            contentDescription = if (watched) "Просмотрено" else "Отметить просмотренным",
+            tint = if (watched) Blue2 else White,
+            modifier = Modifier.size((size * 0.6f).dp),
+        )
+    }
+}
+
 /** Плашка «Скоро в кино» на постере. */
 @Composable
-fun SoonBadge(modifier: Modifier = Modifier) {
-    Box(
+fun SoonBadge(modifier: Modifier = Modifier) {    Box(
         modifier
             .fillMaxWidth()
             .background(
@@ -312,6 +348,8 @@ fun MovieCard(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     revealIndex: Int = 0,
+    isWatched: Boolean? = null,
+    onToggleWatched: (() -> Unit)? = null,
 ) {
     val soon = Movie.isSoonRelease(movie.releaseDate)
     Column(
@@ -351,6 +389,13 @@ fun MovieCard(
                 modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
                 size = 27,
             )
+            if (isWatched != null && onToggleWatched != null) {
+                WatchedButton(
+                    watched = isWatched,
+                    onClick = onToggleWatched,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 39.dp, end = 7.dp),
+                )
+            }
             if (soon && subtitle == null) {
                 SoonBadge(Modifier.align(Alignment.BottomCenter))
             }

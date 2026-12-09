@@ -24,6 +24,9 @@ private val Context.favoritesDataStore by preferencesDataStore(name = "favorites
  */
 private const val LEGACY_ORDER_BASE = 1_600_000_000_000L
 
+/** Ключ отметки «просмотрено» в общей карте — тот же префикс, что и на сайте. */
+private const val WATCHED_PREFIX = "w:"
+
 /**
  * Избранное и его синхронизация.
  *
@@ -68,6 +71,21 @@ class FavoritesStore(private val context: Context) {
             .map { it.first }
     }
 
+    /** Отметки «просмотрено»: подмножество избранного, как на сайте. */
+    val watched: Flow<Set<Long>> = data.map { prefs ->
+        val map = readMap(prefs)
+        val keys = map.keys()
+        val ids = HashSet<Long>()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            if (!key.startsWith(WATCHED_PREFIX)) continue
+            val value = map.optJSONArray(key) ?: continue
+            if (value.optInt(1) != 1) continue
+            key.removePrefix(WATCHED_PREFIX).toLongOrNull()?.let(ids::add)
+        }
+        ids
+    }
+
     /**
      * До 1.6.0 приложение не записывало дату добавления, поэтому у старых
      * избранных метка нулевая и они сваливались в конец списка «по добавлению»
@@ -101,6 +119,25 @@ class FavoritesStore(private val context: Context) {
         }
     }
 
+    /** Отметить просмотренным или вернуть в список «хочу посмотреть». */
+    suspend fun toggleWatched(id: Long) {
+        context.favoritesDataStore.edit { prefs ->
+            val now = System.currentTimeMillis()
+            val map = readMap(prefs)
+            val key = WATCHED_PREFIX + id
+            val isWatched = map.optJSONArray(key)?.optInt(1) == 1
+            if (isWatched) {
+                map.put(key, JSONArray().put(now).put(0))
+            } else {
+                map.put(key, JSONArray().put(now).put(1))
+                // Просмотрено — всегда подмножество избранного, как на сайте.
+                val ids = prefs[idsKey].orEmpty()
+                if (id.toString() !in ids) prefs[idsKey] = ids + id.toString()
+            }
+            prefs[mapKey] = JSONObject().put("v", 1).put("m", map).toString()
+        }
+    }
+
     suspend fun toggle(id: Long) {
         context.favoritesDataStore.edit { prefs ->
             val current = prefs[idsKey].orEmpty()
@@ -110,6 +147,10 @@ class FavoritesStore(private val context: Context) {
             if (value in current) {
                 prefs[idsKey] = current - value
                 map.put(value, JSONArray().put(now).put(0))
+                // Убрали из избранного — снимаем и отметку «просмотрено».
+                if (map.optJSONArray(WATCHED_PREFIX + value)?.optInt(1) == 1) {
+                    map.put(WATCHED_PREFIX + value, JSONArray().put(now).put(0))
+                }
             } else {
                 prefs[idsKey] = current + value
                 map.put(value, JSONArray().put(now).put(1))
@@ -124,6 +165,9 @@ class FavoritesStore(private val context: Context) {
             val now = System.currentTimeMillis()
             for (value in prefs[idsKey].orEmpty()) {
                 map.put(value, JSONArray().put(now).put(0))
+                if (map.optJSONArray(WATCHED_PREFIX + value)?.optInt(1) == 1) {
+                    map.put(WATCHED_PREFIX + value, JSONArray().put(now).put(0))
+                }
             }
             prefs.remove(idsKey)
             prefs[mapKey] = JSONObject().put("v", 1).put("m", map).toString()
@@ -149,6 +193,7 @@ class FavoritesStore(private val context: Context) {
             val keys = map.keys()
             while (keys.hasNext()) {
                 val key = keys.next()
+                if (key.startsWith(WATCHED_PREFIX)) continue
                 val value = map.optJSONArray(key)
                 if (value != null && value.optInt(1) == 1) ids.add(key)
             }

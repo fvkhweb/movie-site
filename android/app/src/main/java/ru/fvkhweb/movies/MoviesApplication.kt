@@ -21,8 +21,15 @@ import ru.fvkhweb.movies.data.CatalogRepository
 import ru.fvkhweb.movies.data.FavoritesStore
 import ru.fvkhweb.movies.analytics.Analytics
 import ru.fvkhweb.movies.data.Media
+import ru.fvkhweb.movies.data.ReminderSettingsStore
 import ru.fvkhweb.movies.data.SyncApi
 import ru.fvkhweb.movies.data.update.AppUpdater
+import ru.fvkhweb.movies.notifications.Reminders
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 class AppContainer(context: Context) {
     private val client = OkHttpClient.Builder()
@@ -35,6 +42,7 @@ class AppContainer(context: Context) {
     val api = CatalogApi(client, Media.BASE)
     val repository = CatalogRepository(context, api)
     val favorites = FavoritesStore(context)
+    val reminders = ReminderSettingsStore(context)
     val sync = SyncApi(client)
 
     /** Скачивание APK — отдельный клиент без HTTP-кэша. В сборке RuStore его нет. */
@@ -61,7 +69,11 @@ class MoviesApplication : Application(), ImageLoaderFactory {
         super.onCreate()
         Analytics.activate(this, BuildConfig.APPMETRICA_API_KEY)
         container = AppContainer(this)
+        Reminders.ensureChannel(this)
         scheduleCatalogRefresh()
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+            Reminders.schedule(this@MoviesApplication, container.reminders.settings.first())
+        }
     }
 
     private fun scheduleCatalogRefresh() {
