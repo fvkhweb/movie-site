@@ -236,6 +236,7 @@ def page_shell(page_title, description, url, body, assets=None, analytics_src="/
       <strong>ЧТО ПОСМОТРЕТЬ<span style="color:var(--blue)">?</span></strong>
       <span>Данные — <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a> и <a href="https://kinopoisk.dev" target="_blank" rel="noopener">Кинопоиск API</a></span>
       <nav class="foot-docs">
+        <a href="/download/">Приложение</a>
         <a href="/contacts.html">Контакты</a>
         <a href="/privacy.html">Политика конфиденциальности</a>
         <a href="/terms.html">Пользовательское соглашение</a>
@@ -681,6 +682,7 @@ def render(movie, genre_names, movies_by_id, series_items, movie_collections=(),
       <strong>ЧТО ПОСМОТРЕТЬ<span style="color:var(--blue)">?</span></strong>
       <span>Данные — <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a> и <a href="https://kinopoisk.dev" target="_blank" rel="noopener">Кинопоиск API</a></span>
       <nav class="foot-docs">
+        <a href="/download/">Приложение</a>
         <a href="/contacts.html">Контакты</a>
         <a href="/privacy.html">Политика конфиденциальности</a>
         <a href="/terms.html">Пользовательское соглашение</a>
@@ -701,6 +703,200 @@ def render(movie, genre_names, movies_by_id, series_items, movie_collections=(),
 </body>
 </html>
 """
+
+def human_number(value):
+    """10510 -> «10 510»: читать легче."""
+    try:
+        return f"{int(value):,}".replace(",", " ")
+    except (TypeError, ValueError):
+        return str(value)
+
+
+def human_size(size):
+    """Размер файла в мегабайтах с запятой: 3425081 -> «3,3 МБ»."""
+    try:
+        megabytes = float(size) / (1024 * 1024)
+    except (TypeError, ValueError):
+        return ""
+    return f"{megabytes:.1f}".replace(".", ",") + " МБ"
+
+
+MONTHS_RU = (
+    "января", "февраля", "марта", "апреля", "мая", "июня",
+    "июля", "августа", "сентября", "октября", "ноября", "декабря",
+)
+
+
+def human_date(value):
+    """2026-12-09T15:53:32Z -> «9 декабря 2026»."""
+    import datetime
+
+    try:
+        moment = datetime.datetime.strptime(str(value)[:10], "%Y-%m-%d")
+    except (TypeError, ValueError):
+        return ""
+    return f"{moment.day} {MONTHS_RU[moment.month - 1]} {moment.year}"
+
+
+def render_download(assets, release, movies_count, collections_count):
+    """Страница загрузки APK: /download/."""
+    url = f"{BASE}/download/"
+    page_title = "Скачать приложение — Что посмотреть?"
+    version = release.get("versionName") or ""
+    size = human_size(release.get("size"))
+    published = human_date(release.get("publishedAt"))
+    apk_url = release.get("apkUrl") or f"{BASE}/app/WhatToWatch.apk"
+    notes = [note for note in (release.get("notes") or []) if note]
+    description = (
+        f"Android-приложение «Что посмотреть?»: {human_number(movies_count)} фильмов, "
+        f"{collections_count} подборок, трейлеры и избранное с синхронизацией. "
+        f"Скачать APK {version} ({size})."
+    )
+
+    mock_posters = ["508", "10195", "11324", "771", "1581", "299536"]
+    posters = "".join(
+        f'<img src="/posters/{mid}.webp" alt="" loading="lazy" width="120" height="180">'
+        for mid in mock_posters
+        if os.path.exists(os.path.join(ROOT, "posters", f"{mid}.webp"))
+    )
+
+    features = [
+        (
+            '<path d="M4 6h16M4 12h16M4 18h10"/>',
+            "Каталог с фильтрами",
+            f"{human_number(movies_count)} фильмов: жанры, годы, страны, рейтинги Кинопоиска и TMDB.",
+        ),
+        (
+            '<path d="m12 3 2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.4l6.1-.8L12 3z"/>',
+            "Подборки на вечер",
+            f"{collections_count} тематических подборок: новогодние, фантастика, триллеры с финалом-переворотом.",
+        ),
+        (
+            '<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/>',
+            "Избранное и просмотрено",
+            "Списки синхронизируются с сайтом по коду — телефон и компьютер видят одно и то же.",
+        ),
+        (
+            '<path d="m9 8 7 4-7 4V8z"/><rect x="3" y="4" width="18" height="16" rx="3"/>',
+            "Трейлеры и актёры",
+            "Карточка фильма: описание, рейтинги, состав, серия и похожие картины.",
+        ),
+        (
+            '<path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+            "Постеры уже внутри",
+            "Картинки лежат в приложении — каталог открывается быстро и без чужих серверов.",
+        ),
+        (
+            '<path d="M4 12a8 8 0 0 1 16 0"/><path d="M7.5 12a4.5 4.5 0 0 1 9 0"/><circle cx="12" cy="12" r="1.2"/>',
+            "Обновления сами",
+            f"Приложение проверяет новые версии и предлагает обновиться. Сейчас {version}.",
+        ),
+    ]
+    features_html = "".join(
+        f'<div class="dl-feature">'
+        f'<span class="dl-feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+        f'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{icon}</svg></span>'
+        f"<h3>{text(title)}</h3><p>{text(desc)}</p></div>"
+        for icon, title, desc in features
+    )
+
+    notes_html = "".join(f"<li>{text(note)}</li>" for note in notes)
+    updates_html = (
+        f'<div class="dl-updates-card"><p class="dl-updates-version">Версия {text(version)}'
+        f'{" · " + text(published) if published else ""}</p>'
+        f'<ul class="dl-notes">{notes_html}</ul></div>'
+        if notes or version
+        else ""
+    )
+
+    body = f"""<main>
+    <section class="dl-hero">
+      <div class="wrap dl-hero-inner">
+        <div class="dl-copy">
+          <span class="dl-eyebrow">ANDROID-ПРИЛОЖЕНИЕ</span>
+          <h1>Весь каталог<br><em>в кармане</em></h1>
+          <p class="dl-lead">{text(human_number(movies_count))} фильмов, {text(collections_count)} подборок, трейлеры и избранное, которое синхронизируется с сайтом.</p>
+          <div class="dl-actions">
+            <a class="dl-download" href="{text(apk_url)}" download>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              <span class="dl-download-text">Скачать APK<span>{text(version)}{" · " + text(size) if size else ""}</span></span>
+            </a>
+            <a class="dl-quiet" href="#install">Как установить</a>
+          </div>
+          <p class="dl-note">Android 8.0 и новее{" · обновлено " + text(published) if published else ""}</p>
+        </div>
+        <div class="dl-visual" aria-hidden="true">
+          <div class="dl-phone">
+            <div class="dl-phone-screen">
+              <div class="dl-phone-top"><span class="dl-phone-brand">ЧТО ПОСМОТРЕТЬ<span>?</span></span></div>
+              <div class="dl-phone-grid">{posters}</div>
+              <div class="dl-phone-nav"><span></span><span></span><span></span><span></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap dl-section" id="features">
+      <h2 class="dl-h2">Что внутри</h2>
+      <div class="dl-features">{features_html}</div>
+    </section>
+
+    <section class="wrap dl-section" id="install">
+      <h2 class="dl-h2">Как установить</h2>
+      <ol class="dl-steps">
+        <li><b>Скачайте APK</b><span>Нажмите «Скачать APK» — файл {text(size) or "небольшой"} загрузится на телефон.</span></li>
+        <li><b>Разрешите установку</b><span>Android спросит разрешение для браузера или проводника — включите «Разрешить из этого источника».</span></li>
+        <li><b>Откройте файл</b><span>Нажмите «Установить» и дождитесь окончания. После установки APK можно удалить.</span></li>
+      </ol>
+      <p class="dl-hint">Это прямая загрузка с сайта, без магазина приложений. SHA-256 файла: <code>{text(release.get("sha256") or "")}</code></p>
+    </section>
+
+    <section class="wrap dl-section" id="updates">
+      <h2 class="dl-h2">Обновления</h2>
+      {updates_html}
+      <p class="dl-hint">Приложение само проверяет новые версии по адресу <code>/app/latest.json</code>.</p>
+    </section>
+
+    <section class="wrap dl-section">
+      <div class="dl-rustore">
+        <div>
+          <span class="dl-badge">Скоро</span>
+          <h2 class="dl-h2">RuStore</h2>
+          <p>Версия для RuStore проходит модерацию. Как только её одобрят, здесь появится кнопка установки из магазина.</p>
+        </div>
+        <span class="dl-rustore-soon">RuStore · на модерации</span>
+      </div>
+    </section>
+  </main>"""
+
+    schema = {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Что посмотреть?",
+        "applicationCategory": "EntertainmentApplication",
+        "operatingSystem": "Android 8.0+",
+        "url": url,
+        "downloadUrl": apk_url,
+        "softwareVersion": version,
+        "inLanguage": "ru",
+        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "RUB"},
+        "description": description,
+    }
+    schema_json = json.dumps(schema, ensure_ascii=False).replace("</", "<\\/")
+
+    return page_shell(
+        page_title=page_title,
+        description=description,
+        url=url,
+        body=body,
+        assets=assets,
+        analytics_src="/analytics.js",
+        schema=schema_json,
+        image=f"{BASE}/icons/icon-512.png",
+        og_type="website",
+    )
+
 
 def write_atomic(path, content):
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -831,6 +1027,16 @@ def main():
         render_collections_index(collection_pages, assets, genre_names),
     )
 
+    release = {}
+    latest_path = os.path.join(ROOT, "app", "latest.json")
+    if os.path.exists(latest_path):
+        with open(latest_path, encoding="utf-8") as f:
+            release = json.load(f)
+    write_atomic(
+        os.path.join(ROOT, "download", "index.html"),
+        render_download(assets, release, len(movies), len(collections)),
+    )
+
     removed_collections = 0
     collection_ids = {collection["id"] for collection, _items in collection_pages}
     for name in os.listdir(COLLECTIONS_DIR):
@@ -840,7 +1046,7 @@ def main():
             removed_collections += 1
 
     urls = (
-        [f"{BASE}/", f"{BASE}/privacy.html", f"{BASE}/terms.html", f"{BASE}/contacts.html", COLLECTIONS_URL]
+        [f"{BASE}/", f"{BASE}/privacy.html", f"{BASE}/terms.html", f"{BASE}/contacts.html", f"{BASE}/download/", COLLECTIONS_URL]
         + [f"{BASE}/collections/{collection['id']}/" for collection, _items in collection_pages]
         + [f"{BASE}/film/{mid}/" for mid in sorted(ids)]
     )
