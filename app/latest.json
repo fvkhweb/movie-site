@@ -1,13 +1,11 @@
 {
-    "versionCode":  12,
-    "versionName":  "1.6.1",
-    "apkUrl":  "https://xn----7sbmqbckshk.xn--p1ai/app/WhatToWatch-1.6.1.apk",
-    "sha256":  "9e653e6682fe11c0e348043882907a0b343621ccf887cc2f8660a9536fd17e73",
+    "versionCode":  13,
+    "versionName":  "1.6.2",
+    "apkUrl":  "https://xn----7sbmqbckshk.xn--p1ai/app/WhatToWatch-1.6.2.apk",
+    "sha256":  "d2aa3c277cde61680396fa6d9da27fdc154009255e7eaff05e92f27b37e56f8d",
     "size":  3425081,
     "notes":  [
-                  "Напоминания раз в три дня: случайный фильм из избранного",
-                  "Экран настроек с кнопкой в избранном",
-                  "Переход из уведомления сразу в карточку фильма"
+                  "В настройках — политика конфиденциальности и пользовательское соглашение"
               ],
-    "publishedAt":  "2026-12-09T15:53:32Z"
+    "publishedAt":  "2026-12-09T16:42:36Z"
 }
