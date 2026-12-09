@@ -11,7 +11,7 @@ let PAGE_SIZE = pageSize();
 const PROXY_IMG = "https://wsrv.nl/?url=";
 const PROXY_IMG_2 = "https://images.weserv.nl/?url=";
 const FILM_BASE = "https://найди-кино.рф";
-const DATA_VERSION = "5b50aee0"; // bump при изменении формата данных — сбрасывает кэш файлов data/*
+const DATA_VERSION = "b17a147d"; // bump при изменении формата данных — сбрасывает кэш файлов data/*
 
 /* Адреса экранов. Никаких «#»: у каждого экрана свой путь, как у обычного
    сайта. Страницы фильмов и подборок при этом есть и отдельными файлами —
