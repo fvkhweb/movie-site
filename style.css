@@ -223,6 +223,8 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:#737e8d;font-s
 .foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .foot strong{color:#cbd2dc;font:600 12px Unbounded}
 .foot a:hover{color:var(--blue2)}
+.foot-docs{display:flex;flex-direction:column;gap:7px;margin-left:auto;text-align:right}
+.foot-docs a{color:#cbd2dc;text-decoration:none;font-size:12px}
 
 /* ── Трейлер ── */
 .trailer-wrap{grid-column:1;min-height:330px}
@@ -308,6 +310,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:#737e8d;font-s
   .facts-section,.cast-section,.similar-section,.series-section,.film-collections{padding-left:16px;padding-right:16px}
   .film-coll,.film-coll img{width:150px}
   .foot{flex-direction:column}
+  .foot-docs{margin-left:0;text-align:left}
 }
 
 /* ── Ленты «На слуху сейчас» и «Скоро в кино» ── */
