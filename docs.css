@@ -75,14 +75,16 @@ body{
   display:inline-flex;
   align-items:center;
   gap:8px;
+  height:38px;
   margin:28px 0 0;
-  padding:7px 14px 7px 11px;
+  padding:0 16px 0 12px;
   border:1px solid var(--line);
-  border-radius:999px;
+  border-radius:19px;
   background:transparent;
   color:var(--muted);
   font:inherit;
   font-size:13px;
+  line-height:1;
   font-weight:600;
   cursor:pointer;
   transition:color .15s,border-color .15s;
@@ -169,6 +171,7 @@ a:hover{border-bottom-color:var(--blue)}
 .docs-links{
   display:flex;
   flex-direction:column;
+  align-items:flex-end;
   gap:7px;
   margin-left:auto;
   text-align:right;
@@ -194,8 +197,8 @@ a.btn{
 a.btn:hover{background:var(--blue);color:#fff;border-color:var(--blue)}
 
 @media (max-width:620px){
-  .top nav{gap:14px;font-size:12px}
+  .top .wrap{height:auto;flex-wrap:wrap;gap:8px 0;padding-top:10px;padding-bottom:10px}
+  .top nav{margin-left:0;width:100%;flex-wrap:wrap;gap:16px;font-size:12px}
   .logo{font-size:12.5px}
-  .top .wrap{height:58px;gap:12px}
-  .docs-links{margin-left:0;text-align:left}
+  .docs-links{margin-left:0;text-align:left;align-items:flex-start}
 }
