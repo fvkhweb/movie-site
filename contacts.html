@@ -3,56 +3,58 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; frame-src https://mc.yandex.ru; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Контакты — Что посмотреть?</title>
-  <meta name="description" content="Как связаться с автором проекта «Что посмотреть?»: почта и GitHub.">
+  <meta name="description" content="Как связаться с автором проекта «Что посмотреть?»: почта, GitHub и что написать, чтобы получить быстрый ответ.">
   <link rel="canonical" href="https://xn----7sbmqbckshk.xn--p1ai/contacts.html">
-  <style>
-    :root{color-scheme:dark}
-    *{box-sizing:border-box}
-    body{margin:0;background:#090b0f;color:#dce2eb;font-family:Manrope,Arial,sans-serif;line-height:1.7}
-    main{max-width:820px;margin:0 auto;padding:34px 20px 70px}
-    .back{color:#8a8f9a;text-decoration:none;font-size:13px;font-weight:700}
-    .back:hover{color:#7fa0ff}
-    h1{font-size:clamp(24px,4vw,34px);line-height:1.2;margin:26px 0 6px}
-    h2{font-size:17px;margin:30px 0 8px}
-    p,li{color:#a9b4c2;font-size:14px}
-    ul{padding-left:20px}
-    li{margin-bottom:6px}
-    a{color:#7fa0ff}
-    .updated{color:#6f7783;font-size:12px}
-    .card{border:1px solid #1d222b;border-radius:14px;padding:18px 20px;margin:16px 0;background:#0d1015}
-    .card b{color:#dce2eb}
-    .note{margin-top:34px;color:#6f7783;font-size:11px}
-  </style>
+  <link rel="icon" type="image/png" href="./favicon.png?v=2">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png?v=2">
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="docs.css">
 </head>
 <body>
-  <main>
-    <a class="back" href="./">← Что посмотреть?</a>
-    <h1>Контакты</h1>
-    <p class="updated">Проект ведёт один человек, поэтому отвечаю не мгновенно, но всегда.</p>
+  <header class="top">
+    <div class="wrap">
+      <a class="logo" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
+      <nav>
+        <a href="/">Каталог</a>
+        <a href="contacts.html" aria-current="page">Контакты</a>
+        <a href="privacy.html">Политика</a>
+        <a href="terms.html">Соглашение</a>
+      </nav>
+    </div>
+  </header>
 
-    <h2>Написать напрямую</h2>
+  <main class="wrap">
+    <button class="back" id="back" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      Назад
+    </button>
+
+    <h1>Контакты</h1>
+    <p class="updated">Проект небольшой: отвечает автор, обычно в течение пары дней.</p>
+
+    <p class="lead">Напишите, если нашли ошибку, хотите предложить фильм или рассказать о проблеме с приложением.</p>
+
     <div class="card">
-      <p><b>Почта:</b> <a href="mailto:whattowatch@tutamail.com">whattowatch@tutamail.com</a></p>
-      <p><b>GitHub:</b> <a href="https://github.com/fvkhweb/movie-site/issues" target="_blank" rel="noopener">github.com/fvkhweb/movie-site/issues</a></p>
-      <p><b>Владелец:</b> Косенко Никита Кириллович</p>
+      <p><b>Почта</b><br><a href="mailto:whattowatch@tutamail.com">whattowatch@tutamail.com</a></p>
+      <p><b>GitHub</b><br><a href="https://github.com/fvkhweb/movie-site/issues" target="_blank" rel="noopener">github.com/fvkhweb/movie-site/issues</a></p>
     </div>
 
     <h2>С чем писать</h2>
     <ul>
-      <li>Нашли ошибку: фильм не открывается, битый постер, неправильный рейтинг или описание.</li>
-      <li>Хотите предложить фильм в подборку или новый раздел.</li>
-      <li>Нашли проблему с приложением: не ставится, падает, не работает синхронизация избранного.</li>
-      <li>Вопрос по данным: что хранится, как удалить, как отключить аналитику.</li>
+      <li>Фильм не открывается, битый постер, неверный рейтинг или описание.</li>
+      <li>Идея подборки или нового раздела.</li>
+      <li>Приложение не ставится, падает, не работает синхронизация избранного.</li>
+      <li>Вопрос по данным: что хранится и как это удалить.</li>
     </ul>
 
-    <h2>Что полезно указать</h2>
+    <h2>Что указать в письме</h2>
     <ul>
       <li>Ссылку на страницу или название фильма.</li>
-      <li>Устройство и браузер (или версию приложения).</li>
-      <li>Что вы ожидали увидеть и что получилось.</li>
+      <li>Устройство и браузер, а для приложения — версию и модель телефона.</li>
+      <li>Что вы ожидали и что получилось.</li>
     </ul>
 
     <h2>Документы</h2>
@@ -61,8 +63,19 @@
       <li><a href="terms.html">Пользовательское соглашение</a></li>
     </ul>
 
-    <p class="note">Этот продукт использует TMDB API, но не одобрен и не сертифицирован TMDB. Права на постеры и описания — у правообладателей.</p>
+    <p class="note">Этот продукт использует TMDB API, но не одобрен и не сертифицирован TMDB. Права на постеры и описания принадлежат правообладателям.</p>
   </main>
+
+  <footer class="docs-foot">
+    <div class="wrap">
+      <span>© 2026 Что посмотреть?</span>
+      <a href="/">Каталог</a>
+      <a href="privacy.html">Политика конфиденциальности</a>
+      <a href="terms.html">Пользовательское соглашение</a>
+    </div>
+  </footer>
+
+  <script src="docs.js" defer></script>
   <script src="analytics.js" defer></script>
 </body>
 </html>

@@ -1,0 +1,173 @@
+/* Оформление юридических страниц: контакты, политика, соглашение. */
+
+:root{
+  color-scheme: dark;
+  --bg:#090b0f;
+  --bg2:#0d1015;
+  --line:#1b2029;
+  --text:#e6ebf2;
+  --muted:#98a2b1;
+  --soft:#6f7783;
+  --blue:#7fa0ff;
+}
+
+*{box-sizing:border-box}
+
+html,body{margin:0}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Montserrat',Arial,sans-serif;
+  font-size:15px;
+  line-height:1.75;
+  -webkit-font-smoothing:antialiased;
+}
+
+.wrap{max-width:820px;margin:0 auto;padding:0 22px}
+
+/* ---------- Шапка ---------- */
+
+.top{
+  position:sticky;
+  top:0;
+  z-index:10;
+  background:rgba(9,11,15,.86);
+  backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+
+.top .wrap{
+  display:flex;
+  align-items:center;
+  gap:18px;
+  height:64px;
+}
+
+.logo{
+  font-family:'Unbounded',Arial,sans-serif;
+  font-weight:600;
+  font-size:14px;
+  letter-spacing:.06em;
+  color:var(--text);
+  text-decoration:none;
+  white-space:nowrap;
+}
+.logo span{color:var(--blue)}
+
+.top nav{
+  margin-left:auto;
+  display:flex;
+  gap:20px;
+  font-size:13px;
+}
+.top nav a{
+  color:var(--muted);
+  text-decoration:none;
+  transition:color .15s;
+}
+.top nav a:hover,
+.top nav a[aria-current="page"]{color:var(--text)}
+
+/* ---------- Назад ---------- */
+
+.back{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  margin:28px 0 0;
+  padding:7px 14px 7px 11px;
+  border:1px solid var(--line);
+  border-radius:999px;
+  background:transparent;
+  color:var(--muted);
+  font:inherit;
+  font-size:13px;
+  font-weight:600;
+  cursor:pointer;
+  transition:color .15s,border-color .15s;
+}
+.back:hover{color:var(--text);border-color:#2c3442}
+.back svg{width:14px;height:14px}
+
+/* ---------- Текст ---------- */
+
+main{padding-bottom:72px}
+
+h1{
+  font-family:'Unbounded',Arial,sans-serif;
+  font-weight:500;
+  font-size:clamp(26px,4.2vw,38px);
+  line-height:1.15;
+  letter-spacing:-.01em;
+  margin:26px 0 10px;
+}
+
+h2{
+  font-family:'Unbounded',Arial,sans-serif;
+  font-weight:500;
+  font-size:16px;
+  line-height:1.35;
+  margin:38px 0 10px;
+}
+
+p,li{color:#b3bdcb}
+
+p{margin:0 0 12px}
+
+.lead{font-size:16px;color:#c7cfda;max-width:64ch}
+
+ul{padding-left:20px;margin:0 0 14px}
+li{margin-bottom:7px}
+li::marker{color:#3d4654}
+
+a{color:var(--blue);text-decoration:none;border-bottom:1px solid rgba(127,160,255,.32)}
+a:hover{border-bottom-color:var(--blue)}
+
+.logo,.top nav a,.back,.docs-foot a,.breadcrumbs a{border-bottom:0;text-decoration:none}
+
+.updated{
+  color:var(--soft);
+  font-size:12px;
+  letter-spacing:.02em;
+  margin:0 0 26px;
+}
+
+.card{
+  border:1px solid var(--line);
+  border-radius:16px;
+  background:var(--bg2);
+  padding:18px 20px;
+  margin:18px 0 6px;
+}
+.card p{margin:0 0 8px}
+.card p:last-child{margin-bottom:0}
+.card b{color:var(--text)}
+
+.hr{height:1px;background:var(--line);margin:38px 0 0;border:0}
+
+.note{
+  margin-top:40px;
+  color:var(--soft);
+  font-size:11.5px;
+  line-height:1.6;
+  max-width:70ch;
+}
+
+/* ---------- Подвал ---------- */
+
+.docs-foot{
+  border-top:1px solid var(--line);
+  padding:22px 0 40px;
+  color:var(--soft);
+  font-size:12.5px;
+}
+.docs-foot .wrap{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.docs-foot a{color:var(--muted);border:0}
+.docs-foot a:hover{color:var(--text)}
+
+@media (max-width:620px){
+  .top nav{gap:14px;font-size:12px}
+  .logo{font-size:12.5px}
+  .top .wrap{height:58px;gap:12px}
+}
