@@ -1,0 +1,153 @@
+/* Мини-окно с предложением приложения. Подключается из promo.js,
+   поэтому отдельного <link> в страницах нет. */
+
+.app-promo {
+  position: fixed;
+  z-index: 60;
+  right: 24px;
+  bottom: 24px;
+  width: min(380px, calc(100vw - 32px));
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #2b3342;
+  border-radius: 16px;
+  background: linear-gradient(165deg, #151b26, #0e1219 70%);
+  box-shadow: 0 24px 70px -18px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(50, 104, 255, 0.06);
+  font-family: Montserrat, Arial, sans-serif;
+  transform: translateY(14px);
+  opacity: 0;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s ease;
+}
+
+.app-promo.is-open {
+  transform: none;
+  opacity: 1;
+}
+
+.app-promo-icon {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 12px;
+  border: 1px solid #2b3342;
+  background: #0b0e13;
+  object-fit: cover;
+}
+
+.app-promo-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-promo-kicker {
+  margin: 0 0 4px;
+  font: 700 9px Montserrat, Arial, sans-serif;
+  letter-spacing: 1.6px;
+  color: var(--blue2);
+  text-transform: uppercase;
+}
+
+.app-promo-title {
+  margin: 0 0 4px;
+  font: 700 14.5px/1.25 Unbounded, Montserrat, Arial, sans-serif;
+  letter-spacing: -0.3px;
+  color: var(--white);
+}
+
+.app-promo-text {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #98a3b4;
+}
+
+.app-promo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.app-promo-get {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9px;
+  background: var(--blue);
+  color: #fff;
+  font: 700 12px Montserrat, Arial, sans-serif;
+  box-shadow: 0 10px 24px -12px rgba(50, 104, 255, 0.9);
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.app-promo-get:hover {
+  background: #2a5cf0;
+  transform: translateY(-1px);
+}
+
+.app-promo-get svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.app-promo-later {
+  height: 36px;
+  padding: 0 13px;
+  border: 1px solid #2b3342;
+  border-radius: 9px;
+  background: transparent;
+  color: #aeb8c8;
+  font: 600 12px Montserrat, Arial, sans-serif;
+  transition: border-color 0.18s ease, color 0.18s ease;
+}
+
+.app-promo-later:hover {
+  border-color: #3a4457;
+  color: #fff;
+}
+
+.app-promo-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #7d8798;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.app-promo-close:hover {
+  background: #1b2230;
+  color: #fff;
+}
+
+.app-promo-close svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 650px) {
+  .app-promo {
+    left: 10px;
+    right: 10px;
+    bottom: calc(54px + env(safe-area-inset-bottom) + 10px);
+    width: auto;
+    padding: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-promo {
+    transition: none;
+  }
+}

@@ -36,3 +36,13 @@
     else window.prompt("Скопируйте ссылку:", url);
   });
 })();
+
+/* Мини-окно с предложением приложения: общий код в promo.js. */
+(() => {
+  if (document.querySelector("script[data-app-promo]")) return;
+  const script = document.createElement("script");
+  script.src = "/promo.js?v=1";
+  script.defer = true;
+  script.dataset.appPromo = "";
+  document.head.appendChild(script);
+})();
