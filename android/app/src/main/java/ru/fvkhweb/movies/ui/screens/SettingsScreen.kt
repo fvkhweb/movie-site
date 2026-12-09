@@ -1,6 +1,10 @@
 package ru.fvkhweb.movies.ui.screens
 
 import android.Manifest
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.foundation.clickable
+import android.net.Uri
+import android.content.Intent
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -158,8 +162,36 @@ fun SettingsScreen(onBack: () -> Unit) {
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
+
+        fun open(url: String) {
+            runCatching {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            }
+        }
+
+        Text(
+            "Политика конфиденциальности",
+            style = AppText.bodySmall,
+            color = Muted,
+            textDecoration = TextDecoration.Underline,
+            modifier = Modifier
+                .padding(top = 28.dp)
+                .clickable { open(PRIVACY_URL) },
+        )
+        Text(
+            "Пользовательское соглашение",
+            style = AppText.bodySmall,
+            color = Muted,
+            textDecoration = TextDecoration.Underline,
+            modifier = Modifier
+                .padding(top = 10.dp)
+                .clickable { open(TERMS_URL) },
+        )
     }
 }
+
+private const val PRIVACY_URL = "https://xn----7sbmqbckshk.xn--p1ai/privacy"
+private const val TERMS_URL = "https://xn----7sbmqbckshk.xn--p1ai/terms"
 
 private suspend fun saveReminders(
     store: ReminderSettingsStore,
