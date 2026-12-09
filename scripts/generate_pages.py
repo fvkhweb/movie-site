@@ -601,7 +601,7 @@ def main():
             removed_collections += 1
 
     urls = (
-        [f"{BASE}/", f"{BASE}/privacy.html", COLLECTIONS_URL]
+        [f"{BASE}/", f"{BASE}/privacy.html", f"{BASE}/terms.html", f"{BASE}/contacts.html", COLLECTIONS_URL]
         + [f"{BASE}/collections/{collection['id']}/" for collection, _items in collection_pages]
         + [f"{BASE}/film/{mid}/" for mid in sorted(ids)]
     )
