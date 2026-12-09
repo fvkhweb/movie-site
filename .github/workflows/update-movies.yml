@@ -82,8 +82,11 @@ jobs:
       - run: |
           git config user.name "bot"
           git config user.email "bot@users.noreply.github.com"
-          git add data/cast.json data/collections.json data/genres.json data/lists.json \
-                  data/movies.json data/people.json posters/ film/ sitemap.xml index.html app.js
+          # generate_pages.py пишет не только film/ и sitemap, но и pages
+          # подборок (collections/) и оболочки маршрутов (catalog/,
+          # nowplaying/, …). Явный список отставал от генератора: файлы
+          # оставались вне коммита, и pull --rebase падал с «unstaged changes».
+          git add -A
           git commit -m "update movies" || exit 0
           for attempt in 1 2 3; do
             if git pull --rebase origin "${GITHUB_REF_NAME:-main}" && git push; then

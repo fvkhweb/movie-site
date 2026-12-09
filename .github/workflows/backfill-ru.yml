@@ -44,9 +44,9 @@ jobs:
         run: |
           git config user.name "bot"
           git config user.email "bot@users.noreply.github.com"
-          git add data/ru_backfill.json || true
-          git add data/cast.json data/collections.json data/genres.json data/lists.json \
-                  data/movies.json data/people.json film/ sitemap.xml
+          # generate_pages.py обновляет collections/ и оболочки маршрутов;
+          # добавляем всё сгенерированное, чтобы rebase не спотыкался.
+          git add -A
           git commit -m "backfill russian descriptions" || exit 0
           for attempt in 1 2 3; do
             if git pull --rebase origin "${GITHUB_REF_NAME:-main}" && git push; then
