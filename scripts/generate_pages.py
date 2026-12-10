@@ -27,6 +27,70 @@ BASE = "https://xn----7sbmqbckshk.xn--p1ai"
 READABLE_BASE = "https://\u043d\u0430\u0439\u0434\u0438-\u043a\u0438\u043d\u043e.\u0440\u0444"
 COLLECTIONS_URL = f"{BASE}/collections/"
 
+SEARCH_ICON = (
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+    'stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>'
+)
+HEART_SVG = (
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
+    'aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 '
+    '7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>'
+)
+
+
+def nav_link(label, href, key, active):
+    cls = ' class="active"' if key == active else ""
+    return f'<a href="{href}"{cls}>{label}</a>'
+
+
+def site_header(active=""):
+    """Шапка как на главной: меню по центру, избранное и поиск справа.
+
+    Статические страницы не грузят app.js, поэтому поиск ведёт на главную с
+    ?focus=search — там app.js поставит курсор в поле поиска.
+    """
+    links = (
+        ("Главная", "/", "home"),
+        ("Каталог", "/catalog/", "catalog"),
+        ("Обзор", "/nowplaying/", "nowplaying"),
+        ("Подборки", "/collections/", "collections"),
+        ("Избранное", "/saved/", "saved"),
+    )
+    nav = "".join(nav_link(label, href, key, active) for label, href, key in links)
+    return f"""<header>
+    <div class="wrap nav">
+      <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
+      <nav class="navlinks">{nav}</nav>
+      <div class="navright">
+        <span class="favcount" id="favCount">0 В ИЗБРАННОМ</span>
+        <a class="iconbtn" href="/?focus=search" aria-label="Поиск" title="Поиск">{SEARCH_ICON}</a>
+      </div>
+    </div>
+  </header>"""
+
+
+def hero_sources(movie):
+    """Картинка-шапка: широкий кадр TMDB через прокси, затем кадр Кинопоиска."""
+    chain = []
+    backdrop = movie.get("backdrop") or ""
+    if backdrop:
+        p = f"image.tmdb.org/t/p/original{backdrop}"
+        chain.extend(
+            [
+                f"https://wsrv.nl/?url={p}&w=1280&output=webp&q=80",
+                f"https://images.weserv.nl/?url={p}&w=1280&output=webp&q=80",
+                f"https://imagetmdb.com/t/p/w1280{backdrop}",
+                f"https://cdn.statically.io/img/image.tmdb.org/t/p/w1280{backdrop}",
+                f"https://image.tmdb.org/t/p/w1280{backdrop}",
+            ]
+        )
+    frame = (movie.get("frame") or "").strip()
+    if frame:
+        small = frame[:-5] + "960x540" if frame.endswith("/orig") else frame
+        chain.extend([small, frame])
+    return chain
+
+
 STYLE = """
     :root{color-scheme:dark}
     *{box-sizing:border-box}
@@ -193,6 +257,11 @@ def page_shell(page_title, description, url, body, assets=None, analytics_src="/
     assets = assets or {}
     style_v = assets.get("style", "")
     fonts_v = assets.get("fonts", "")
+    effects_css_v = assets.get("effects_css", "")
+    newyear_css_v = assets.get("newyear_css", "")
+    effects_js_v = assets.get("effects_js", "")
+    newyear_js_v = assets.get("newyear_js", "")
+    header_html = site_header("collections" if url.startswith(COLLECTIONS_URL) else "")
     image_meta = f'  <meta property="og:image" content="{text(image)}">\n' if image else ""
     schema_tag = f'  <script type="application/ld+json">{schema}</script>\n' if schema else ""
     return f"""<!DOCTYPE html>
@@ -209,6 +278,8 @@ def page_shell(page_title, description, url, body, assets=None, analytics_src="/
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <link rel="stylesheet" href="/fonts/fonts.css?v={fonts_v}">
   <link rel="stylesheet" href="/style.css?v={style_v}">
+  <link rel="stylesheet" href="/effects.css?v={effects_css_v}">
+  <link rel="stylesheet" href="/newyear.css?v={newyear_css_v}">
   <meta property="og:type" content="{og_type}">
   <meta property="og:title" content="{text(page_title)}">
   <meta property="og:description" content="{text(description)}">
@@ -216,18 +287,7 @@ def page_shell(page_title, description, url, body, assets=None, analytics_src="/
   <meta name="twitter:card" content="summary_large_image">
 {schema_tag}</head>
 <body class="static">
-  <header>
-    <div class="wrap nav">
-      <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
-      <nav class="navlinks">
-        <a href="/">Главная</a>
-        <a href="/catalog/">Каталог</a>
-        <a href="/nowplaying/">Обзор</a>
-        <a href="/collections/"{" class=\"active\"" if url.startswith(COLLECTIONS_URL) else ""}>Подборки</a>
-        <a href="/saved/">Избранное</a>
-      </nav>
-    </div>
-  </header>
+  {header_html}
 
   {body}
 
@@ -252,6 +312,8 @@ def page_shell(page_title, description, url, body, assets=None, analytics_src="/
     <a href="/saved/"><span>♡</span>Избранное</a>
   </nav>
 
+  <script src="/effects.js?v={effects_js_v}" defer></script>
+  <script src="/newyear.js?v={newyear_js_v}" defer></script>
   <script src="/film.js" defer></script>
   <script src="{analytics_src}" defer></script>
 </body>
@@ -513,7 +575,9 @@ def render(movie, genre_names, movies_by_id, series_items, movie_collections=(),
     elif youtube:
         trailer_url = f"https://www.youtube.com/watch?v={youtube}"
     trailer_html = (
-        f'<a class="primary" href="{text(trailer_url)}" target="_blank" rel="noopener">▶ Трейлер</a>'
+        f'<a class="primary trailer-btn" href="{text(trailer_url)}" target="_blank" rel="noopener"'
+        f' data-trailer="{text(youtube)}" data-trailer-rutube="{text(rutube)}" data-trailer-vk="{text(vk)}">'
+        f"▶ Трейлер</a>"
         if trailer_url
         else ""
     )
@@ -561,12 +625,14 @@ def render(movie, genre_names, movies_by_id, series_items, movie_collections=(),
         for index, part in enumerate(series_items, 1):
             is_current = part["id"] == mid
             part_year = f'<span class="series-year">{text(part["year"])}</span>' if part.get("year") else ""
+            here_html = '<span class="series-here">Вы здесь</span>' if is_current else ""
             parts.append(
                 f'<a class="series-card{" current" if is_current else ""}" href="../{part["id"]}/"'
                 f'{" aria-current=page" if is_current else ""}>'
                 f'<span class="series-num">{index}</span>'
                 f'<img alt="{text(part.get("title") or "")}" loading="lazy" src="{text(relative_poster(part))}">'
-                f'<span class="series-title">{text(part.get("title") or "Фильм")}</span>{part_year}</a>'
+                f'<span class="series-title">{text(part.get("title") or "Фильм")}</span>{part_year}'
+                f'{here_html}</a>'
             )
         series_html = (
             f'<div class="series-section"><h3>Серия «{text(series_name)}»</h3>'
@@ -612,13 +678,30 @@ def render(movie, genre_names, movies_by_id, series_items, movie_collections=(),
     original_html = f'<p class="movie-sub">{text(original)}</p>' if original else ""
     style_v = assets.get("style", "")
     fonts_v = assets.get("fonts", "")
+    effects_css_v = assets.get("effects_css", "")
+    newyear_css_v = assets.get("newyear_css", "")
+    effects_js_v = assets.get("effects_js", "")
+    newyear_js_v = assets.get("newyear_js", "")
+
+    hero_chain = hero_sources(movie)
+    hero_src = hero_chain[0] if hero_chain else ""
+    hero_fallback = "|".join(hero_chain[1:])
+    hero_html = ""
+    if hero_src:
+        fallback_attr = f' data-fallback="{text(hero_fallback)}"' if hero_fallback else ""
+        hero_html = (
+            f'<div class="movie-hero">'
+            f'<img class="hero-art" alt="" src="{text(hero_src)}"{fallback_attr}>'
+            f'<div class="hero-shade"></div></div>'
+        )
+    head_class = "movie-head" if hero_src else "movie-head no-hero"
 
     return f"""<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; frame-src https://vk.com https://vkvideo.ru https://rutube.ru https://www.youtube.com https://mc.yandex.ru; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="max-image-preview:large">
   <title>{text(title_year)} — Что посмотреть?</title>
@@ -627,6 +710,8 @@ def render(movie, genre_names, movies_by_id, series_items, movie_collections=(),
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <link rel="stylesheet" href="/fonts/fonts.css?v={fonts_v}">
   <link rel="stylesheet" href="/style.css?v={style_v}">
+  <link rel="stylesheet" href="/effects.css?v={effects_css_v}">
+  <link rel="stylesheet" href="/newyear.css?v={newyear_css_v}">
   <meta property="og:type" content="video.movie">
   <meta property="og:title" content="{text(title_year)}">
   <meta property="og:description" content="{text(short(description))}">
@@ -635,24 +720,13 @@ def render(movie, genre_names, movies_by_id, series_items, movie_collections=(),
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{schema_json}</script>
 </head>
-<body class="static">
-  <header>
-    <div class="wrap nav">
-      <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
-      <nav class="navlinks">
-        <a href="/">Главная</a>
-        <a href="/catalog/">Каталог</a>
-        <a href="/nowplaying/">Обзор</a>
-        <a href="/collections/">Подборки</a>
-        <a href="/saved/">Избранное</a>
-      </nav>
-    </div>
-  </header>
+<body class="static film-page">
+  {site_header()}
 
-  <main>
-    <div class="wrap"><a class="film-back" href="/">← Все фильмы</a></div>
-
-    <div class="movie-head no-hero">
+  <main class="film-main">
+    <a class="movie-back" href="/" title="На главную">← Назад</a>
+    {hero_html}
+    <div class="{head_class}">
       <img class="hero-thumb" src="{text(poster_src)}" alt="{text(title)}">
       <div class="hero-text">
         <h1>{text(title)}</h1>
@@ -661,6 +735,7 @@ def render(movie, genre_names, movies_by_id, series_items, movie_collections=(),
         {meta_strip}
         <div class="chips">{chips}</div>
         <div class="movie-actions">
+          <button class="fav-btn" data-fav="{mid}" type="button" title="В избранное" aria-label="В избранное" aria-pressed="false">{HEART_SVG}<span>В избранное</span></button>
           {trailer_html}
           <button class="movie-action" type="button" data-share-link="{text(share_url)}">Поделиться</button>
         </div>
@@ -669,9 +744,9 @@ def render(movie, genre_names, movies_by_id, series_items, movie_collections=(),
 
     <div class="wrap movie-page-body">
       <div class="overview-block"><p class="overview">{description_html}</p></div>
-      {facts_html}
-      {cast_html}
       {collections_html}
+      {cast_html}
+      {facts_html}
       {series_html}
       {similar_html}
     </div>
@@ -698,6 +773,8 @@ def render(movie, genre_names, movies_by_id, series_items, movie_collections=(),
     <a href="/saved/"><span>♡</span>Избранное</a>
   </nav>
 
+  <script src="/effects.js?v={effects_js_v}" defer></script>
+  <script src="/newyear.js?v={newyear_js_v}" defer></script>
   <script src="/film.js" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>
@@ -978,6 +1055,10 @@ def main():
     assets = {
         "style": asset_version(os.path.join(ROOT, "style.css")),
         "fonts": asset_version(os.path.join(ROOT, "fonts", "fonts.css")),
+        "effects_css": asset_version(os.path.join(ROOT, "effects.css")),
+        "effects_js": asset_version(os.path.join(ROOT, "effects.js")),
+        "newyear_css": asset_version(os.path.join(ROOT, "newyear.css")),
+        "newyear_js": asset_version(os.path.join(ROOT, "newyear.js")),
     }
 
     ids = set()

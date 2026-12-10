@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; frame-src https://vk.com https://vkvideo.ru https://rutube.ru https://www.youtube.com https://mc.yandex.ru; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="max-image-preview:large">
   <title>Следующая Пятница (2000) — Что посмотреть?</title>
@@ -11,7 +11,9 @@
   <link rel="canonical" href="https://xn----7sbmqbckshk.xn--p1ai/film/10471/">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <link rel="stylesheet" href="/fonts/fonts.css?v=c67672fd">
-  <link rel="stylesheet" href="/style.css?v=37b887fe">
+  <link rel="stylesheet" href="/style.css?v=31796627">
+  <link rel="stylesheet" href="/effects.css?v=37a35a89">
+  <link rel="stylesheet" href="/newyear.css?v=7b53d303">
   <meta property="og:type" content="video.movie">
   <meta property="og:title" content="Следующая Пятница (2000)">
   <meta property="og:description" content="Отец отправляет Крейга Джонса пожить за городом у родни. На первый взгляд спокойный спальный район с приездом Крейга становится местом веселья.">
@@ -20,24 +22,22 @@
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Movie", "name": "Следующая Пятница", "url": "https://xn----7sbmqbckshk.xn--p1ai/film/10471/", "image": "https://wsrv.nl/?url=image.tmdb.org/t/p/w342/dP4fYCGQZzg17ta7FvLwJVCwwt9.jpg", "description": "Отец отправляет Крейга Джонса пожить за городом у родни. На первый взгляд спокойный спальный район с приездом Крейга становится местом веселья.", "alternateName": "Next Friday", "datePublished": "2000-01-12", "genre": ["комедия"], "director": [{"@type": "Person", "name": "Стив Карр"}]}</script>
 </head>
-<body class="static">
+<body class="static film-page">
   <header>
     <div class="wrap nav">
       <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
-      <nav class="navlinks">
-        <a href="/">Главная</a>
-        <a href="/catalog/">Каталог</a>
-        <a href="/nowplaying/">Обзор</a>
-        <a href="/collections/">Подборки</a>
-        <a href="/saved/">Избранное</a>
-      </nav>
+      <nav class="navlinks"><a href="/">Главная</a><a href="/catalog/">Каталог</a><a href="/nowplaying/">Обзор</a><a href="/collections/">Подборки</a><a href="/saved/">Избранное</a></nav>
+      <div class="navright">
+        <span class="favcount" id="favCount">0 В ИЗБРАННОМ</span>
+        <a class="iconbtn" href="/?focus=search" aria-label="Поиск" title="Поиск"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></a>
+      </div>
     </div>
   </header>
 
-  <main>
-    <div class="wrap"><a class="film-back" href="/">← Все фильмы</a></div>
-
-    <div class="movie-head no-hero">
+  <main class="film-main">
+    <a class="movie-back" href="/" title="На главную">← Назад</a>
+    <div class="movie-hero"><img class="hero-art" alt="" src="https://wsrv.nl/?url=image.tmdb.org/t/p/original/xi4Uy11TdACds3SXglrbbmaVd90.jpg&amp;w=1280&amp;output=webp&amp;q=80" data-fallback="https://images.weserv.nl/?url=image.tmdb.org/t/p/original/xi4Uy11TdACds3SXglrbbmaVd90.jpg&amp;w=1280&amp;output=webp&amp;q=80|https://imagetmdb.com/t/p/w1280/xi4Uy11TdACds3SXglrbbmaVd90.jpg|https://cdn.statically.io/img/image.tmdb.org/t/p/w1280/xi4Uy11TdACds3SXglrbbmaVd90.jpg|https://image.tmdb.org/t/p/w1280/xi4Uy11TdACds3SXglrbbmaVd90.jpg"><div class="hero-shade"></div></div>
+    <div class="movie-head">
       <img class="hero-thumb" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/dP4fYCGQZzg17ta7FvLwJVCwwt9.jpg" alt="Следующая Пятница">
       <div class="hero-text">
         <h1>Следующая Пятница</h1>
@@ -46,6 +46,7 @@
         <div class="movie-meta-strip"><div class="mi-row"><span class="mi score mid">★ 6.5</span><span class="mi kp mid">КП 6.3</span><span class="mi">2000</span><span class="mi">1 ч 38 мин</span></div><div class="mi-row"><span class="mi">США</span></div></div>
         <div class="chips"><span class="chip">комедия</span></div>
         <div class="movie-actions">
+          <button class="fav-btn" data-fav="10471" type="button" title="В избранное" aria-label="В избранное" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>В избранное</span></button>
           
           <button class="movie-action" type="button" data-share-link="https://найди-кино.рф/film/10471/">Поделиться</button>
         </div>
@@ -57,7 +58,7 @@
       
       <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="О’Ши &#x27;Айс Кьюб&#x27; Джексон" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/9EghwabQ1wIQT4oN69qtPlzqGn4.jpg"><div class="cast-name">О’Ши &#x27;Айс Кьюб&#x27; Джексон</div><div class="cast-role">Craig Jones</div></div><div class="cast-card"><img alt="Майк Эппс" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/kDI4E3ALm2rVkF38GwhWwXmDq0a.jpg"><div class="cast-name">Майк Эппс</div><div class="cast-role">Day-Day</div></div><div class="cast-card"><img alt="Justin Pierce" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/tBOf7ySDq5ETGxLcsXfoYM853Gg.jpg"><div class="cast-name">Justin Pierce</div><div class="cast-role">Roach</div></div><div class="cast-card"><img alt="Джон Уизерспун" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/5clP720NIBWMKT0pwVCzIPjVkxG.jpg"><div class="cast-name">Джон Уизерспун</div><div class="cast-role">Mr. Jones</div></div><div class="cast-card"><img alt="Don Curry" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/jVWzJTT2ggOqz2RI4HqsU2F2oDX.jpg"><div class="cast-name">Don Curry</div><div class="cast-role">Uncle Elroy</div></div><div class="cast-card"><img alt="Джейкоб Варгас" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/hq5SIxyGHGTBCxc9LPpyeHmOjkU.jpg"><div class="cast-name">Джейкоб Варгас</div><div class="cast-role">Joker</div></div><div class="cast-card"><img alt="Lobo Sebastian" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/jY11dhfqwvh5BTx0cVU5ZooHcpU.jpg"><div class="cast-name">Lobo Sebastian</div><div class="cast-role">Lil Joker</div></div><div class="cast-card"><img alt="Роландо Молина" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/1UqlDf8nS1oYUMivshbtbAWQIyn.jpg"><div class="cast-name">Роландо Молина</div><div class="cast-role">Baby Joker</div></div></div></div>
       
-      <div class="series-section"><h3>Серия «Пятница (Коллекция)»</h3><div class="series-row"><a class="series-card" href="../10634/"><span class="series-num">1</span><img alt="Пятница" loading="lazy" src="../../posters/10634.webp"><span class="series-title">Пятница</span><span class="series-year">1995</span></a><a class="series-card current" href="../10471/" aria-current=page><span class="series-num">2</span><img alt="Следующая Пятница" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/dP4fYCGQZzg17ta7FvLwJVCwwt9.jpg"><span class="series-title">Следующая Пятница</span><span class="series-year">2000</span></a></div></div>
+      <div class="series-section"><h3>Серия «Пятница (Коллекция)»</h3><div class="series-row"><a class="series-card" href="../10634/"><span class="series-num">1</span><img alt="Пятница" loading="lazy" src="../../posters/10634.webp"><span class="series-title">Пятница</span><span class="series-year">1995</span></a><a class="series-card current" href="../10471/" aria-current=page><span class="series-num">2</span><img alt="Следующая Пятница" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/dP4fYCGQZzg17ta7FvLwJVCwwt9.jpg"><span class="series-title">Следующая Пятница</span><span class="series-year">2000</span><span class="series-here">Вы здесь</span></a></div></div>
       <div class="similar-section"><h3>Похожее</h3><div class="similar-row"><a class="similar-card" href="../10708/"><img alt="Дежурный папа" loading="lazy" src="../../posters/10708.webp"><span>Дежурный папа</span></a><a class="similar-card" href="../7233/"><img alt="Отскок" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/ewjb8sTcjpOEYwgPhCMiSViM4Iv.jpg"><span>Отскок</span></a><a class="similar-card" href="../10172/"><img alt="Ну что, приехали: Ремонт" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/60twjMCW3fF3QPO7tcVjQs2ihgF.jpg"><span>Ну что, приехали: Ремонт</span></a><a class="similar-card" href="../369883/"><img alt="Средняя Школа: Худшие Годы Моей Жизни" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/iZ9LdimVR7Lz8EEAVgZ5NoM3z63.jpg"><span>Средняя Школа: Худшие Годы Моей Жизни</span></a><a class="similar-card" href="../194/"><img alt="Амели" loading="lazy" src="../../posters/194.webp"><span>Амели</span></a><a class="similar-card" href="../19404/"><img alt="Непохищенная невеста" loading="lazy" src="../../posters/19404.webp"><span>Непохищенная невеста</span></a></div></div>
     </div>
   </main>
@@ -83,6 +84,8 @@
     <a href="/saved/"><span>♡</span>Избранное</a>
   </nav>
 
+  <script src="/effects.js?v=6aa8bc1c" defer></script>
+  <script src="/newyear.js?v=77e75501" defer></script>
   <script src="/film.js" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>

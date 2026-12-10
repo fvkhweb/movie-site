@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; frame-src https://vk.com https://vkvideo.ru https://rutube.ru https://www.youtube.com https://mc.yandex.ru; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="max-image-preview:large">
   <title>Мой любимый враг (2021) — Что посмотреть?</title>
@@ -11,7 +11,9 @@
   <link rel="canonical" href="https://xn----7sbmqbckshk.xn--p1ai/film/603661/">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <link rel="stylesheet" href="/fonts/fonts.css?v=c67672fd">
-  <link rel="stylesheet" href="/style.css?v=37b887fe">
+  <link rel="stylesheet" href="/style.css?v=31796627">
+  <link rel="stylesheet" href="/effects.css?v=37a35a89">
+  <link rel="stylesheet" href="/newyear.css?v=7b53d303">
   <meta property="og:type" content="video.movie">
   <meta property="og:title" content="Мой любимый враг (2021)">
   <meta property="og:description" content="Она — милая и непредсказуемая, он — холодный и помешанный на контроле. Они работают вместе в крупном издательстве Нью-Йорка и ненавидят друг друга с первого…">
@@ -20,24 +22,22 @@
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Movie", "name": "Мой любимый враг", "url": "https://xn----7sbmqbckshk.xn--p1ai/film/603661/", "image": "https://xn----7sbmqbckshk.xn--p1ai/posters/603661.webp", "description": "Она — милая и непредсказуемая, он — холодный и помешанный на контроле. Они работают вместе в крупном издательстве Нью-Йорка и ненавидят друг друга с первого взгляда. Страстный поцелуй в лифте переворачивает жизнь вверх дном, но борьба за высокую должность возвращает всё на круги своя. Неужели так будет всегда?", "alternateName": "The Hating Game", "datePublished": "2021-12-09", "genre": ["драма", "комедия", "мелодрама"], "director": [{"@type": "Person", "name": "Peter Hutchings"}]}</script>
 </head>
-<body class="static">
+<body class="static film-page">
   <header>
     <div class="wrap nav">
       <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
-      <nav class="navlinks">
-        <a href="/">Главная</a>
-        <a href="/catalog/">Каталог</a>
-        <a href="/nowplaying/">Обзор</a>
-        <a href="/collections/">Подборки</a>
-        <a href="/saved/">Избранное</a>
-      </nav>
+      <nav class="navlinks"><a href="/">Главная</a><a href="/catalog/">Каталог</a><a href="/nowplaying/">Обзор</a><a href="/collections/">Подборки</a><a href="/saved/">Избранное</a></nav>
+      <div class="navright">
+        <span class="favcount" id="favCount">0 В ИЗБРАННОМ</span>
+        <a class="iconbtn" href="/?focus=search" aria-label="Поиск" title="Поиск"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></a>
+      </div>
     </div>
   </header>
 
-  <main>
-    <div class="wrap"><a class="film-back" href="/">← Все фильмы</a></div>
-
-    <div class="movie-head no-hero">
+  <main class="film-main">
+    <a class="movie-back" href="/" title="На главную">← Назад</a>
+    <div class="movie-hero"><img class="hero-art" alt="" src="https://wsrv.nl/?url=image.tmdb.org/t/p/original/lghWedsBBl3lPlIs4EpZpP64mUT.jpg&amp;w=1280&amp;output=webp&amp;q=80" data-fallback="https://images.weserv.nl/?url=image.tmdb.org/t/p/original/lghWedsBBl3lPlIs4EpZpP64mUT.jpg&amp;w=1280&amp;output=webp&amp;q=80|https://imagetmdb.com/t/p/w1280/lghWedsBBl3lPlIs4EpZpP64mUT.jpg|https://cdn.statically.io/img/image.tmdb.org/t/p/w1280/lghWedsBBl3lPlIs4EpZpP64mUT.jpg|https://image.tmdb.org/t/p/w1280/lghWedsBBl3lPlIs4EpZpP64mUT.jpg"><div class="hero-shade"></div></div>
+    <div class="movie-head">
       <img class="hero-thumb" src="../../posters/603661.webp" alt="Мой любимый враг">
       <div class="hero-text">
         <h1>Мой любимый враг</h1>
@@ -46,7 +46,8 @@
         <div class="movie-meta-strip"><div class="mi-row"><span class="mi score mid">★ 6.2</span><span class="mi kp mid">КП 7.1</span><span class="mi">2021</span><span class="mi">1 ч 42 мин</span></div><div class="mi-row"><span class="mi">Великобритания</span><span class="mi">США</span></div></div>
         <div class="chips"><span class="chip">драма</span><span class="chip">комедия</span><span class="chip">мелодрама</span></div>
         <div class="movie-actions">
-          <a class="primary" href="https://www.youtube.com/watch?v=XuqyJgUrEQI" target="_blank" rel="noopener">▶ Трейлер</a>
+          <button class="fav-btn" data-fav="603661" type="button" title="В избранное" aria-label="В избранное" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>В избранное</span></button>
+          <a class="primary trailer-btn" href="https://www.youtube.com/watch?v=XuqyJgUrEQI" target="_blank" rel="noopener" data-trailer="XuqyJgUrEQI" data-trailer-rutube="" data-trailer-vk="">▶ Трейлер</a>
           <button class="movie-action" type="button" data-share-link="https://найди-кино.рф/film/603661/">Поделиться</button>
         </div>
       </div>
@@ -54,9 +55,9 @@
 
     <div class="wrap movie-page-body">
       <div class="overview-block"><p class="overview">Она — милая и непредсказуемая, он — холодный и помешанный на контроле. Они работают вместе в крупном издательстве Нью-Йорка и ненавидят друг друга с первого взгляда. Страстный поцелуй в лифте переворачивает жизнь вверх дном, но борьба за высокую должность возвращает всё на круги своя. Неужели так будет всегда?</p></div>
-      <div class="facts-section"><h3>Интересные факты</h3><ul><li>Съёмки фильма начались в Нью-Йорке 21 ноября 2019 года во время пандемии коронавируса, а закончились 23 декабря 2020 года.</li><li>Фильм снимали в период коронавирусных ограничений, и количество приглашённых на свадьбу пришлось уменьшить.</li></ul></div>
-      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Люси Хейл" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/9meaYbWrMOpyIn3sWGTQXKGLiea.jpg"><div class="cast-name">Люси Хейл</div><div class="cast-role">Lucy Hutton</div></div><div class="cast-card"><img alt="Austin Stowell" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/At09XQpVXnChgedNsxu4ceR5W9i.jpg"><div class="cast-name">Austin Stowell</div><div class="cast-role">Joshua Templeman</div></div><div class="cast-card"><img alt="Корбин Бернсен" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/zkftLlEO5fmKmcKienRKw9Gx0U9.jpg"><div class="cast-name">Корбин Бернсен</div><div class="cast-role">Bexley</div></div><div class="cast-card"><img alt="Сакина Джаффри" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/9U6vixMcwkj8aEffy64UqsklHd.jpg"><div class="cast-name">Сакина Джаффри</div><div class="cast-role">Helen</div></div><div class="cast-card"><img alt="Damon Daunno" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/74IUBae1or44g9dRDXV9auVqzvW.jpg"><div class="cast-name">Damon Daunno</div><div class="cast-role">Danny</div></div><div class="cast-card"><img alt="Яша Джексон" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/knWVKB3Dhou2v9oArr80ecyys90.jpg"><div class="cast-name">Яша Джексон</div><div class="cast-role">Julie</div></div><div class="cast-card"><img alt="Shona Tucker" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/yacfT8XoEzhwsUVWf45i2wM7ZlR.jpg"><div class="cast-name">Shona Tucker</div><div class="cast-role">Jeanette</div></div><div class="cast-card"><img alt="Кэтрин Босвелл" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/3PvkcVo74dxL4Z06a1roeECBMna.jpg"><div class="cast-name">Кэтрин Босвелл</div><div class="cast-role">Mindy</div></div></div></div>
       
+      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Люси Хейл" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/9meaYbWrMOpyIn3sWGTQXKGLiea.jpg"><div class="cast-name">Люси Хейл</div><div class="cast-role">Lucy Hutton</div></div><div class="cast-card"><img alt="Austin Stowell" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/At09XQpVXnChgedNsxu4ceR5W9i.jpg"><div class="cast-name">Austin Stowell</div><div class="cast-role">Joshua Templeman</div></div><div class="cast-card"><img alt="Корбин Бернсен" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/zkftLlEO5fmKmcKienRKw9Gx0U9.jpg"><div class="cast-name">Корбин Бернсен</div><div class="cast-role">Bexley</div></div><div class="cast-card"><img alt="Сакина Джаффри" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/9U6vixMcwkj8aEffy64UqsklHd.jpg"><div class="cast-name">Сакина Джаффри</div><div class="cast-role">Helen</div></div><div class="cast-card"><img alt="Damon Daunno" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/74IUBae1or44g9dRDXV9auVqzvW.jpg"><div class="cast-name">Damon Daunno</div><div class="cast-role">Danny</div></div><div class="cast-card"><img alt="Яша Джексон" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/knWVKB3Dhou2v9oArr80ecyys90.jpg"><div class="cast-name">Яша Джексон</div><div class="cast-role">Julie</div></div><div class="cast-card"><img alt="Shona Tucker" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/yacfT8XoEzhwsUVWf45i2wM7ZlR.jpg"><div class="cast-name">Shona Tucker</div><div class="cast-role">Jeanette</div></div><div class="cast-card"><img alt="Кэтрин Босвелл" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/3PvkcVo74dxL4Z06a1roeECBMna.jpg"><div class="cast-name">Кэтрин Босвелл</div><div class="cast-role">Mindy</div></div></div></div>
+      <div class="facts-section"><h3>Интересные факты</h3><ul><li>Съёмки фильма начались в Нью-Йорке 21 ноября 2019 года во время пандемии коронавируса, а закончились 23 декабря 2020 года.</li><li>Фильм снимали в период коронавирусных ограничений, и количество приглашённых на свадьбу пришлось уменьшить.</li></ul></div>
       
       <div class="similar-section"><h3>Похожее</h3><div class="similar-row"><a class="similar-card" href="../660120/"><img alt="Худший человек на свете" loading="lazy" src="../../posters/660120.webp"><span>Худший человек на свете</span></a><a class="similar-card" href="../449176/"><img alt="С любовью, Саймон" loading="lazy" src="../../posters/449176.webp"><span>С любовью, Саймон</span></a><a class="similar-card" href="../614945/"><img alt="Сообщения для Изабель" loading="lazy" src="../../posters/614945.webp"><span>Сообщения для Изабель</span></a><a class="similar-card" href="../382748/"><img alt="Старгёрл" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/5zRuN7MlO68pM3ouUzP8ccAgdZK.jpg"><span>Старгёрл</span></a><a class="similar-card" href="../313369/"><img alt="Ла-Ла Ленд" loading="lazy" src="../../posters/313369.webp"><span>Ла-Ла Ленд</span></a><a class="similar-card" href="../718032/"><img alt="Лакричная пицца" loading="lazy" src="../../posters/718032.webp"><span>Лакричная пицца</span></a></div></div>
     </div>
@@ -83,6 +84,8 @@
     <a href="/saved/"><span>♡</span>Избранное</a>
   </nav>
 
+  <script src="/effects.js?v=6aa8bc1c" defer></script>
+  <script src="/newyear.js?v=77e75501" defer></script>
   <script src="/film.js" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>

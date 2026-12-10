@@ -11,7 +11,9 @@
   <link rel="canonical" href="https://xn----7sbmqbckshk.xn--p1ai/collections/crime-heists/">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <link rel="stylesheet" href="/fonts/fonts.css?v=c67672fd">
-  <link rel="stylesheet" href="/style.css?v=37b887fe">
+  <link rel="stylesheet" href="/style.css?v=31796627">
+  <link rel="stylesheet" href="/effects.css?v=37a35a89">
+  <link rel="stylesheet" href="/newyear.css?v=7b53d303">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Дерзкий криминал, аферы и чёрный юмор — Что посмотреть?">
   <meta property="og:description" content="Фильмы Тарантино, Скорсезе и Гая Ричи: харизматичные гангстеры, гениальные ограбления и блестящие диалоги.">
@@ -24,13 +26,11 @@
   <header>
     <div class="wrap nav">
       <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
-      <nav class="navlinks">
-        <a href="/">Главная</a>
-        <a href="/catalog/">Каталог</a>
-        <a href="/nowplaying/">Обзор</a>
-        <a href="/collections/" class="active">Подборки</a>
-        <a href="/saved/">Избранное</a>
-      </nav>
+      <nav class="navlinks"><a href="/">Главная</a><a href="/catalog/">Каталог</a><a href="/nowplaying/">Обзор</a><a href="/collections/" class="active">Подборки</a><a href="/saved/">Избранное</a></nav>
+      <div class="navright">
+        <span class="favcount" id="favCount">0 В ИЗБРАННОМ</span>
+        <a class="iconbtn" href="/?focus=search" aria-label="Поиск" title="Поиск"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></a>
+      </div>
     </div>
   </header>
 
@@ -67,6 +67,8 @@
     <a href="/saved/"><span>♡</span>Избранное</a>
   </nav>
 
+  <script src="/effects.js?v=6aa8bc1c" defer></script>
+  <script src="/newyear.js?v=77e75501" defer></script>
   <script src="/film.js" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>

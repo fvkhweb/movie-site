@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; frame-src https://vk.com https://vkvideo.ru https://rutube.ru https://www.youtube.com https://mc.yandex.ru; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="max-image-preview:large">
   <title>Фанатик (2000) — Что посмотреть?</title>
@@ -11,7 +11,9 @@
   <link rel="canonical" href="https://xn----7sbmqbckshk.xn--p1ai/film/243/">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <link rel="stylesheet" href="/fonts/fonts.css?v=c67672fd">
-  <link rel="stylesheet" href="/style.css?v=37b887fe">
+  <link rel="stylesheet" href="/style.css?v=31796627">
+  <link rel="stylesheet" href="/effects.css?v=37a35a89">
+  <link rel="stylesheet" href="/newyear.css?v=7b53d303">
   <meta property="og:type" content="video.movie">
   <meta property="og:title" content="Фанатик (2000)">
   <meta property="og:description" content="Роб - истинный фанатик своего дела, но к сожалению, этим любимым делом оказывается не шпионская деятельность или полет в космос, а обычная продажа пластинок…">
@@ -20,24 +22,22 @@
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Movie", "name": "Фанатик", "url": "https://xn----7sbmqbckshk.xn--p1ai/film/243/", "image": "https://xn----7sbmqbckshk.xn--p1ai/posters/243.webp", "description": "Роб - истинный фанатик своего дела, но к сожалению, этим любимым делом оказывается не шпионская деятельность или полет в космос, а обычная продажа пластинок. Так же как эти пережитки прошлого, его будни спокойно идут по кругу.\n\nНо однажды игла его судьбы с визгом соскакивает: любимая девушка Роба ушла к другому! Теперь одержимому меломану придется прокрутить свою жизнь назад, чтобы найти фальшивую ноту, ведь где-то он должен был совершить ошибку.", "alternateName": "High Fidelity", "datePublished": "2000-03-17", "genre": ["драма", "комедия", "мелодрама", "музыка"], "director": [{"@type": "Person", "name": "Stephen Frears"}]}</script>
 </head>
-<body class="static">
+<body class="static film-page">
   <header>
     <div class="wrap nav">
       <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
-      <nav class="navlinks">
-        <a href="/">Главная</a>
-        <a href="/catalog/">Каталог</a>
-        <a href="/nowplaying/">Обзор</a>
-        <a href="/collections/">Подборки</a>
-        <a href="/saved/">Избранное</a>
-      </nav>
+      <nav class="navlinks"><a href="/">Главная</a><a href="/catalog/">Каталог</a><a href="/nowplaying/">Обзор</a><a href="/collections/">Подборки</a><a href="/saved/">Избранное</a></nav>
+      <div class="navright">
+        <span class="favcount" id="favCount">0 В ИЗБРАННОМ</span>
+        <a class="iconbtn" href="/?focus=search" aria-label="Поиск" title="Поиск"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></a>
+      </div>
     </div>
   </header>
 
-  <main>
-    <div class="wrap"><a class="film-back" href="/">← Все фильмы</a></div>
-
-    <div class="movie-head no-hero">
+  <main class="film-main">
+    <a class="movie-back" href="/" title="На главную">← Назад</a>
+    <div class="movie-hero"><img class="hero-art" alt="" src="https://wsrv.nl/?url=image.tmdb.org/t/p/original/tmP4COlAaowO0FniW30aatOcmMq.jpg&amp;w=1280&amp;output=webp&amp;q=80" data-fallback="https://images.weserv.nl/?url=image.tmdb.org/t/p/original/tmP4COlAaowO0FniW30aatOcmMq.jpg&amp;w=1280&amp;output=webp&amp;q=80|https://imagetmdb.com/t/p/w1280/tmP4COlAaowO0FniW30aatOcmMq.jpg|https://cdn.statically.io/img/image.tmdb.org/t/p/w1280/tmP4COlAaowO0FniW30aatOcmMq.jpg|https://image.tmdb.org/t/p/w1280/tmP4COlAaowO0FniW30aatOcmMq.jpg|https://avatars.mds.yandex.net/get-kinopoisk-image/1900788/e90e339f-ec64-4199-a9f8-ab4ebe309e5d960x540|https://avatars.mds.yandex.net/get-kinopoisk-image/1900788/e90e339f-ec64-4199-a9f8-ab4ebe309e5d/orig"><div class="hero-shade"></div></div>
+    <div class="movie-head">
       <img class="hero-thumb" src="../../posters/243.webp" alt="Фанатик">
       <div class="hero-text">
         <h1>Фанатик</h1>
@@ -46,7 +46,8 @@
         <div class="movie-meta-strip"><div class="mi-row"><span class="mi score mid">★ 7.1</span><span class="mi kp mid">КП 6.8</span><span class="mi">2000</span><span class="mi">1 ч 53 мин</span></div><div class="mi-row"><span class="mi">Великобритания</span><span class="mi">США</span></div></div>
         <div class="chips"><span class="chip">драма</span><span class="chip">комедия</span><span class="chip">мелодрама</span><span class="chip">музыка</span></div>
         <div class="movie-actions">
-          <a class="primary" href="https://www.youtube.com/watch?v=RfK3frV-UUQ" target="_blank" rel="noopener">▶ Трейлер</a>
+          <button class="fav-btn" data-fav="243" type="button" title="В избранное" aria-label="В избранное" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>В избранное</span></button>
+          <a class="primary trailer-btn" href="https://www.youtube.com/watch?v=RfK3frV-UUQ" target="_blank" rel="noopener" data-trailer="RfK3frV-UUQ" data-trailer-rutube="" data-trailer-vk="">▶ Трейлер</a>
           <button class="movie-action" type="button" data-share-link="https://найди-кино.рф/film/243/">Поделиться</button>
         </div>
       </div>
@@ -56,9 +57,9 @@
       <div class="overview-block"><p class="overview">Роб - истинный фанатик своего дела, но к сожалению, этим любимым делом оказывается не шпионская деятельность или полет в космос, а обычная продажа пластинок. Так же как эти пережитки прошлого, его будни спокойно идут по кругу.
 
 Но однажды игла его судьбы с визгом соскакивает: любимая девушка Роба ушла к другому! Теперь одержимому меломану придется прокрутить свою жизнь назад, чтобы найти фальшивую ноту, ведь где-то он должен был совершить ошибку.</p></div>
-      <div class="facts-section"><h3>Интересные факты</h3><ul><li>Фильм снят по мотивам романа Ника Хорнби «Hi-Fi» (High Fidelity, 1995).</li><li>Сценаристы, включая Джона Кьюсака, писали сценарий под Джека Блэка в роли Барри. Тот чуть было не отказался сниматься в этом фильме, но вовремя передумал.</li><li>Поначалу Джон Кьюсак хотел, чтобы в эпизодической роли Брюса Спрингстина сыграл Боб Дилан, но заполучить в фильм Дилана оказалось невозможным.</li></ul></div>
-      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Джон Кьюсак" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/aCwCx6JU7Jxbg6Q1ygcnLY750le.jpg"><div class="cast-name">Джон Кьюсак</div><div class="cast-role">Rob</div></div><div class="cast-card"><img alt="Iben Hjejle" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/7eowXOGOSYlg1T6RWmJizLQKFJE.jpg"><div class="cast-name">Iben Hjejle</div><div class="cast-role">Laura</div></div><div class="cast-card"><img alt="Тодд Луисо" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/dkvuAxxXoCqGQrPNYHlELxL75q2.jpg"><div class="cast-name">Тодд Луисо</div><div class="cast-role">Dick</div></div><div class="cast-card"><img alt="Джек Блэк" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/rtCx0fiYxJVhzXXdwZE2XRTfIKE.jpg"><div class="cast-name">Джек Блэк</div><div class="cast-role">Barry</div></div><div class="cast-card"><img alt="Лиза Боне" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/o9S5oHpNnQAv3miXQ9kfbkCzOcU.jpg"><div class="cast-name">Лиза Боне</div><div class="cast-role">Marie De Salle</div></div><div class="cast-card"><img alt="Кэтрин Зета-Джонс" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/2fAo0jWy8zPl9jgR4DH5nLyL8Xa.jpg"><div class="cast-name">Кэтрин Зета-Джонс</div><div class="cast-role">Charlie</div></div><div class="cast-card"><img alt="Джоан Кьюсак" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/59UIeHZFYrKyP20lXqijtfTXglO.jpg"><div class="cast-name">Джоан Кьюсак</div><div class="cast-role">Liz</div></div><div class="cast-card"><img alt="Тим Роббинс" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/3FfJMIVwXgsIXbAT8ECBSZJAncR.jpg"><div class="cast-name">Тим Роббинс</div><div class="cast-role">Ian</div></div></div></div>
       
+      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Джон Кьюсак" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/aCwCx6JU7Jxbg6Q1ygcnLY750le.jpg"><div class="cast-name">Джон Кьюсак</div><div class="cast-role">Rob</div></div><div class="cast-card"><img alt="Iben Hjejle" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/7eowXOGOSYlg1T6RWmJizLQKFJE.jpg"><div class="cast-name">Iben Hjejle</div><div class="cast-role">Laura</div></div><div class="cast-card"><img alt="Тодд Луисо" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/dkvuAxxXoCqGQrPNYHlELxL75q2.jpg"><div class="cast-name">Тодд Луисо</div><div class="cast-role">Dick</div></div><div class="cast-card"><img alt="Джек Блэк" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/rtCx0fiYxJVhzXXdwZE2XRTfIKE.jpg"><div class="cast-name">Джек Блэк</div><div class="cast-role">Barry</div></div><div class="cast-card"><img alt="Лиза Боне" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/o9S5oHpNnQAv3miXQ9kfbkCzOcU.jpg"><div class="cast-name">Лиза Боне</div><div class="cast-role">Marie De Salle</div></div><div class="cast-card"><img alt="Кэтрин Зета-Джонс" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/2fAo0jWy8zPl9jgR4DH5nLyL8Xa.jpg"><div class="cast-name">Кэтрин Зета-Джонс</div><div class="cast-role">Charlie</div></div><div class="cast-card"><img alt="Джоан Кьюсак" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/59UIeHZFYrKyP20lXqijtfTXglO.jpg"><div class="cast-name">Джоан Кьюсак</div><div class="cast-role">Liz</div></div><div class="cast-card"><img alt="Тим Роббинс" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/3FfJMIVwXgsIXbAT8ECBSZJAncR.jpg"><div class="cast-name">Тим Роббинс</div><div class="cast-role">Ian</div></div></div></div>
+      <div class="facts-section"><h3>Интересные факты</h3><ul><li>Фильм снят по мотивам романа Ника Хорнби «Hi-Fi» (High Fidelity, 1995).</li><li>Сценаристы, включая Джона Кьюсака, писали сценарий под Джека Блэка в роли Барри. Тот чуть было не отказался сниматься в этом фильме, но вовремя передумал.</li><li>Поначалу Джон Кьюсак хотел, чтобы в эпизодической роли Брюса Спрингстина сыграл Боб Дилан, но заполучить в фильм Дилана оказалось невозможным.</li></ul></div>
       
       <div class="similar-section"><h3>Похожее</h3><div class="similar-row"><a class="similar-card" href="../11854/"><img alt="Всё в жизни бывает" loading="lazy" src="../../posters/11854.webp"><span>Всё в жизни бывает</span></a><a class="similar-card" href="../198277/"><img alt="Хоть раз в жизни" loading="lazy" src="../../posters/198277.webp"><span>Хоть раз в жизни</span></a><a class="similar-card" href="../6282/"><img alt="Бар «Гадкий койот»" loading="lazy" src="../../posters/6282.webp"><span>Бар «Гадкий койот»</span></a><a class="similar-card" href="../80585/"><img alt="Рок на века" loading="lazy" src="../../posters/80585.webp"><span>Рок на века</span></a><a class="similar-card" href="../13497/"><img alt="Барабанная дробь" loading="lazy" src="https://m.media-amazon.com/images/M/MV5BNDU1NzBmZDEtYWU3Yi00NjEyLWJiMTYtN2ZjMGViZGRkMTQ5XkEyXkFqcGc@._V1_QL75_UX380_CR0,4,380,562_.jpg"><span>Барабанная дробь</span></a><a class="similar-card" href="../206296/"><img alt="Последние пять лет" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/w8pN2QAw7xeXrB3FQ6F8AsMo4cf.jpg"><span>Последние пять лет</span></a></div></div>
     </div>
@@ -85,6 +86,8 @@
     <a href="/saved/"><span>♡</span>Избранное</a>
   </nav>
 
+  <script src="/effects.js?v=6aa8bc1c" defer></script>
+  <script src="/newyear.js?v=77e75501" defer></script>
   <script src="/film.js" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>

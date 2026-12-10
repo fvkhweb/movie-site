@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; frame-src https://vk.com https://vkvideo.ru https://rutube.ru https://www.youtube.com https://mc.yandex.ru; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="max-image-preview:large">
   <title>Это всё он (2021) — Что посмотреть?</title>
@@ -11,7 +11,9 @@
   <link rel="canonical" href="https://xn----7sbmqbckshk.xn--p1ai/film/347626/">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <link rel="stylesheet" href="/fonts/fonts.css?v=c67672fd">
-  <link rel="stylesheet" href="/style.css?v=37b887fe">
+  <link rel="stylesheet" href="/style.css?v=31796627">
+  <link rel="stylesheet" href="/effects.css?v=37a35a89">
+  <link rel="stylesheet" href="/newyear.css?v=7b53d303">
   <meta property="og:type" content="video.movie">
   <meta property="og:title" content="Это всё он (2021)">
   <meta property="og:description" content="Популярная девушка-имиджмейкер на спор берется превратить невзрачного одноклассника в короля выпускного бала.">
@@ -20,24 +22,22 @@
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Movie", "name": "Это всё он", "url": "https://xn----7sbmqbckshk.xn--p1ai/film/347626/", "image": "https://xn----7sbmqbckshk.xn--p1ai/posters/347626.webp", "description": "Популярная девушка-имиджмейкер на спор берется превратить невзрачного одноклассника в короля выпускного бала.", "alternateName": "He's All That", "datePublished": "2021-08-27", "genre": ["комедия", "мелодрама"], "director": [{"@type": "Person", "name": "Марк Уотерс"}]}</script>
 </head>
-<body class="static">
+<body class="static film-page">
   <header>
     <div class="wrap nav">
       <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
-      <nav class="navlinks">
-        <a href="/">Главная</a>
-        <a href="/catalog/">Каталог</a>
-        <a href="/nowplaying/">Обзор</a>
-        <a href="/collections/">Подборки</a>
-        <a href="/saved/">Избранное</a>
-      </nav>
+      <nav class="navlinks"><a href="/">Главная</a><a href="/catalog/">Каталог</a><a href="/nowplaying/">Обзор</a><a href="/collections/">Подборки</a><a href="/saved/">Избранное</a></nav>
+      <div class="navright">
+        <span class="favcount" id="favCount">0 В ИЗБРАННОМ</span>
+        <a class="iconbtn" href="/?focus=search" aria-label="Поиск" title="Поиск"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></a>
+      </div>
     </div>
   </header>
 
-  <main>
-    <div class="wrap"><a class="film-back" href="/">← Все фильмы</a></div>
-
-    <div class="movie-head no-hero">
+  <main class="film-main">
+    <a class="movie-back" href="/" title="На главную">← Назад</a>
+    <div class="movie-hero"><img class="hero-art" alt="" src="https://wsrv.nl/?url=image.tmdb.org/t/p/original/nYQ0fT0xg4HeGWiXGuwSldJNAsJ.jpg&amp;w=1280&amp;output=webp&amp;q=80" data-fallback="https://images.weserv.nl/?url=image.tmdb.org/t/p/original/nYQ0fT0xg4HeGWiXGuwSldJNAsJ.jpg&amp;w=1280&amp;output=webp&amp;q=80|https://imagetmdb.com/t/p/w1280/nYQ0fT0xg4HeGWiXGuwSldJNAsJ.jpg|https://cdn.statically.io/img/image.tmdb.org/t/p/w1280/nYQ0fT0xg4HeGWiXGuwSldJNAsJ.jpg|https://image.tmdb.org/t/p/w1280/nYQ0fT0xg4HeGWiXGuwSldJNAsJ.jpg"><div class="hero-shade"></div></div>
+    <div class="movie-head">
       <img class="hero-thumb" src="../../posters/347626.webp" alt="Это всё он">
       <div class="hero-text">
         <h1>Это всё он</h1>
@@ -46,7 +46,8 @@
         <div class="movie-meta-strip"><div class="mi-row"><span class="mi score bad">★ 4.4</span><span class="mi kp mid">КП 6.3</span><span class="mi">2021</span><span class="mi">1 ч 28 мин</span></div><div class="mi-row"><span class="mi">США</span></div></div>
         <div class="chips"><span class="chip">комедия</span><span class="chip">мелодрама</span></div>
         <div class="movie-actions">
-          <a class="primary" href="https://www.youtube.com/watch?v=XqTPaRz8Nx8" target="_blank" rel="noopener">▶ Трейлер</a>
+          <button class="fav-btn" data-fav="347626" type="button" title="В избранное" aria-label="В избранное" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>В избранное</span></button>
+          <a class="primary trailer-btn" href="https://www.youtube.com/watch?v=XqTPaRz8Nx8" target="_blank" rel="noopener" data-trailer="XqTPaRz8Nx8" data-trailer-rutube="" data-trailer-vk="">▶ Трейлер</a>
           <button class="movie-action" type="button" data-share-link="https://найди-кино.рф/film/347626/">Поделиться</button>
         </div>
       </div>
@@ -54,9 +55,9 @@
 
     <div class="wrap movie-page-body">
       <div class="overview-block"><p class="overview">Популярная девушка-имиджмейкер на спор берется превратить невзрачного одноклассника в короля выпускного бала.</p></div>
-      <div class="facts-section"><h3>Интересные факты</h3><ul><li>В общей сложности Мэттью Лиллард (он сыграл директора Боша) провёл на съёмочной площадке всего 30 минут.</li><li>В одной из сцен во время выпускного показана Рэйчел Ли Кук (она сыграла Анну Сойер), которая слышит кавер на песню «Kiss Me» группы Sixpence None the Richer и пытается вспомнить, где эту песню уже слышала. Это отсылка к комедийной мелодраме Роберта Искова «Это всё она» (1998), где тоже играла Кук, и где звучала песня «Kiss Me» в оригинальном исполнении.</li></ul></div>
-      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Эддисон Рэй" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/ceDjdIrbtk36AJ0s5JOJpQuMWVd.jpg"><div class="cast-name">Эддисон Рэй</div><div class="cast-role">Padgett Sawyer</div></div><div class="cast-card"><img alt="Тэннер Бьюкенен" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/5GHr8DgXHVFmStkKxcDXRASgQjQ.jpg"><div class="cast-name">Тэннер Бьюкенен</div><div class="cast-role">Cameron Kweller</div></div><div class="cast-card"><img alt="Мэдисон Петтис" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/qhrDS8fupTeIknYBOfwMRBsWScF.jpg"><div class="cast-name">Мэдисон Петтис</div><div class="cast-role">Alden</div></div><div class="cast-card"><img alt="Рэйчел Ли Кук" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/3ylMsV6dqo5ojKjuMz9xvkEreAA.jpg"><div class="cast-name">Рэйчел Ли Кук</div><div class="cast-role">Anna Sawyer</div></div><div class="cast-card"><img alt="Мэттью Лиллард" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/mIEKAfe0iC41RDXibbTy48LtNOi.jpg"><div class="cast-name">Мэттью Лиллард</div><div class="cast-role">Principal Bosch</div></div><div class="cast-card"><img alt="Peyton Meyer" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/cIw99XCCWj5fg6xLODVJpRfGQq9.jpg"><div class="cast-name">Peyton Meyer</div><div class="cast-role">Jordan Van Draanen</div></div><div class="cast-card"><img alt="Изабелла Кроветти" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/mPqBma3gpJXnwwbdBz9MeA9ZC1u.jpg"><div class="cast-name">Изабелла Кроветти</div><div class="cast-role">Brin Kweller</div></div><div class="cast-card"><img alt="Annie Jacob" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/uiYScuZWrZaWSVl0dzBaQBho2qy.jpg"><div class="cast-name">Annie Jacob</div><div class="cast-role">Nisha</div></div></div></div>
       
+      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Эддисон Рэй" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/ceDjdIrbtk36AJ0s5JOJpQuMWVd.jpg"><div class="cast-name">Эддисон Рэй</div><div class="cast-role">Padgett Sawyer</div></div><div class="cast-card"><img alt="Тэннер Бьюкенен" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/5GHr8DgXHVFmStkKxcDXRASgQjQ.jpg"><div class="cast-name">Тэннер Бьюкенен</div><div class="cast-role">Cameron Kweller</div></div><div class="cast-card"><img alt="Мэдисон Петтис" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/qhrDS8fupTeIknYBOfwMRBsWScF.jpg"><div class="cast-name">Мэдисон Петтис</div><div class="cast-role">Alden</div></div><div class="cast-card"><img alt="Рэйчел Ли Кук" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/3ylMsV6dqo5ojKjuMz9xvkEreAA.jpg"><div class="cast-name">Рэйчел Ли Кук</div><div class="cast-role">Anna Sawyer</div></div><div class="cast-card"><img alt="Мэттью Лиллард" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/mIEKAfe0iC41RDXibbTy48LtNOi.jpg"><div class="cast-name">Мэттью Лиллард</div><div class="cast-role">Principal Bosch</div></div><div class="cast-card"><img alt="Peyton Meyer" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/cIw99XCCWj5fg6xLODVJpRfGQq9.jpg"><div class="cast-name">Peyton Meyer</div><div class="cast-role">Jordan Van Draanen</div></div><div class="cast-card"><img alt="Изабелла Кроветти" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/mPqBma3gpJXnwwbdBz9MeA9ZC1u.jpg"><div class="cast-name">Изабелла Кроветти</div><div class="cast-role">Brin Kweller</div></div><div class="cast-card"><img alt="Annie Jacob" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/uiYScuZWrZaWSVl0dzBaQBho2qy.jpg"><div class="cast-name">Annie Jacob</div><div class="cast-role">Nisha</div></div></div></div>
+      <div class="facts-section"><h3>Интересные факты</h3><ul><li>В общей сложности Мэттью Лиллард (он сыграл директора Боша) провёл на съёмочной площадке всего 30 минут.</li><li>В одной из сцен во время выпускного показана Рэйчел Ли Кук (она сыграла Анну Сойер), которая слышит кавер на песню «Kiss Me» группы Sixpence None the Richer и пытается вспомнить, где эту песню уже слышала. Это отсылка к комедийной мелодраме Роберта Искова «Это всё она» (1998), где тоже играла Кук, и где звучала песня «Kiss Me» в оригинальном исполнении.</li></ul></div>
       
       <div class="similar-section"><h3>Похожее</h3><div class="similar-row"><a class="similar-card" href="../9007/"><img alt="Между небом и землёй" loading="lazy" src="../../posters/9007.webp"><span>Между небом и землёй</span></a><a class="similar-card" href="../12556/"><img alt="Призраки бывших подружек" loading="lazy" src="../../posters/12556.webp"><span>Призраки бывших подружек</span></a><a class="similar-card" href="../1181678/"><img alt="Хочешь быть моим сыном?" loading="lazy" src="../../posters/1181678.webp"><span>Хочешь быть моим сыном?</span></a><a class="similar-card" href="../1632181/"><img alt="Socias por accidente" loading="lazy" src="../../posters/1632181.webp"><span>Socias por accidente</span></a><a class="similar-card" href="../660120/"><img alt="Худший человек на свете" loading="lazy" src="../../posters/660120.webp"><span>Худший человек на свете</span></a><a class="similar-card" href="../930094/"><img alt="Красный, белый и королевский синий" loading="lazy" src="../../posters/930094.webp"><span>Красный, белый и королевский синий</span></a></div></div>
     </div>
@@ -83,6 +84,8 @@
     <a href="/saved/"><span>♡</span>Избранное</a>
   </nav>
 
+  <script src="/effects.js?v=6aa8bc1c" defer></script>
+  <script src="/newyear.js?v=77e75501" defer></script>
   <script src="/film.js" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>

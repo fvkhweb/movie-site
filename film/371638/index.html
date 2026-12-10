@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; frame-src https://vk.com https://vkvideo.ru https://rutube.ru https://www.youtube.com https://mc.yandex.ru; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="max-image-preview:large">
   <title>Горе-творец (2017) — Что посмотреть?</title>
@@ -11,7 +11,9 @@
   <link rel="canonical" href="https://xn----7sbmqbckshk.xn--p1ai/film/371638/">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <link rel="stylesheet" href="/fonts/fonts.css?v=c67672fd">
-  <link rel="stylesheet" href="/style.css?v=37b887fe">
+  <link rel="stylesheet" href="/style.css?v=31796627">
+  <link rel="stylesheet" href="/effects.css?v=37a35a89">
+  <link rel="stylesheet" href="/newyear.css?v=7b53d303">
   <meta property="og:type" content="video.movie">
   <meta property="og:title" content="Горе-творец (2017)">
   <meta property="og:description" content="Начинающий актёр-красавец Грэг на актерских курсах знакомится с эксцентричным Томми Вайсо. У новых друзей совсем немного общего, кроме любви к актерству и…">
@@ -20,24 +22,22 @@
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Movie", "name": "Горе-творец", "url": "https://xn----7sbmqbckshk.xn--p1ai/film/371638/", "image": "https://xn----7sbmqbckshk.xn--p1ai/posters/371638.webp", "description": "Начинающий актёр-красавец Грэг на актерских курсах знакомится с эксцентричным Томми Вайсо. У новых друзей совсем немного общего, кроме любви к актерству и желания самовыражаться, поэтому парочка отправляется покорять Голливуд.", "alternateName": "The Disaster Artist", "datePublished": "2017-03-12", "genre": ["комедия", "драма"], "director": [{"@type": "Person", "name": "Джеймс Франко"}]}</script>
 </head>
-<body class="static">
+<body class="static film-page">
   <header>
     <div class="wrap nav">
       <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
-      <nav class="navlinks">
-        <a href="/">Главная</a>
-        <a href="/catalog/">Каталог</a>
-        <a href="/nowplaying/">Обзор</a>
-        <a href="/collections/">Подборки</a>
-        <a href="/saved/">Избранное</a>
-      </nav>
+      <nav class="navlinks"><a href="/">Главная</a><a href="/catalog/">Каталог</a><a href="/nowplaying/">Обзор</a><a href="/collections/">Подборки</a><a href="/saved/">Избранное</a></nav>
+      <div class="navright">
+        <span class="favcount" id="favCount">0 В ИЗБРАННОМ</span>
+        <a class="iconbtn" href="/?focus=search" aria-label="Поиск" title="Поиск"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></a>
+      </div>
     </div>
   </header>
 
-  <main>
-    <div class="wrap"><a class="film-back" href="/">← Все фильмы</a></div>
-
-    <div class="movie-head no-hero">
+  <main class="film-main">
+    <a class="movie-back" href="/" title="На главную">← Назад</a>
+    <div class="movie-hero"><img class="hero-art" alt="" src="https://wsrv.nl/?url=image.tmdb.org/t/p/original/1hdorswm5HPxb81xq84H9gqveUq.jpg&amp;w=1280&amp;output=webp&amp;q=80" data-fallback="https://images.weserv.nl/?url=image.tmdb.org/t/p/original/1hdorswm5HPxb81xq84H9gqveUq.jpg&amp;w=1280&amp;output=webp&amp;q=80|https://imagetmdb.com/t/p/w1280/1hdorswm5HPxb81xq84H9gqveUq.jpg|https://cdn.statically.io/img/image.tmdb.org/t/p/w1280/1hdorswm5HPxb81xq84H9gqveUq.jpg|https://image.tmdb.org/t/p/w1280/1hdorswm5HPxb81xq84H9gqveUq.jpg"><div class="hero-shade"></div></div>
+    <div class="movie-head">
       <img class="hero-thumb" src="../../posters/371638.webp" alt="Горе-творец">
       <div class="hero-text">
         <h1>Горе-творец</h1>
@@ -46,7 +46,8 @@
         <div class="movie-meta-strip"><div class="mi-row"><span class="mi score mid">★ 7.3</span><span class="mi kp good">КП 7.6</span><span class="mi">2017</span><span class="mi">1 ч 44 мин</span></div><div class="mi-row"><span class="mi">США</span></div></div>
         <div class="chips"><span class="chip">комедия</span><span class="chip">драма</span></div>
         <div class="movie-actions">
-          <a class="primary" href="https://www.youtube.com/watch?v=sPSJYXi7BWA" target="_blank" rel="noopener">▶ Трейлер</a>
+          <button class="fav-btn" data-fav="371638" type="button" title="В избранное" aria-label="В избранное" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>В избранное</span></button>
+          <a class="primary trailer-btn" href="https://www.youtube.com/watch?v=sPSJYXi7BWA" target="_blank" rel="noopener" data-trailer="sPSJYXi7BWA" data-trailer-rutube="" data-trailer-vk="">▶ Трейлер</a>
           <button class="movie-action" type="button" data-share-link="https://найди-кино.рф/film/371638/">Поделиться</button>
         </div>
       </div>
@@ -54,9 +55,9 @@
 
     <div class="wrap movie-page-body">
       <div class="overview-block"><p class="overview">Начинающий актёр-красавец Грэг на актерских курсах знакомится с эксцентричным Томми Вайсо. У новых друзей совсем немного общего, кроме любви к актерству и желания самовыражаться, поэтому парочка отправляется покорять Голливуд.</p></div>
-      <div class="facts-section"><h3>Интересные факты</h3><ul><li>Фильм снят по автобиографической книге Грега Сестеро, соавтора и лучшего друга Томми Вайсо. По словам Сестеро, Вайсо когда-то сказал ему, что лишь два актера смогут сыграть его в киноадаптации – Джеймс Франко или Джонни Депп.</li><li>Зак Эфрон ростом 172 сантиметра играет персонажа с ростом 190 сантиметров, а Дэйв Франко при росте в 170 см — Грега Сестеро, рост которого — 188 см.</li><li>Джеймс Франко описал проект как смесь «Ночей в стиле Буги» и «Мастера».</li></ul></div>
-      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Дэйв Франко" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/nMROwyhekhgV5jU9TLQQAsjpNdw.jpg"><div class="cast-name">Дэйв Франко</div><div class="cast-role">Greg / &#x27;Mark&#x27;</div></div><div class="cast-card"><img alt="Джеймс Франко" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/bjmAntHGiibLZixH8nTNVBzaFQn.jpg"><div class="cast-name">Джеймс Франко</div><div class="cast-role">Tommy / &#x27;Johnny&#x27;</div></div><div class="cast-card"><img alt="Сет Роген" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/nYl9bvQzaPQLzlf0wf75clLN6Hi.jpg"><div class="cast-name">Сет Роген</div><div class="cast-role">Sandy</div></div><div class="cast-card"><img alt="Эри Грейнор" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/7qJNAda6uPPwIruMBmQ0u2PCkp9.jpg"><div class="cast-name">Эри Грейнор</div><div class="cast-role">Juliette / &#x27;Lisa&#x27;</div></div><div class="cast-card"><img alt="Элисон Бри" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/uu16GiwYblS6IJV3o4qFSLWKXOC.jpg"><div class="cast-name">Элисон Бри</div><div class="cast-role">Amber</div></div><div class="cast-card"><img alt="Джеки Уивер" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/zalCqZnNQMKseFmwQwOlLrl3w2P.jpg"><div class="cast-name">Джеки Уивер</div><div class="cast-role">Carolyn / &#x27;Claudette&#x27;</div></div><div class="cast-card"><img alt="Пол Шир" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/76c6ieidSECRslxVX4ZA5WBdz40.jpg"><div class="cast-name">Пол Шир</div><div class="cast-role">Raphael</div></div><div class="cast-card"><img alt="Зак Эфрон" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/6yL3AGhT3QBQBY6SSWIFWwdQySl.jpg"><div class="cast-name">Зак Эфрон</div><div class="cast-role">Dan / &#x27;Chris-R&#x27;</div></div></div></div>
       
+      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Дэйв Франко" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/nMROwyhekhgV5jU9TLQQAsjpNdw.jpg"><div class="cast-name">Дэйв Франко</div><div class="cast-role">Greg / &#x27;Mark&#x27;</div></div><div class="cast-card"><img alt="Джеймс Франко" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/bjmAntHGiibLZixH8nTNVBzaFQn.jpg"><div class="cast-name">Джеймс Франко</div><div class="cast-role">Tommy / &#x27;Johnny&#x27;</div></div><div class="cast-card"><img alt="Сет Роген" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/nYl9bvQzaPQLzlf0wf75clLN6Hi.jpg"><div class="cast-name">Сет Роген</div><div class="cast-role">Sandy</div></div><div class="cast-card"><img alt="Эри Грейнор" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/7qJNAda6uPPwIruMBmQ0u2PCkp9.jpg"><div class="cast-name">Эри Грейнор</div><div class="cast-role">Juliette / &#x27;Lisa&#x27;</div></div><div class="cast-card"><img alt="Элисон Бри" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/uu16GiwYblS6IJV3o4qFSLWKXOC.jpg"><div class="cast-name">Элисон Бри</div><div class="cast-role">Amber</div></div><div class="cast-card"><img alt="Джеки Уивер" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/zalCqZnNQMKseFmwQwOlLrl3w2P.jpg"><div class="cast-name">Джеки Уивер</div><div class="cast-role">Carolyn / &#x27;Claudette&#x27;</div></div><div class="cast-card"><img alt="Пол Шир" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/76c6ieidSECRslxVX4ZA5WBdz40.jpg"><div class="cast-name">Пол Шир</div><div class="cast-role">Raphael</div></div><div class="cast-card"><img alt="Зак Эфрон" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/6yL3AGhT3QBQBY6SSWIFWwdQySl.jpg"><div class="cast-name">Зак Эфрон</div><div class="cast-role">Dan / &#x27;Chris-R&#x27;</div></div></div></div>
+      <div class="facts-section"><h3>Интересные факты</h3><ul><li>Фильм снят по автобиографической книге Грега Сестеро, соавтора и лучшего друга Томми Вайсо. По словам Сестеро, Вайсо когда-то сказал ему, что лишь два актера смогут сыграть его в киноадаптации – Джеймс Франко или Джонни Депп.</li><li>Зак Эфрон ростом 172 сантиметра играет персонажа с ростом 190 сантиметров, а Дэйв Франко при росте в 170 см — Грега Сестеро, рост которого — 188 см.</li><li>Джеймс Франко описал проект как смесь «Ночей в стиле Буги» и «Мастера».</li></ul></div>
       
       <div class="similar-section"><h3>Похожее</h3><div class="similar-row"><a class="similar-card" href="../496243/"><img alt="Паразиты" loading="lazy" src="../../posters/496243.webp"><span>Паразиты</span></a><a class="similar-card" href="../490132/"><img alt="Зелёная книга" loading="lazy" src="../../posters/490132.webp"><span>Зелёная книга</span></a><a class="similar-card" href="../597922/"><img alt="За пивом!" loading="lazy" src="../../posters/597922.webp"><span>За пивом!</span></a><a class="similar-card" href="../40807/"><img alt="Жизнь прекрасна" loading="lazy" src="../../posters/40807.webp"><span>Жизнь прекрасна</span></a><a class="similar-card" href="../301351/"><img alt="128 ударов сердца в минуту" loading="lazy" src="../../posters/301351.webp"><span>128 ударов сердца в минуту</span></a><a class="similar-card" href="../82693/"><img alt="Мой парень – псих" loading="lazy" src="../../posters/82693.webp"><span>Мой парень – псих</span></a></div></div>
     </div>
@@ -83,6 +84,8 @@
     <a href="/saved/"><span>♡</span>Избранное</a>
   </nav>
 
+  <script src="/effects.js?v=6aa8bc1c" defer></script>
+  <script src="/newyear.js?v=77e75501" defer></script>
   <script src="/film.js" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>

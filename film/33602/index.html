@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; frame-src https://vk.com https://vkvideo.ru https://rutube.ru https://www.youtube.com https://mc.yandex.ru; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="max-image-preview:large">
   <title>Тэмпл Грандин (2010) — Что посмотреть?</title>
@@ -11,7 +11,9 @@
   <link rel="canonical" href="https://xn----7sbmqbckshk.xn--p1ai/film/33602/">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <link rel="stylesheet" href="/fonts/fonts.css?v=c67672fd">
-  <link rel="stylesheet" href="/style.css?v=37b887fe">
+  <link rel="stylesheet" href="/style.css?v=31796627">
+  <link rel="stylesheet" href="/effects.css?v=37a35a89">
+  <link rel="stylesheet" href="/newyear.css?v=7b53d303">
   <meta property="og:type" content="video.movie">
   <meta property="og:title" content="Тэмпл Грандин (2010)">
   <meta property="og:description" content="История Тэмпл Грандин — аутистки, которая стала одной из ведущих учёных в области животноводства и по гуманному обращению со скотом.">
@@ -20,24 +22,22 @@
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Movie", "name": "Тэмпл Грандин", "url": "https://xn----7sbmqbckshk.xn--p1ai/film/33602/", "image": "https://wsrv.nl/?url=image.tmdb.org/t/p/w342/gQhQ6yEkUkDDo1zugpq46PJN8xZ.jpg", "description": "История Тэмпл Грандин — аутистки, которая стала одной из ведущих учёных в области животноводства и по гуманному обращению со скотом.", "alternateName": "Temple Grandin", "datePublished": "2010-02-06", "genre": ["драма", "история"], "director": [{"@type": "Person", "name": "Mick Jackson"}]}</script>
 </head>
-<body class="static">
+<body class="static film-page">
   <header>
     <div class="wrap nav">
       <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
-      <nav class="navlinks">
-        <a href="/">Главная</a>
-        <a href="/catalog/">Каталог</a>
-        <a href="/nowplaying/">Обзор</a>
-        <a href="/collections/">Подборки</a>
-        <a href="/saved/">Избранное</a>
-      </nav>
+      <nav class="navlinks"><a href="/">Главная</a><a href="/catalog/">Каталог</a><a href="/nowplaying/">Обзор</a><a href="/collections/">Подборки</a><a href="/saved/">Избранное</a></nav>
+      <div class="navright">
+        <span class="favcount" id="favCount">0 В ИЗБРАННОМ</span>
+        <a class="iconbtn" href="/?focus=search" aria-label="Поиск" title="Поиск"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></a>
+      </div>
     </div>
   </header>
 
-  <main>
-    <div class="wrap"><a class="film-back" href="/">← Все фильмы</a></div>
-
-    <div class="movie-head no-hero">
+  <main class="film-main">
+    <a class="movie-back" href="/" title="На главную">← Назад</a>
+    <div class="movie-hero"><img class="hero-art" alt="" src="https://wsrv.nl/?url=image.tmdb.org/t/p/original/aCURY1tNUkvrNnjw5qYJXTUp7z.jpg&amp;w=1280&amp;output=webp&amp;q=80" data-fallback="https://images.weserv.nl/?url=image.tmdb.org/t/p/original/aCURY1tNUkvrNnjw5qYJXTUp7z.jpg&amp;w=1280&amp;output=webp&amp;q=80|https://imagetmdb.com/t/p/w1280/aCURY1tNUkvrNnjw5qYJXTUp7z.jpg|https://cdn.statically.io/img/image.tmdb.org/t/p/w1280/aCURY1tNUkvrNnjw5qYJXTUp7z.jpg|https://image.tmdb.org/t/p/w1280/aCURY1tNUkvrNnjw5qYJXTUp7z.jpg"><div class="hero-shade"></div></div>
+    <div class="movie-head">
       <img class="hero-thumb" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/gQhQ6yEkUkDDo1zugpq46PJN8xZ.jpg" alt="Тэмпл Грандин">
       <div class="hero-text">
         <h1>Тэмпл Грандин</h1>
@@ -46,6 +46,7 @@
         <div class="movie-meta-strip"><div class="mi-row"><span class="mi score good">★ 7.9</span><span class="mi kp good">КП 8.1</span><span class="mi">2010</span><span class="mi">1 ч 48 мин</span></div><div class="mi-row"><span class="mi">США</span></div></div>
         <div class="chips"><span class="chip">драма</span><span class="chip">история</span></div>
         <div class="movie-actions">
+          <button class="fav-btn" data-fav="33602" type="button" title="В избранное" aria-label="В избранное" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>В избранное</span></button>
           
           <button class="movie-action" type="button" data-share-link="https://найди-кино.рф/film/33602/">Поделиться</button>
         </div>
@@ -54,9 +55,9 @@
 
     <div class="wrap movie-page-body">
       <div class="overview-block"><p class="overview">История Тэмпл Грандин — аутистки, которая стала одной из ведущих учёных в области животноводства и по гуманному обращению со скотом.</p></div>
-      <div class="facts-section"><h3>Интересные факты</h3><ul><li>Фильм снят по мотивам книги Тэмпл Грандин и Маргарет Скариано «Отворяя двери надежды» (Emergence: Labeled Autistic, 1986) и книги Тэмпл Грандин «Мыслить изображениями» (Thinking In Pictures: And Other Reports From My Life With Autism, 1996).</li><li>В одном из ранних вариантов сценария предполагалось, что у Тэмпл Грандин будет с кем-то роман, однако против этого выступила сама Грандин, у которой никогда ни с кем романов не было.</li><li>Реплика Грандин о том, как она хочет, чтобы её жизнь имела значение и чтобы её помыслы не умерли вместе с ней, была произнесена во время разговора с неврологом Оливером Саксом, когда он писал статью о Грандин для еженедельника The New Yorker.</li></ul></div>
-      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Клэр Дэйнс" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/mb23NPDMRB7csC5xl4cgrdNkPXr.jpg"><div class="cast-name">Клэр Дэйнс</div><div class="cast-role">Temple Grandin</div></div><div class="cast-card"><img alt="Дэвид Стрэтэйрн" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/w5YM2cGefPnkoyIXCi2UrCQW53r.jpg"><div class="cast-name">Дэвид Стрэтэйрн</div><div class="cast-role">Professor Carlock</div></div><div class="cast-card"><img alt="Barry Tubb" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/sKzDWQWecmA5iuCxVCuMrYvn9Wf.jpg"><div class="cast-name">Barry Tubb</div><div class="cast-role">Randy</div></div><div class="cast-card"><img alt="Melissa Farman" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/egaoW2q16jklnVpSZtqWOudoqgg.jpg"><div class="cast-name">Melissa Farman</div><div class="cast-role">Alice</div></div><div class="cast-card"><img alt="Чарльз Бейкер" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/l2plWtvYRcLX4CXf8azXIyANq.jpg"><div class="cast-name">Чарльз Бейкер</div><div class="cast-role">Billy</div></div><div class="cast-card"><img alt="Blair Bomar" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/pGDE6Wiliby2OmSHbvAKn4yS1In.jpg"><div class="cast-name">Blair Bomar</div><div class="cast-role">Ellen</div></div><div class="cast-card"><img alt="Черами Ли" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/4Vko4QYXn3K8dhxbgAYGSwo8jjT.jpg"><div class="cast-name">Черами Ли</div><div class="cast-role">Marcia</div></div><div class="cast-card"><img alt="Tamara Jolaine" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/cL9pYIMolSdT4gBu9vNcmqxRqx3.jpg"><div class="cast-name">Tamara Jolaine</div><div class="cast-role">Nancy</div></div></div></div>
       
+      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Клэр Дэйнс" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/mb23NPDMRB7csC5xl4cgrdNkPXr.jpg"><div class="cast-name">Клэр Дэйнс</div><div class="cast-role">Temple Grandin</div></div><div class="cast-card"><img alt="Дэвид Стрэтэйрн" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/w5YM2cGefPnkoyIXCi2UrCQW53r.jpg"><div class="cast-name">Дэвид Стрэтэйрн</div><div class="cast-role">Professor Carlock</div></div><div class="cast-card"><img alt="Barry Tubb" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/sKzDWQWecmA5iuCxVCuMrYvn9Wf.jpg"><div class="cast-name">Barry Tubb</div><div class="cast-role">Randy</div></div><div class="cast-card"><img alt="Melissa Farman" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/egaoW2q16jklnVpSZtqWOudoqgg.jpg"><div class="cast-name">Melissa Farman</div><div class="cast-role">Alice</div></div><div class="cast-card"><img alt="Чарльз Бейкер" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/l2plWtvYRcLX4CXf8azXIyANq.jpg"><div class="cast-name">Чарльз Бейкер</div><div class="cast-role">Billy</div></div><div class="cast-card"><img alt="Blair Bomar" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/pGDE6Wiliby2OmSHbvAKn4yS1In.jpg"><div class="cast-name">Blair Bomar</div><div class="cast-role">Ellen</div></div><div class="cast-card"><img alt="Черами Ли" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/4Vko4QYXn3K8dhxbgAYGSwo8jjT.jpg"><div class="cast-name">Черами Ли</div><div class="cast-role">Marcia</div></div><div class="cast-card"><img alt="Tamara Jolaine" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/cL9pYIMolSdT4gBu9vNcmqxRqx3.jpg"><div class="cast-name">Tamara Jolaine</div><div class="cast-role">Nancy</div></div></div></div>
+      <div class="facts-section"><h3>Интересные факты</h3><ul><li>Фильм снят по мотивам книги Тэмпл Грандин и Маргарет Скариано «Отворяя двери надежды» (Emergence: Labeled Autistic, 1986) и книги Тэмпл Грандин «Мыслить изображениями» (Thinking In Pictures: And Other Reports From My Life With Autism, 1996).</li><li>В одном из ранних вариантов сценария предполагалось, что у Тэмпл Грандин будет с кем-то роман, однако против этого выступила сама Грандин, у которой никогда ни с кем романов не было.</li><li>Реплика Грандин о том, как она хочет, чтобы её жизнь имела значение и чтобы её помыслы не умерли вместе с ней, была произнесена во время разговора с неврологом Оливером Саксом, когда он писал статью о Грандин для еженедельника The New Yorker.</li></ul></div>
       
       <div class="similar-section"><h3>Похожее</h3><div class="similar-row"><a class="similar-card" href="../402298/"><img alt="Отрицание" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/1ftjQOl3zH3Iyo8xmTSjDPNnswE.jpg"><span>Отрицание</span></a><a class="similar-card" href="../21634/"><img alt="Молитвы за Бобби" loading="lazy" src="../../posters/21634.webp"><span>Молитвы за Бобби</span></a><a class="similar-card" href="../94047/"><img alt="Мой путь" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/a6Jxy2QB65HdfMOQEXYXlmjqKbm.jpg"><span>Мой путь</span></a><a class="similar-card" href="../45269/"><img alt="Король говорит!" loading="lazy" src="../../posters/45269.webp"><span>Король говорит!</span></a><a class="similar-card" href="../14756/"><img alt="Ип Ман" loading="lazy" src="../../posters/14756.webp"><span>Ип Ман</span></a><a class="similar-card" href="../2013/"><img alt="Скафандр и бабочка" loading="lazy" src="../../posters/2013.webp"><span>Скафандр и бабочка</span></a></div></div>
     </div>
@@ -83,6 +84,8 @@
     <a href="/saved/"><span>♡</span>Избранное</a>
   </nav>
 
+  <script src="/effects.js?v=6aa8bc1c" defer></script>
+  <script src="/newyear.js?v=77e75501" defer></script>
   <script src="/film.js" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>

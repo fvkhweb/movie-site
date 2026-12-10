@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; frame-src https://vk.com https://vkvideo.ru https://rutube.ru https://www.youtube.com https://mc.yandex.ru; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="max-image-preview:large">
   <title>Король воров (2018) — Что посмотреть?</title>
@@ -11,7 +11,9 @@
   <link rel="canonical" href="https://xn----7sbmqbckshk.xn--p1ai/film/520360/">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <link rel="stylesheet" href="/fonts/fonts.css?v=c67672fd">
-  <link rel="stylesheet" href="/style.css?v=37b887fe">
+  <link rel="stylesheet" href="/style.css?v=31796627">
+  <link rel="stylesheet" href="/effects.css?v=37a35a89">
+  <link rel="stylesheet" href="/newyear.css?v=7b53d303">
   <meta property="og:type" content="video.movie">
   <meta property="og:title" content="Король воров (2018)">
   <meta property="og:description" content="2015 год. Группа мошенников-пенсионеров решает провернуть последнее дерзкое ограбление — обчистить ювелирное хранилище.">
@@ -20,24 +22,22 @@
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Movie", "name": "Король воров", "url": "https://xn----7sbmqbckshk.xn--p1ai/film/520360/", "image": "https://wsrv.nl/?url=image.tmdb.org/t/p/w342/Pn6eQpwiGlgKPkkCpvSv7KLTca.jpg", "description": "2015 год. Группа мошенников-пенсионеров решает провернуть последнее дерзкое ограбление — обчистить ювелирное хранилище.", "alternateName": "King of Thieves", "datePublished": "2018-09-04", "genre": ["криминал", "драма"], "director": [{"@type": "Person", "name": "James Marsh"}]}</script>
 </head>
-<body class="static">
+<body class="static film-page">
   <header>
     <div class="wrap nav">
       <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
-      <nav class="navlinks">
-        <a href="/">Главная</a>
-        <a href="/catalog/">Каталог</a>
-        <a href="/nowplaying/">Обзор</a>
-        <a href="/collections/">Подборки</a>
-        <a href="/saved/">Избранное</a>
-      </nav>
+      <nav class="navlinks"><a href="/">Главная</a><a href="/catalog/">Каталог</a><a href="/nowplaying/">Обзор</a><a href="/collections/">Подборки</a><a href="/saved/">Избранное</a></nav>
+      <div class="navright">
+        <span class="favcount" id="favCount">0 В ИЗБРАННОМ</span>
+        <a class="iconbtn" href="/?focus=search" aria-label="Поиск" title="Поиск"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></a>
+      </div>
     </div>
   </header>
 
-  <main>
-    <div class="wrap"><a class="film-back" href="/">← Все фильмы</a></div>
-
-    <div class="movie-head no-hero">
+  <main class="film-main">
+    <a class="movie-back" href="/" title="На главную">← Назад</a>
+    <div class="movie-hero"><img class="hero-art" alt="" src="https://wsrv.nl/?url=image.tmdb.org/t/p/original/429x9ZU5IQY6L0HGshBGY1LQpjB.jpg&amp;w=1280&amp;output=webp&amp;q=80" data-fallback="https://images.weserv.nl/?url=image.tmdb.org/t/p/original/429x9ZU5IQY6L0HGshBGY1LQpjB.jpg&amp;w=1280&amp;output=webp&amp;q=80|https://imagetmdb.com/t/p/w1280/429x9ZU5IQY6L0HGshBGY1LQpjB.jpg|https://cdn.statically.io/img/image.tmdb.org/t/p/w1280/429x9ZU5IQY6L0HGshBGY1LQpjB.jpg|https://image.tmdb.org/t/p/w1280/429x9ZU5IQY6L0HGshBGY1LQpjB.jpg"><div class="hero-shade"></div></div>
+    <div class="movie-head">
       <img class="hero-thumb" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/Pn6eQpwiGlgKPkkCpvSv7KLTca.jpg" alt="Король воров">
       <div class="hero-text">
         <h1>Король воров</h1>
@@ -46,6 +46,7 @@
         <div class="movie-meta-strip"><div class="mi-row"><span class="mi score bad">★ 5.6</span><span class="mi kp mid">КП 6.4</span><span class="mi">2018</span><span class="mi">1 ч 48 мин</span></div><div class="mi-row"><span class="mi">Великобритания</span><span class="mi">Бельгия</span><span class="mi">Франция</span></div></div>
         <div class="chips"><span class="chip">криминал</span><span class="chip">драма</span></div>
         <div class="movie-actions">
+          <button class="fav-btn" data-fav="520360" type="button" title="В избранное" aria-label="В избранное" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>В избранное</span></button>
           
           <button class="movie-action" type="button" data-share-link="https://найди-кино.рф/film/520360/">Поделиться</button>
         </div>
@@ -54,9 +55,9 @@
 
     <div class="wrap movie-page-body">
       <div class="overview-block"><p class="overview">2015 год. Группа мошенников-пенсионеров решает провернуть последнее дерзкое ограбление — обчистить ювелирное хранилище.</p></div>
-      <div class="facts-section"><h3>Интересные факты</h3><ul><li>Фильм основан на реальных событиях. В апреле 2015 года в центре Лондона действительно был ограблен банк, и в роли грабителей выступали пенсионеры и люди предпенсионного возраста. Ограбление прошло по схеме, описанной в фильме. Преступники вынесли из банковских ячеек ценностей на сумму от 14 до 25 миллионов фунтов стерлингов (точная сумма не известна, так как арендаторы ячеек не всегда говорят, что именно они держат в банке). Радость от успешно проведённого ограбления была, однако, недолгой. В течение нескольких недель все преступники были схвачены — благодаря современным методам расследования и ляпам, которые грабители сами допустили в момент ограбления.</li><li>Через несколько месяцев после событий, о которых шла речь в фильме, на волне активной кампании в прессе, где на неё возлагали вину за использование давно устаревших компьютеров и охранных систем, компания Hatton Garden Safe Deposit Company разорилась.</li><li>В конце фильма показан кадр с молодым Рэем Уинстоном (здесь он сыграл Дэнни Джонса) в криминальной драме Алана Кларка «Отбросы» (1979).</li></ul></div>
-      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Майкл Кейн" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/fx6vcV7iTo2SNywQRPfh6v62wRR.jpg"><div class="cast-name">Майкл Кейн</div><div class="cast-role">Brian Reader</div></div><div class="cast-card"><img alt="Джим Бродбент" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/jTyvGwwR1NFpvgDhcmuWZCM241w.jpg"><div class="cast-name">Джим Бродбент</div><div class="cast-role">Terry Perkins</div></div><div class="cast-card"><img alt="Том Кортни" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/1pEAcscA1GqqZ15ybXF3h9gMss1.jpg"><div class="cast-name">Том Кортни</div><div class="cast-role">Kenny Collins</div></div><div class="cast-card"><img alt="Чарли Кокс" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/91fFBazOvuNjwjcES2b199Ukspn.jpg"><div class="cast-name">Чарли Кокс</div><div class="cast-role">Basil</div></div><div class="cast-card"><img alt="Майкл Гэмбон" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/3jdWkDKf4IODbG4JKTeaC7AzxZH.jpg"><div class="cast-name">Майкл Гэмбон</div><div class="cast-role">Billy &#x27;The Fish&#x27; Lincoln</div></div><div class="cast-card"><img alt="Рэй Уинстон" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/kDShEv6zPfArgcwXliGWKR65Mmo.jpg"><div class="cast-name">Рэй Уинстон</div><div class="cast-role">Danny Jones</div></div><div class="cast-card"><img alt="Пол Уайтхаус" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/4aacb6fRghFwrT636cYmAYqQ35o.jpg"><div class="cast-name">Пол Уайтхаус</div><div class="cast-role">Carl Wood</div></div><div class="cast-card"><img alt="Франческа Аннис" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/rtbYkuenkq8Kfc5LwzWYtVD3eNH.jpg"><div class="cast-name">Франческа Аннис</div><div class="cast-role">Lyn Reader</div></div></div></div>
       
+      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Майкл Кейн" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/fx6vcV7iTo2SNywQRPfh6v62wRR.jpg"><div class="cast-name">Майкл Кейн</div><div class="cast-role">Brian Reader</div></div><div class="cast-card"><img alt="Джим Бродбент" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/jTyvGwwR1NFpvgDhcmuWZCM241w.jpg"><div class="cast-name">Джим Бродбент</div><div class="cast-role">Terry Perkins</div></div><div class="cast-card"><img alt="Том Кортни" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/1pEAcscA1GqqZ15ybXF3h9gMss1.jpg"><div class="cast-name">Том Кортни</div><div class="cast-role">Kenny Collins</div></div><div class="cast-card"><img alt="Чарли Кокс" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/91fFBazOvuNjwjcES2b199Ukspn.jpg"><div class="cast-name">Чарли Кокс</div><div class="cast-role">Basil</div></div><div class="cast-card"><img alt="Майкл Гэмбон" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/3jdWkDKf4IODbG4JKTeaC7AzxZH.jpg"><div class="cast-name">Майкл Гэмбон</div><div class="cast-role">Billy &#x27;The Fish&#x27; Lincoln</div></div><div class="cast-card"><img alt="Рэй Уинстон" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/kDShEv6zPfArgcwXliGWKR65Mmo.jpg"><div class="cast-name">Рэй Уинстон</div><div class="cast-role">Danny Jones</div></div><div class="cast-card"><img alt="Пол Уайтхаус" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/4aacb6fRghFwrT636cYmAYqQ35o.jpg"><div class="cast-name">Пол Уайтхаус</div><div class="cast-role">Carl Wood</div></div><div class="cast-card"><img alt="Франческа Аннис" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/rtbYkuenkq8Kfc5LwzWYtVD3eNH.jpg"><div class="cast-name">Франческа Аннис</div><div class="cast-role">Lyn Reader</div></div></div></div>
+      <div class="facts-section"><h3>Интересные факты</h3><ul><li>Фильм основан на реальных событиях. В апреле 2015 года в центре Лондона действительно был ограблен банк, и в роли грабителей выступали пенсионеры и люди предпенсионного возраста. Ограбление прошло по схеме, описанной в фильме. Преступники вынесли из банковских ячеек ценностей на сумму от 14 до 25 миллионов фунтов стерлингов (точная сумма не известна, так как арендаторы ячеек не всегда говорят, что именно они держат в банке). Радость от успешно проведённого ограбления была, однако, недолгой. В течение нескольких недель все преступники были схвачены — благодаря современным методам расследования и ляпам, которые грабители сами допустили в момент ограбления.</li><li>Через несколько месяцев после событий, о которых шла речь в фильме, на волне активной кампании в прессе, где на неё возлагали вину за использование давно устаревших компьютеров и охранных систем, компания Hatton Garden Safe Deposit Company разорилась.</li><li>В конце фильма показан кадр с молодым Рэем Уинстоном (здесь он сыграл Дэнни Джонса) в криминальной драме Алана Кларка «Отбросы» (1979).</li></ul></div>
       
       <div class="similar-section"><h3>Похожее</h3><div class="similar-row"><a class="similar-card" href="../470044/"><img alt="Чужая ненависть" loading="lazy" src="../../posters/470044.webp"><span>Чужая ненависть</span></a><a class="similar-card" href="../550776/"><img alt="Поверьте мне. Похищение Лизы МакВей" loading="lazy" src="../../posters/550776.webp"><span>Поверьте мне. Похищение Лизы МакВей</span></a><a class="similar-card" href="../475557/"><img alt="Джокер" loading="lazy" src="../../posters/475557.webp"><span>Джокер</span></a><a class="similar-card" href="../575813/"><img alt="Лучшие дни" loading="lazy" src="../../posters/575813.webp"><span>Лучшие дни</span></a><a class="similar-card" href="../359940/"><img alt="Три билборда на границе Эббинга, Миссури" loading="lazy" src="../../posters/359940.webp"><span>Три билборда на границе Эббинга, Миссури</span></a><a class="similar-card" href="../505192/"><img alt="Магазинные воришки" loading="lazy" src="../../posters/505192.webp"><span>Магазинные воришки</span></a></div></div>
     </div>
@@ -83,6 +84,8 @@
     <a href="/saved/"><span>♡</span>Избранное</a>
   </nav>
 
+  <script src="/effects.js?v=6aa8bc1c" defer></script>
+  <script src="/newyear.js?v=77e75501" defer></script>
   <script src="/film.js" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>

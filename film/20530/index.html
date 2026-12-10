@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; frame-src https://vk.com https://vkvideo.ru https://rutube.ru https://www.youtube.com https://mc.yandex.ru; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="max-image-preview:large">
   <title>Поздняя весна (1949) — Что посмотреть?</title>
@@ -11,7 +11,9 @@
   <link rel="canonical" href="https://xn----7sbmqbckshk.xn--p1ai/film/20530/">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <link rel="stylesheet" href="/fonts/fonts.css?v=c67672fd">
-  <link rel="stylesheet" href="/style.css?v=37b887fe">
+  <link rel="stylesheet" href="/style.css?v=31796627">
+  <link rel="stylesheet" href="/effects.css?v=37a35a89">
+  <link rel="stylesheet" href="/newyear.css?v=7b53d303">
   <meta property="og:type" content="video.movie">
   <meta property="og:title" content="Поздняя весна (1949)">
   <meta property="og:description" content="История пожилого человека, который в одиночку воспитал дочь и теперь хотел бы выдать её замуж, как ни мучительно и горько им расставаться друг с другом.">
@@ -20,24 +22,22 @@
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Movie", "name": "Поздняя весна", "url": "https://xn----7sbmqbckshk.xn--p1ai/film/20530/", "image": "https://xn----7sbmqbckshk.xn--p1ai/posters/20530.webp", "description": "История пожилого человека, который в одиночку воспитал дочь и теперь хотел бы выдать её замуж, как ни мучительно и горько им расставаться друг с другом.", "alternateName": "晩春", "datePublished": "1949-09-13", "genre": ["драма"], "director": [{"@type": "Person", "name": "小津安二郎"}]}</script>
 </head>
-<body class="static">
+<body class="static film-page">
   <header>
     <div class="wrap nav">
       <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
-      <nav class="navlinks">
-        <a href="/">Главная</a>
-        <a href="/catalog/">Каталог</a>
-        <a href="/nowplaying/">Обзор</a>
-        <a href="/collections/">Подборки</a>
-        <a href="/saved/">Избранное</a>
-      </nav>
+      <nav class="navlinks"><a href="/">Главная</a><a href="/catalog/">Каталог</a><a href="/nowplaying/">Обзор</a><a href="/collections/">Подборки</a><a href="/saved/">Избранное</a></nav>
+      <div class="navright">
+        <span class="favcount" id="favCount">0 В ИЗБРАННОМ</span>
+        <a class="iconbtn" href="/?focus=search" aria-label="Поиск" title="Поиск"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></a>
+      </div>
     </div>
   </header>
 
-  <main>
-    <div class="wrap"><a class="film-back" href="/">← Все фильмы</a></div>
-
-    <div class="movie-head no-hero">
+  <main class="film-main">
+    <a class="movie-back" href="/" title="На главную">← Назад</a>
+    <div class="movie-hero"><img class="hero-art" alt="" src="https://wsrv.nl/?url=image.tmdb.org/t/p/original/sKEncrsqPxibvlWbsXYsPhXGBjw.jpg&amp;w=1280&amp;output=webp&amp;q=80" data-fallback="https://images.weserv.nl/?url=image.tmdb.org/t/p/original/sKEncrsqPxibvlWbsXYsPhXGBjw.jpg&amp;w=1280&amp;output=webp&amp;q=80|https://imagetmdb.com/t/p/w1280/sKEncrsqPxibvlWbsXYsPhXGBjw.jpg|https://cdn.statically.io/img/image.tmdb.org/t/p/w1280/sKEncrsqPxibvlWbsXYsPhXGBjw.jpg|https://image.tmdb.org/t/p/w1280/sKEncrsqPxibvlWbsXYsPhXGBjw.jpg"><div class="hero-shade"></div></div>
+    <div class="movie-head">
       <img class="hero-thumb" src="../../posters/20530.webp" alt="Поздняя весна">
       <div class="hero-text">
         <h1>Поздняя весна</h1>
@@ -46,7 +46,8 @@
         <div class="movie-meta-strip"><div class="mi-row"><span class="mi score good">★ 8.0</span><span class="mi kp good">КП 7.8</span><span class="mi">1949</span><span class="mi">1 ч 48 мин</span></div><div class="mi-row"><span class="mi">Япония</span></div></div>
         <div class="chips"><span class="chip">драма</span></div>
         <div class="movie-actions">
-          <a class="primary" href="https://www.youtube.com/watch?v=_4Ul10BSzRw" target="_blank" rel="noopener">▶ Трейлер</a>
+          <button class="fav-btn" data-fav="20530" type="button" title="В избранное" aria-label="В избранное" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>В избранное</span></button>
+          <a class="primary trailer-btn" href="https://www.youtube.com/watch?v=_4Ul10BSzRw" target="_blank" rel="noopener" data-trailer="_4Ul10BSzRw" data-trailer-rutube="" data-trailer-vk="">▶ Трейлер</a>
           <button class="movie-action" type="button" data-share-link="https://найди-кино.рф/film/20530/">Поделиться</button>
         </div>
       </div>
@@ -54,9 +55,9 @@
 
     <div class="wrap movie-page-body">
       <div class="overview-block"><p class="overview">История пожилого человека, который в одиночку воспитал дочь и теперь хотел бы выдать её замуж, как ни мучительно и горько им расставаться друг с другом.</p></div>
-      <div class="facts-section"><h3>Интересные факты</h3><ul><li>42-й фильм Ясудзиро Одзу снимался с мая по сентябрь 1949 года и является первой картиной из так называемой «трилогии Норико», в которую также входят ленты «Пора созревания пшеницы» (1951) и «Токийская повесть» (1953).</li><li>Фильм «Поздняя весна» считается одной из лучших и важнейших работ Одзу, во многом предопределившей его дальнейшее творчество: с этих пор основным мотивом для него становится разделение родителей и детей, а внимание переносится с сына на отца. Другим важным моментом в фильме является конфликт между традиционными ценностями и модернизацией (вестернизацией), отражающий процессы в послевоенном японском обществе; этот конфликт выражается в том общественном давлении, которое испытывает главная героиня, когда дело касается вопросов брака, и которому она оказывается не в силах сопротивляться. Поскольку Одзу не даёт простого способа разрешить этот конфликт, лента оставляет возможным широкий спектр прочтений — от выражения консервативных взглядов до радикального отрицания традиций.</li><li>Картина снята по мотивам романа Кацуо  Хироцу «Отец и дочь».</li></ul></div>
-      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="笠智衆" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/rtMacGJrudWhSezI4mq6aMikEBa.jpg"><div class="cast-name">笠智衆</div><div class="cast-role">Shukichi Somiya</div></div><div class="cast-card"><img alt="Сэцуко Хара" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/zaiy9COvjUVGV6q9x7ptuZeuTCa.jpg"><div class="cast-name">Сэцуко Хара</div><div class="cast-role">Noriko Somiya</div></div><div class="cast-card"><img alt="月丘夢路" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/lZU8s2KdE65as79gMi16605Yche.jpg"><div class="cast-name">月丘夢路</div><div class="cast-role">Aya Kitagawa</div></div><div class="cast-card"><img alt="Харуко Сугимура" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/g4ro32UO0Aob9QtLAVAXI9oOKZT.jpg"><div class="cast-name">Харуко Сугимура</div><div class="cast-role">Masa Taguchi</div></div><div class="cast-card"><div class="cast-photo-empty">青</div><div class="cast-name">青木放屁</div><div class="cast-role">Katsuyoshi</div></div><div class="cast-card"><img alt="宇佐美淳" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/143x9vpvdScFmcBMBPYw4WaplNC.jpg"><div class="cast-name">宇佐美淳</div><div class="cast-role">Shuichi Hattori</div></div><div class="cast-card"><img alt="三宅邦子" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/pdiArweSY1CPCA607PSOgTglqXN.jpg"><div class="cast-name">三宅邦子</div><div class="cast-role">Akiko Miwa</div></div><div class="cast-card"><img alt="三島雅夫" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/bfPdwV4TCWJ7jjf16MFNsOndHWB.jpg"><div class="cast-name">三島雅夫</div><div class="cast-role">Jo Onodera</div></div></div></div>
       
+      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="笠智衆" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/rtMacGJrudWhSezI4mq6aMikEBa.jpg"><div class="cast-name">笠智衆</div><div class="cast-role">Shukichi Somiya</div></div><div class="cast-card"><img alt="Сэцуко Хара" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/zaiy9COvjUVGV6q9x7ptuZeuTCa.jpg"><div class="cast-name">Сэцуко Хара</div><div class="cast-role">Noriko Somiya</div></div><div class="cast-card"><img alt="月丘夢路" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/lZU8s2KdE65as79gMi16605Yche.jpg"><div class="cast-name">月丘夢路</div><div class="cast-role">Aya Kitagawa</div></div><div class="cast-card"><img alt="Харуко Сугимура" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/g4ro32UO0Aob9QtLAVAXI9oOKZT.jpg"><div class="cast-name">Харуко Сугимура</div><div class="cast-role">Masa Taguchi</div></div><div class="cast-card"><div class="cast-photo-empty">青</div><div class="cast-name">青木放屁</div><div class="cast-role">Katsuyoshi</div></div><div class="cast-card"><img alt="宇佐美淳" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/143x9vpvdScFmcBMBPYw4WaplNC.jpg"><div class="cast-name">宇佐美淳</div><div class="cast-role">Shuichi Hattori</div></div><div class="cast-card"><img alt="三宅邦子" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/pdiArweSY1CPCA607PSOgTglqXN.jpg"><div class="cast-name">三宅邦子</div><div class="cast-role">Akiko Miwa</div></div><div class="cast-card"><img alt="三島雅夫" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/bfPdwV4TCWJ7jjf16MFNsOndHWB.jpg"><div class="cast-name">三島雅夫</div><div class="cast-role">Jo Onodera</div></div></div></div>
+      <div class="facts-section"><h3>Интересные факты</h3><ul><li>42-й фильм Ясудзиро Одзу снимался с мая по сентябрь 1949 года и является первой картиной из так называемой «трилогии Норико», в которую также входят ленты «Пора созревания пшеницы» (1951) и «Токийская повесть» (1953).</li><li>Фильм «Поздняя весна» считается одной из лучших и важнейших работ Одзу, во многом предопределившей его дальнейшее творчество: с этих пор основным мотивом для него становится разделение родителей и детей, а внимание переносится с сына на отца. Другим важным моментом в фильме является конфликт между традиционными ценностями и модернизацией (вестернизацией), отражающий процессы в послевоенном японском обществе; этот конфликт выражается в том общественном давлении, которое испытывает главная героиня, когда дело касается вопросов брака, и которому она оказывается не в силах сопротивляться. Поскольку Одзу не даёт простого способа разрешить этот конфликт, лента оставляет возможным широкий спектр прочтений — от выражения консервативных взглядов до радикального отрицания традиций.</li><li>Картина снята по мотивам романа Кацуо  Хироцу «Отец и дочь».</li></ul></div>
       
       <div class="similar-section"><h3>Похожее</h3><div class="similar-row"><a class="similar-card" href="../18148/"><img alt="Токийская повесть" loading="lazy" src="../../posters/18148.webp"><span>Токийская повесть</span></a><a class="similar-card" href="../14537/"><img alt="Харакири" loading="lazy" src="../../posters/14537.webp"><span>Харакири</span></a><a class="similar-card" href="../599/"><img alt="Сансет бульвар" loading="lazy" src="../../posters/599.webp"><span>Сансет бульвар</span></a><a class="similar-card" href="../5156/"><img alt="Похитители велосипедов" loading="lazy" src="../../posters/5156.webp"><span>Похитители велосипедов</span></a><a class="similar-card" href="../705/"><img alt="Все о Еве" loading="lazy" src="../../posters/705.webp"><span>Все о Еве</span></a><a class="similar-card" href="../800/"><img alt="Забытые" loading="lazy" src="../../posters/800.webp"><span>Забытые</span></a></div></div>
     </div>
@@ -83,6 +84,8 @@
     <a href="/saved/"><span>♡</span>Избранное</a>
   </nav>
 
+  <script src="/effects.js?v=6aa8bc1c" defer></script>
+  <script src="/newyear.js?v=77e75501" defer></script>
   <script src="/film.js" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>

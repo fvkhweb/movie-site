@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; frame-src https://vk.com https://vkvideo.ru https://rutube.ru https://www.youtube.com https://mc.yandex.ru; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="max-image-preview:large">
   <title>Толкин (2019) — Что посмотреть?</title>
@@ -11,7 +11,9 @@
   <link rel="canonical" href="https://xn----7sbmqbckshk.xn--p1ai/film/468224/">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <link rel="stylesheet" href="/fonts/fonts.css?v=c67672fd">
-  <link rel="stylesheet" href="/style.css?v=37b887fe">
+  <link rel="stylesheet" href="/style.css?v=31796627">
+  <link rel="stylesheet" href="/effects.css?v=37a35a89">
+  <link rel="stylesheet" href="/newyear.css?v=7b53d303">
   <meta property="og:type" content="video.movie">
   <meta property="og:title" content="Толкин (2019)">
   <meta property="og:description" content="Рассказ о жизни писателя Джона Рональда Толкина и его участии в Первой мировой войне.">
@@ -20,24 +22,22 @@
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Movie", "name": "Толкин", "url": "https://xn----7sbmqbckshk.xn--p1ai/film/468224/", "image": "https://xn----7sbmqbckshk.xn--p1ai/posters/468224.webp", "description": "Рассказ о жизни писателя Джона Рональда Толкина и его участии в Первой мировой войне.", "alternateName": "Tolkien", "datePublished": "2019-05-03", "genre": ["военный", "драма", "мелодрама"], "director": [{"@type": "Person", "name": "Доме Карукоски"}]}</script>
 </head>
-<body class="static">
+<body class="static film-page">
   <header>
     <div class="wrap nav">
       <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
-      <nav class="navlinks">
-        <a href="/">Главная</a>
-        <a href="/catalog/">Каталог</a>
-        <a href="/nowplaying/">Обзор</a>
-        <a href="/collections/">Подборки</a>
-        <a href="/saved/">Избранное</a>
-      </nav>
+      <nav class="navlinks"><a href="/">Главная</a><a href="/catalog/">Каталог</a><a href="/nowplaying/">Обзор</a><a href="/collections/">Подборки</a><a href="/saved/">Избранное</a></nav>
+      <div class="navright">
+        <span class="favcount" id="favCount">0 В ИЗБРАННОМ</span>
+        <a class="iconbtn" href="/?focus=search" aria-label="Поиск" title="Поиск"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></a>
+      </div>
     </div>
   </header>
 
-  <main>
-    <div class="wrap"><a class="film-back" href="/">← Все фильмы</a></div>
-
-    <div class="movie-head no-hero">
+  <main class="film-main">
+    <a class="movie-back" href="/" title="На главную">← Назад</a>
+    <div class="movie-hero"><img class="hero-art" alt="" src="https://wsrv.nl/?url=image.tmdb.org/t/p/original/90YdQbOkbPjy6SuK4Gueg5EWGhd.jpg&amp;w=1280&amp;output=webp&amp;q=80" data-fallback="https://images.weserv.nl/?url=image.tmdb.org/t/p/original/90YdQbOkbPjy6SuK4Gueg5EWGhd.jpg&amp;w=1280&amp;output=webp&amp;q=80|https://imagetmdb.com/t/p/w1280/90YdQbOkbPjy6SuK4Gueg5EWGhd.jpg|https://cdn.statically.io/img/image.tmdb.org/t/p/w1280/90YdQbOkbPjy6SuK4Gueg5EWGhd.jpg|https://image.tmdb.org/t/p/w1280/90YdQbOkbPjy6SuK4Gueg5EWGhd.jpg|https://cdnrrviubnyuntopbez5.svc.cdn.yandex.net/get-kinopoisk-image/1777765/430da7fc-7aac-4db6-a0a9-722437eb3858960x540|https://cdnrrviubnyuntopbez5.svc.cdn.yandex.net/get-kinopoisk-image/1777765/430da7fc-7aac-4db6-a0a9-722437eb3858/orig"><div class="hero-shade"></div></div>
+    <div class="movie-head">
       <img class="hero-thumb" src="../../posters/468224.webp" alt="Толкин">
       <div class="hero-text">
         <h1>Толкин</h1>
@@ -46,7 +46,8 @@
         <div class="movie-meta-strip"><div class="mi-row"><span class="mi score mid">★ 6.9</span><span class="mi kp mid">КП 7.3</span><span class="mi">2019</span><span class="mi">1 ч 52 мин</span></div><div class="mi-row"><span class="mi">США</span></div></div>
         <div class="chips"><span class="chip">военный</span><span class="chip">драма</span><span class="chip">мелодрама</span></div>
         <div class="movie-actions">
-          <a class="primary" href="https://www.youtube.com/watch?v=wZ1vn85iQRE" target="_blank" rel="noopener">▶ Трейлер</a>
+          <button class="fav-btn" data-fav="468224" type="button" title="В избранное" aria-label="В избранное" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>В избранное</span></button>
+          <a class="primary trailer-btn" href="https://www.youtube.com/watch?v=wZ1vn85iQRE" target="_blank" rel="noopener" data-trailer="wZ1vn85iQRE" data-trailer-rutube="" data-trailer-vk="">▶ Трейлер</a>
           <button class="movie-action" type="button" data-share-link="https://найди-кино.рф/film/468224/">Поделиться</button>
         </div>
       </div>
@@ -54,9 +55,9 @@
 
     <div class="wrap movie-page-body">
       <div class="overview-block"><p class="overview">Рассказ о жизни писателя Джона Рональда Толкина и его участии в Первой мировой войне.</p></div>
-      <div class="facts-section"><h3>Интересные факты</h3><ul><li>Первый фильм финского режиссёра по имени Доме Карукоски на английском языке</li><li>Ещё до выхода фильма на экраны семейство Толкинов и «Tolkien Estate» (это юридическое лицо, которое управляет имуществом писателя Джона Рональда Руэла Толкина, включая авторские права на его произведения) заявило, что их одобрения фильм не получал, разрешения на его создание они не давали, и никакого отношения к созданию или содержанию фильма они не имеют.</li><li>Многие нюансы ученичества Толкина являются вымышленным, но, как и показано в фильме, четверо друзей действительно основали кружок «T.C.B.S» — содружество начинающих поэтов и художников, которые собирались для обсуждения вопросов искусства и литературы.</li></ul></div>
-      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Николас Холт" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/pXm8GWTm9eIA8pUGOjvmYjlxamu.jpg"><div class="cast-name">Николас Холт</div><div class="cast-role">J.R.R. Tolkien</div></div><div class="cast-card"><img alt="Лили Коллинз" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/5bhcp0CyTdHgfW8x45ZKewDnjMc.jpg"><div class="cast-name">Лили Коллинз</div><div class="cast-role">Edith Bratt</div></div><div class="cast-card"><img alt="Колм Мини" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/guL6RJdlRMtOJN3LoaY3G8hG4Rd.jpg"><div class="cast-name">Колм Мини</div><div class="cast-role">Father Francis Morgan</div></div><div class="cast-card"><img alt="Дерек Якоби" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/yHENzHZSVpnNrqsoATuDSMiQflf.jpg"><div class="cast-name">Дерек Якоби</div><div class="cast-role">Professor Joseph Wright</div></div><div class="cast-card"><img alt="Гарри Гилби" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/4rORd6r6Ts4eYWVhbP9iIsE4CEo.jpg"><div class="cast-name">Гарри Гилби</div><div class="cast-role">Young J.R.R. Tolkien</div></div><div class="cast-card"><img alt="Мими Кин" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/7bUgfaycm0f6PgEn3eLo8oANByO.jpg"><div class="cast-name">Мими Кин</div><div class="cast-role">Young Edith Bratt</div></div><div class="cast-card"><img alt="Энтони Бойл" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/mKRhCtXK9t2zmgpAH86MUFeMRZI.jpg"><div class="cast-name">Энтони Бойл</div><div class="cast-role">Geoffrey Bache Smith</div></div><div class="cast-card"><img alt="Адам Брегман" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/fD9n8Glk2fzzvkBuYiMtb72LolP.jpg"><div class="cast-name">Адам Брегман</div><div class="cast-role">Young Geoffrey Bache Smith</div></div></div></div>
       
+      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Николас Холт" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/pXm8GWTm9eIA8pUGOjvmYjlxamu.jpg"><div class="cast-name">Николас Холт</div><div class="cast-role">J.R.R. Tolkien</div></div><div class="cast-card"><img alt="Лили Коллинз" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/5bhcp0CyTdHgfW8x45ZKewDnjMc.jpg"><div class="cast-name">Лили Коллинз</div><div class="cast-role">Edith Bratt</div></div><div class="cast-card"><img alt="Колм Мини" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/guL6RJdlRMtOJN3LoaY3G8hG4Rd.jpg"><div class="cast-name">Колм Мини</div><div class="cast-role">Father Francis Morgan</div></div><div class="cast-card"><img alt="Дерек Якоби" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/yHENzHZSVpnNrqsoATuDSMiQflf.jpg"><div class="cast-name">Дерек Якоби</div><div class="cast-role">Professor Joseph Wright</div></div><div class="cast-card"><img alt="Гарри Гилби" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/4rORd6r6Ts4eYWVhbP9iIsE4CEo.jpg"><div class="cast-name">Гарри Гилби</div><div class="cast-role">Young J.R.R. Tolkien</div></div><div class="cast-card"><img alt="Мими Кин" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/7bUgfaycm0f6PgEn3eLo8oANByO.jpg"><div class="cast-name">Мими Кин</div><div class="cast-role">Young Edith Bratt</div></div><div class="cast-card"><img alt="Энтони Бойл" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/mKRhCtXK9t2zmgpAH86MUFeMRZI.jpg"><div class="cast-name">Энтони Бойл</div><div class="cast-role">Geoffrey Bache Smith</div></div><div class="cast-card"><img alt="Адам Брегман" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/fD9n8Glk2fzzvkBuYiMtb72LolP.jpg"><div class="cast-name">Адам Брегман</div><div class="cast-role">Young Geoffrey Bache Smith</div></div></div></div>
+      <div class="facts-section"><h3>Интересные факты</h3><ul><li>Первый фильм финского режиссёра по имени Доме Карукоски на английском языке</li><li>Ещё до выхода фильма на экраны семейство Толкинов и «Tolkien Estate» (это юридическое лицо, которое управляет имуществом писателя Джона Рональда Руэла Толкина, включая авторские права на его произведения) заявило, что их одобрения фильм не получал, разрешения на его создание они не давали, и никакого отношения к созданию или содержанию фильма они не имеют.</li><li>Многие нюансы ученичества Толкина являются вымышленным, но, как и показано в фильме, четверо друзей действительно основали кружок «T.C.B.S» — содружество начинающих поэтов и художников, которые собирались для обсуждения вопросов искусства и литературы.</li></ul></div>
       
       <div class="similar-section"><h3>Похожее</h3><div class="similar-row"><a class="similar-card" href="../426618/"><img alt="Где соприкасаются руки" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/x6NYNFVOlddcWgARf5Jc0UrJjGA.jpg"><span>Где соприкасаются руки</span></a><a class="similar-card" href="../432616/"><img alt="Обещание на рассвете" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/nSWOIwHSY5EqrTKX9i9uxb7koO4.jpg"><span>Обещание на рассвете</span></a><a class="similar-card" href="../403450/"><img alt="В битве за любовь" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/dDFcYbX6FCttWwdGR5vCr0Uerfa.jpg"><span>В битве за любовь</span></a><a class="similar-card" href="../339987/"><img alt="Исключение" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/hlw1ZZYpkiA0yvvsKnV5RWPohKF.jpg"><span>Исключение</span></a><a class="similar-card" href="../332270/"><img alt="Битва за Севастополь" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/hcQYSBhtr59VHt7YJSMCaTEWtu8.jpg"><span>Битва за Севастополь</span></a><a class="similar-card" href="../433502/"><img alt="Последствия" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/m5aojF959lEdMC7OR3QcXoXrl42.jpg"><span>Последствия</span></a></div></div>
     </div>
@@ -83,6 +84,8 @@
     <a href="/saved/"><span>♡</span>Избранное</a>
   </nav>
 
+  <script src="/effects.js?v=6aa8bc1c" defer></script>
+  <script src="/newyear.js?v=77e75501" defer></script>
   <script src="/film.js" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>

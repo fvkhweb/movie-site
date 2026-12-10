@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; frame-src https://vk.com https://vkvideo.ru https://rutube.ru https://www.youtube.com https://mc.yandex.ru; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="max-image-preview:large">
   <title>Рождество (2015) — Что посмотреть?</title>
@@ -11,7 +11,9 @@
   <link rel="canonical" href="https://xn----7sbmqbckshk.xn--p1ai/film/296100/">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <link rel="stylesheet" href="/fonts/fonts.css?v=c67672fd">
-  <link rel="stylesheet" href="/style.css?v=37b887fe">
+  <link rel="stylesheet" href="/style.css?v=31796627">
+  <link rel="stylesheet" href="/effects.css?v=37a35a89">
+  <link rel="stylesheet" href="/newyear.css?v=7b53d303">
   <meta property="og:type" content="video.movie">
   <meta property="og:title" content="Рождество (2015)">
   <meta property="og:description" content="История о веселых приключениях трех старых друзей, отправившихся на поиски лучшей рождественской вечеринки в Нью-Йорке...">
@@ -20,24 +22,22 @@
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Movie", "name": "Рождество", "url": "https://xn----7sbmqbckshk.xn--p1ai/film/296100/", "image": "https://xn----7sbmqbckshk.xn--p1ai/posters/296100.webp", "description": "История о веселых приключениях трех старых друзей, отправившихся на поиски лучшей рождественской вечеринки в Нью-Йорке...", "alternateName": "The Night Before", "datePublished": "2015-11-20", "genre": ["комедия", "приключения", "фэнтези"], "director": [{"@type": "Person", "name": "Jonathan Levine"}]}</script>
 </head>
-<body class="static">
+<body class="static film-page">
   <header>
     <div class="wrap nav">
       <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
-      <nav class="navlinks">
-        <a href="/">Главная</a>
-        <a href="/catalog/">Каталог</a>
-        <a href="/nowplaying/">Обзор</a>
-        <a href="/collections/">Подборки</a>
-        <a href="/saved/">Избранное</a>
-      </nav>
+      <nav class="navlinks"><a href="/">Главная</a><a href="/catalog/">Каталог</a><a href="/nowplaying/">Обзор</a><a href="/collections/">Подборки</a><a href="/saved/">Избранное</a></nav>
+      <div class="navright">
+        <span class="favcount" id="favCount">0 В ИЗБРАННОМ</span>
+        <a class="iconbtn" href="/?focus=search" aria-label="Поиск" title="Поиск"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></a>
+      </div>
     </div>
   </header>
 
-  <main>
-    <div class="wrap"><a class="film-back" href="/">← Все фильмы</a></div>
-
-    <div class="movie-head no-hero">
+  <main class="film-main">
+    <a class="movie-back" href="/" title="На главную">← Назад</a>
+    <div class="movie-hero"><img class="hero-art" alt="" src="https://wsrv.nl/?url=image.tmdb.org/t/p/original/eSZSS4TJ5W67OQp77AEx3T00DYn.jpg&amp;w=1280&amp;output=webp&amp;q=80" data-fallback="https://images.weserv.nl/?url=image.tmdb.org/t/p/original/eSZSS4TJ5W67OQp77AEx3T00DYn.jpg&amp;w=1280&amp;output=webp&amp;q=80|https://imagetmdb.com/t/p/w1280/eSZSS4TJ5W67OQp77AEx3T00DYn.jpg|https://cdn.statically.io/img/image.tmdb.org/t/p/w1280/eSZSS4TJ5W67OQp77AEx3T00DYn.jpg|https://image.tmdb.org/t/p/w1280/eSZSS4TJ5W67OQp77AEx3T00DYn.jpg"><div class="hero-shade"></div></div>
+    <div class="movie-head">
       <img class="hero-thumb" src="../../posters/296100.webp" alt="Рождество">
       <div class="hero-text">
         <h1>Рождество</h1>
@@ -46,7 +46,8 @@
         <div class="movie-meta-strip"><div class="mi-row"><span class="mi score mid">★ 6.4</span><span class="mi kp mid">КП 6.0</span><span class="mi">2015</span><span class="mi">1 ч 41 мин</span></div><div class="mi-row"><span class="mi">США</span></div></div>
         <div class="chips"><span class="chip">комедия</span><span class="chip">приключения</span><span class="chip">фэнтези</span></div>
         <div class="movie-actions">
-          <a class="primary" href="https://www.youtube.com/watch?v=rGqAQOn1FHA" target="_blank" rel="noopener">▶ Трейлер</a>
+          <button class="fav-btn" data-fav="296100" type="button" title="В избранное" aria-label="В избранное" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>В избранное</span></button>
+          <a class="primary trailer-btn" href="https://www.youtube.com/watch?v=rGqAQOn1FHA" target="_blank" rel="noopener" data-trailer="rGqAQOn1FHA" data-trailer-rutube="" data-trailer-vk="">▶ Трейлер</a>
           <button class="movie-action" type="button" data-share-link="https://найди-кино.рф/film/296100/">Поделиться</button>
         </div>
       </div>
@@ -54,9 +55,9 @@
 
     <div class="wrap movie-page-body">
       <div class="overview-block"><p class="overview">История о веселых приключениях трех старых друзей, отправившихся на поиски лучшей рождественской вечеринки в Нью-Йорке...</p></div>
-      <div class="facts-section"><h3>Интересные факты</h3><ul><li>Это уже третья совместная работа Сета Рогена и Лиззи Каплан после сериала «Хулиганы и ботаны» (1999) и  фильма «Интервью» (2014).</li><li>Это вторая совместная работа Сета Рогена, Джозефа Гордона-Левитта и режиссера Джонатана Левина после фильма «Жизнь прекрасна».</li><li>До этого фильма Энтони Маки и Майкл Шеннон вместе снимались в «8 миле» (2002).</li></ul></div>
-      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Джозеф Гордон-Левитт" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/z2FA8js799xqtfiFjBTicFYdfk.jpg"><div class="cast-name">Джозеф Гордон-Левитт</div><div class="cast-role">Ethan</div></div><div class="cast-card"><img alt="Сет Роген" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/nYl9bvQzaPQLzlf0wf75clLN6Hi.jpg"><div class="cast-name">Сет Роген</div><div class="cast-role">Isaac</div></div><div class="cast-card"><img alt="Энтони Маки" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/vecvTm7SimizluJkyIwBxeLbvRm.jpg"><div class="cast-name">Энтони Маки</div><div class="cast-role">Chris</div></div><div class="cast-card"><img alt="Лиззи Каплан" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/cHs9pPpjcEMpWrGmrAYAn0QOE78.jpg"><div class="cast-name">Лиззи Каплан</div><div class="cast-role">Diana</div></div><div class="cast-card"><img alt="Джиллиан Белл" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/v3oJlWGjdV3aHNXtGjWea3X1Tov.jpg"><div class="cast-name">Джиллиан Белл</div><div class="cast-role">Betsy</div></div><div class="cast-card"><img alt="Минди Калинг" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/m4veWEp9TEDallTZRobb7MLkd9K.jpg"><div class="cast-name">Минди Калинг</div><div class="cast-role">Sarah</div></div><div class="cast-card"><img alt="Майкл Шеннон" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/6mMczfjM8CiS1WuBOgo5Xom1TcR.jpg"><div class="cast-name">Майкл Шеннон</div><div class="cast-role">Mr. Green</div></div><div class="cast-card"><img alt="Lorraine Toussaint" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/ali9XSMkZ0uAQLkmK0PoHXhJS0t.jpg"><div class="cast-name">Lorraine Toussaint</div><div class="cast-role">Mrs. Roberts</div></div></div></div>
       
+      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Джозеф Гордон-Левитт" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/z2FA8js799xqtfiFjBTicFYdfk.jpg"><div class="cast-name">Джозеф Гордон-Левитт</div><div class="cast-role">Ethan</div></div><div class="cast-card"><img alt="Сет Роген" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/nYl9bvQzaPQLzlf0wf75clLN6Hi.jpg"><div class="cast-name">Сет Роген</div><div class="cast-role">Isaac</div></div><div class="cast-card"><img alt="Энтони Маки" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/vecvTm7SimizluJkyIwBxeLbvRm.jpg"><div class="cast-name">Энтони Маки</div><div class="cast-role">Chris</div></div><div class="cast-card"><img alt="Лиззи Каплан" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/cHs9pPpjcEMpWrGmrAYAn0QOE78.jpg"><div class="cast-name">Лиззи Каплан</div><div class="cast-role">Diana</div></div><div class="cast-card"><img alt="Джиллиан Белл" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/v3oJlWGjdV3aHNXtGjWea3X1Tov.jpg"><div class="cast-name">Джиллиан Белл</div><div class="cast-role">Betsy</div></div><div class="cast-card"><img alt="Минди Калинг" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/m4veWEp9TEDallTZRobb7MLkd9K.jpg"><div class="cast-name">Минди Калинг</div><div class="cast-role">Sarah</div></div><div class="cast-card"><img alt="Майкл Шеннон" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/6mMczfjM8CiS1WuBOgo5Xom1TcR.jpg"><div class="cast-name">Майкл Шеннон</div><div class="cast-role">Mr. Green</div></div><div class="cast-card"><img alt="Lorraine Toussaint" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/ali9XSMkZ0uAQLkmK0PoHXhJS0t.jpg"><div class="cast-name">Lorraine Toussaint</div><div class="cast-role">Mrs. Roberts</div></div></div></div>
+      <div class="facts-section"><h3>Интересные факты</h3><ul><li>Это уже третья совместная работа Сета Рогена и Лиззи Каплан после сериала «Хулиганы и ботаны» (1999) и  фильма «Интервью» (2014).</li><li>Это вторая совместная работа Сета Рогена, Джозефа Гордона-Левитта и режиссера Джонатана Левина после фильма «Жизнь прекрасна».</li><li>До этого фильма Энтони Маки и Майкл Шеннон вместе снимались в «8 миле» (2002).</li></ul></div>
       
       <div class="similar-section"><h3>Похожее</h3><div class="similar-row"><a class="similar-card" href="../116745/"><img alt="Невероятная жизнь Уолтера Митти" loading="lazy" src="../../posters/116745.webp"><span>Невероятная жизнь Уолтера Митти</span></a><a class="similar-card" href="../347031/"><img alt="Человек – швейцарский нож" loading="lazy" src="../../posters/347031.webp"><span>Человек – швейцарский нож</span></a><a class="similar-card" href="../527435/"><img alt="Рождественские Хроники" loading="lazy" src="../../posters/527435.webp"><span>Рождественские Хроники</span></a><a class="similar-card" href="../420814/"><img alt="Кристофер Робин" loading="lazy" src="../../posters/420814.webp"><span>Кристофер Робин</span></a><a class="similar-card" href="../360605/"><img alt="Моя сестра – невидимка" loading="lazy" src="../../posters/360605.webp"><span>Моя сестра – невидимка</span></a><a class="similar-card" href="../2179/"><img alt="Выбор судьбы" loading="lazy" src="../../posters/2179.webp"><span>Выбор судьбы</span></a></div></div>
     </div>
@@ -83,6 +84,8 @@
     <a href="/saved/"><span>♡</span>Избранное</a>
   </nav>
 
+  <script src="/effects.js?v=6aa8bc1c" defer></script>
+  <script src="/newyear.js?v=77e75501" defer></script>
   <script src="/film.js" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>

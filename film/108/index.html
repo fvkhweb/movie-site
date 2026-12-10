@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; frame-src https://vk.com https://vkvideo.ru https://rutube.ru https://www.youtube.com https://mc.yandex.ru; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="max-image-preview:large">
   <title>Три цвета: Синий (1993) — Что посмотреть?</title>
@@ -11,7 +11,9 @@
   <link rel="canonical" href="https://xn----7sbmqbckshk.xn--p1ai/film/108/">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <link rel="stylesheet" href="/fonts/fonts.css?v=c67672fd">
-  <link rel="stylesheet" href="/style.css?v=37b887fe">
+  <link rel="stylesheet" href="/style.css?v=31796627">
+  <link rel="stylesheet" href="/effects.css?v=37a35a89">
+  <link rel="stylesheet" href="/newyear.css?v=7b53d303">
   <meta property="og:type" content="video.movie">
   <meta property="og:title" content="Три цвета: Синий (1993)">
   <meta property="og:description" content="История молодой женщины, чудом выжившей в автокатастрофе, но потерявшей мужа — известного композитора — и пятилетнюю дочь.">
@@ -20,24 +22,22 @@
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Movie", "name": "Три цвета: Синий", "url": "https://xn----7sbmqbckshk.xn--p1ai/film/108/", "image": "https://xn----7sbmqbckshk.xn--p1ai/posters/108.webp", "description": "История молодой женщины, чудом выжившей в автокатастрофе, но потерявшей мужа — известного композитора — и пятилетнюю дочь.", "alternateName": "Trois couleurs : Bleu", "datePublished": "1993-09-08", "genre": ["драма"], "director": [{"@type": "Person", "name": "Кшиштоф Кесьлёвский"}]}</script>
 </head>
-<body class="static">
+<body class="static film-page">
   <header>
     <div class="wrap nav">
       <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
-      <nav class="navlinks">
-        <a href="/">Главная</a>
-        <a href="/catalog/">Каталог</a>
-        <a href="/nowplaying/">Обзор</a>
-        <a href="/collections/">Подборки</a>
-        <a href="/saved/">Избранное</a>
-      </nav>
+      <nav class="navlinks"><a href="/">Главная</a><a href="/catalog/">Каталог</a><a href="/nowplaying/">Обзор</a><a href="/collections/">Подборки</a><a href="/saved/">Избранное</a></nav>
+      <div class="navright">
+        <span class="favcount" id="favCount">0 В ИЗБРАННОМ</span>
+        <a class="iconbtn" href="/?focus=search" aria-label="Поиск" title="Поиск"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></a>
+      </div>
     </div>
   </header>
 
-  <main>
-    <div class="wrap"><a class="film-back" href="/">← Все фильмы</a></div>
-
-    <div class="movie-head no-hero">
+  <main class="film-main">
+    <a class="movie-back" href="/" title="На главную">← Назад</a>
+    <div class="movie-hero"><img class="hero-art" alt="" src="https://wsrv.nl/?url=image.tmdb.org/t/p/original/pXvYw0QOPbHJVvwGbZfrSNY2vnB.jpg&amp;w=1280&amp;output=webp&amp;q=80" data-fallback="https://images.weserv.nl/?url=image.tmdb.org/t/p/original/pXvYw0QOPbHJVvwGbZfrSNY2vnB.jpg&amp;w=1280&amp;output=webp&amp;q=80|https://imagetmdb.com/t/p/w1280/pXvYw0QOPbHJVvwGbZfrSNY2vnB.jpg|https://cdn.statically.io/img/image.tmdb.org/t/p/w1280/pXvYw0QOPbHJVvwGbZfrSNY2vnB.jpg|https://image.tmdb.org/t/p/w1280/pXvYw0QOPbHJVvwGbZfrSNY2vnB.jpg"><div class="hero-shade"></div></div>
+    <div class="movie-head">
       <img class="hero-thumb" src="../../posters/108.webp" alt="Три цвета: Синий">
       <div class="hero-text">
         <h1>Три цвета: Синий</h1>
@@ -46,7 +46,8 @@
         <div class="movie-meta-strip"><div class="mi-row"><span class="mi score good">★ 7.8</span><span class="mi kp good">КП 7.7</span><span class="mi">1993</span><span class="mi">1 ч 38 мин</span></div><div class="mi-row"><span class="mi">Франция</span><span class="mi">Польша</span><span class="mi">Швейцария</span></div></div>
         <div class="chips"><span class="chip">драма</span></div>
         <div class="movie-actions">
-          <a class="primary" href="https://www.youtube.com/watch?v=Hoh3SiB5Lmo" target="_blank" rel="noopener">▶ Трейлер</a>
+          <button class="fav-btn" data-fav="108" type="button" title="В избранное" aria-label="В избранное" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>В избранное</span></button>
+          <a class="primary trailer-btn" href="https://www.youtube.com/watch?v=Hoh3SiB5Lmo" target="_blank" rel="noopener" data-trailer="Hoh3SiB5Lmo" data-trailer-rutube="" data-trailer-vk="">▶ Трейлер</a>
           <button class="movie-action" type="button" data-share-link="https://найди-кино.рф/film/108/">Поделиться</button>
         </div>
       </div>
@@ -54,10 +55,10 @@
 
     <div class="wrap movie-page-body">
       <div class="overview-block"><p class="overview">История молодой женщины, чудом выжившей в автокатастрофе, но потерявшей мужа — известного композитора — и пятилетнюю дочь.</p></div>
-      <div class="facts-section"><h3>Интересные факты</h3><ul><li>В одной из сцен Жюли несёт коробку с написанным на ней словом &quot;blanco&quot; (&quot;белый&quot; по-испански). В следующем кадре героиня показана сзади, а мимо неё проходят справа мужчина в синем, а слева — женщина в красном. Это отсылка к построению трилогии &quot;Три цвета&quot; — синий, белый, красный — как цвета французского флага. Эти же цвета обыгрываются и в другом эпизоде, где дети в красных и белых плавках прыгают в бассейн с синей водой.</li><li>Когда по телевизору показывают фотографии Патриса, на одной из них он снят в компании известного пианиста болгарского происхождения Алексиса Вайсенберга (1929-2012).</li><li>В одной из сцен крупным планом показан растворяющийся в чашке кофе кусок сахара. Так как режиссёр хотел, чтобы на растворение сахара в кофе ушло ровно 5 секунд, Кшиштоф Кесьлёвский заставил своих ассистентов экспериментировать с различными сортами кофе, чтобы определить время растворения в них сахара и найти тот, который ему нужен. Как выяснилось, в разных сортах кофе у сахара уходит на растворение от 3 до 11 секунд.</li></ul></div>
-      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Жюльет Бинош" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/htdZZIroEyJaeHQAUTqokNfkPgl.jpg"><div class="cast-name">Жюльет Бинош</div><div class="cast-role">Julie</div></div><div class="cast-card"><img alt="Benoît Régent" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/hSCNZq6w24lJUTJpRNyiVTtQ9lL.jpg"><div class="cast-name">Benoît Régent</div><div class="cast-role">Olivier</div></div><div class="cast-card"><img alt="Florence Pernel" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/fqrv9hguDX9xtjlQnZuABOVSoka.jpg"><div class="cast-name">Florence Pernel</div><div class="cast-role">Sandrine</div></div><div class="cast-card"><img alt="Charlotte Véry" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/mTAW8qpzhvwvqTxxMU3bWKtNGDL.jpg"><div class="cast-name">Charlotte Véry</div><div class="cast-role">Lucille</div></div><div class="cast-card"><img alt="Hélène Vincent" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/lJJ9WjZJI6cVCpFTsXoHqSDW23v.jpg"><div class="cast-name">Hélène Vincent</div><div class="cast-role">Journalist</div></div><div class="cast-card"><img alt="Philippe Volter" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/64YFCcB1D6FfPV7WE8OTEf2WP2V.jpg"><div class="cast-name">Philippe Volter</div><div class="cast-role">Real Estate Agent</div></div><div class="cast-card"><img alt="Claude Duneton" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/9rXxZtykBGKc7On67xkkxlFlLWf.jpg"><div class="cast-name">Claude Duneton</div><div class="cast-role">Doctor</div></div><div class="cast-card"><img alt="Юг Кестер" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/sBLiQG9ihExsM1qMV51RRaOe0kG.jpg"><div class="cast-name">Юг Кестер</div><div class="cast-role">Patrice (Julie&#x27;s Husband)</div></div></div></div>
       
-      <div class="series-section"><h3>Серия «Три цвета (Коллекция)»</h3><div class="series-row"><a class="series-card current" href="../108/" aria-current=page><span class="series-num">1</span><img alt="Три цвета: Синий" loading="lazy" src="../../posters/108.webp"><span class="series-title">Три цвета: Синий</span><span class="series-year">1993</span></a><a class="series-card" href="../109/"><span class="series-num">2</span><img alt="Три цвета: Белый" loading="lazy" src="../../posters/109.webp"><span class="series-title">Три цвета: Белый</span><span class="series-year">1994</span></a><a class="series-card" href="../110/"><span class="series-num">3</span><img alt="Три цвета: Красный" loading="lazy" src="../../posters/110.webp"><span class="series-title">Три цвета: Красный</span><span class="series-year">1994</span></a></div></div>
+      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Жюльет Бинош" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/htdZZIroEyJaeHQAUTqokNfkPgl.jpg"><div class="cast-name">Жюльет Бинош</div><div class="cast-role">Julie</div></div><div class="cast-card"><img alt="Benoît Régent" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/hSCNZq6w24lJUTJpRNyiVTtQ9lL.jpg"><div class="cast-name">Benoît Régent</div><div class="cast-role">Olivier</div></div><div class="cast-card"><img alt="Florence Pernel" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/fqrv9hguDX9xtjlQnZuABOVSoka.jpg"><div class="cast-name">Florence Pernel</div><div class="cast-role">Sandrine</div></div><div class="cast-card"><img alt="Charlotte Véry" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/mTAW8qpzhvwvqTxxMU3bWKtNGDL.jpg"><div class="cast-name">Charlotte Véry</div><div class="cast-role">Lucille</div></div><div class="cast-card"><img alt="Hélène Vincent" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/lJJ9WjZJI6cVCpFTsXoHqSDW23v.jpg"><div class="cast-name">Hélène Vincent</div><div class="cast-role">Journalist</div></div><div class="cast-card"><img alt="Philippe Volter" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/64YFCcB1D6FfPV7WE8OTEf2WP2V.jpg"><div class="cast-name">Philippe Volter</div><div class="cast-role">Real Estate Agent</div></div><div class="cast-card"><img alt="Claude Duneton" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/9rXxZtykBGKc7On67xkkxlFlLWf.jpg"><div class="cast-name">Claude Duneton</div><div class="cast-role">Doctor</div></div><div class="cast-card"><img alt="Юг Кестер" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/sBLiQG9ihExsM1qMV51RRaOe0kG.jpg"><div class="cast-name">Юг Кестер</div><div class="cast-role">Patrice (Julie&#x27;s Husband)</div></div></div></div>
+      <div class="facts-section"><h3>Интересные факты</h3><ul><li>В одной из сцен Жюли несёт коробку с написанным на ней словом &quot;blanco&quot; (&quot;белый&quot; по-испански). В следующем кадре героиня показана сзади, а мимо неё проходят справа мужчина в синем, а слева — женщина в красном. Это отсылка к построению трилогии &quot;Три цвета&quot; — синий, белый, красный — как цвета французского флага. Эти же цвета обыгрываются и в другом эпизоде, где дети в красных и белых плавках прыгают в бассейн с синей водой.</li><li>Когда по телевизору показывают фотографии Патриса, на одной из них он снят в компании известного пианиста болгарского происхождения Алексиса Вайсенберга (1929-2012).</li><li>В одной из сцен крупным планом показан растворяющийся в чашке кофе кусок сахара. Так как режиссёр хотел, чтобы на растворение сахара в кофе ушло ровно 5 секунд, Кшиштоф Кесьлёвский заставил своих ассистентов экспериментировать с различными сортами кофе, чтобы определить время растворения в них сахара и найти тот, который ему нужен. Как выяснилось, в разных сортах кофе у сахара уходит на растворение от 3 до 11 секунд.</li></ul></div>
+      <div class="series-section"><h3>Серия «Три цвета (Коллекция)»</h3><div class="series-row"><a class="series-card current" href="../108/" aria-current=page><span class="series-num">1</span><img alt="Три цвета: Синий" loading="lazy" src="../../posters/108.webp"><span class="series-title">Три цвета: Синий</span><span class="series-year">1993</span><span class="series-here">Вы здесь</span></a><a class="series-card" href="../109/"><span class="series-num">2</span><img alt="Три цвета: Белый" loading="lazy" src="../../posters/109.webp"><span class="series-title">Три цвета: Белый</span><span class="series-year">1994</span></a><a class="series-card" href="../110/"><span class="series-num">3</span><img alt="Три цвета: Красный" loading="lazy" src="../../posters/110.webp"><span class="series-title">Три цвета: Красный</span><span class="series-year">1994</span></a></div></div>
       <div class="similar-section"><h3>Похожее</h3><div class="similar-row"><a class="similar-card" href="../1600/"><img alt="Двойная жизнь Вероники" loading="lazy" src="../../posters/1600.webp"><span>Двойная жизнь Вероники</span></a><a class="similar-card" href="../424/"><img alt="Список Шиндлера" loading="lazy" src="../../posters/424.webp"><span>Список Шиндлера</span></a><a class="similar-card" href="../278/"><img alt="Побег из Шоушенка" loading="lazy" src="../../posters/278.webp"><span>Побег из Шоушенка</span></a><a class="similar-card" href="../409/"><img alt="Английский пациент" loading="lazy" src="../../posters/409.webp"><span>Английский пациент</span></a><a class="similar-card" href="../13/"><img alt="Форрест Гамп" loading="lazy" src="../../posters/13.webp"><span>Форрест Гамп</span></a><a class="similar-card" href="../9702/"><img alt="За кровь платят кровью" loading="lazy" src="../../posters/9702.webp"><span>За кровь платят кровью</span></a></div></div>
     </div>
   </main>
@@ -83,6 +84,8 @@
     <a href="/saved/"><span>♡</span>Избранное</a>
   </nav>
 
+  <script src="/effects.js?v=6aa8bc1c" defer></script>
+  <script src="/newyear.js?v=77e75501" defer></script>
   <script src="/film.js" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>

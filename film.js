@@ -37,6 +37,149 @@
   });
 })();
 
+/* Избранное на статической странице: тот же ключ localStorage, что у app.js.
+   Нужен, чтобы прямой заход на страницу фильма вёл себя как экран в каталоге. */
+(() => {
+  const KEY = "favorites";
+
+  const readIds = () => {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return [];
+      const value = JSON.parse(raw);
+      if (!Array.isArray(value)) return [];
+      const ids = [];
+      for (const item of value) {
+        const rawId = item && typeof item === "object" ? item.id : item;
+        const id = Number(rawId);
+        if (rawId != null && rawId !== "" && Number.isFinite(id) && !ids.includes(id)) ids.push(id);
+      }
+      return ids;
+    } catch {
+      return [];
+    }
+  };
+
+  const writeIds = (ids) => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(ids));
+    } catch {}
+  };
+
+  const paintCount = () => {
+    const badge = document.getElementById("favCount");
+    if (badge) badge.textContent = `${readIds().length} В ИЗБРАННОМ`;
+  };
+
+  const button = document.querySelector("[data-fav]");
+  if (button) {
+    const id = Number(button.dataset.fav);
+    const paint = () => {
+      const active = readIds().includes(id);
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+      button.title = active ? "Убрать из избранного" : "В избранное";
+      button.setAttribute("aria-label", button.title);
+      const label = button.querySelector("span");
+      if (label) label.textContent = active ? "В избранном" : "В избранное";
+    };
+    button.addEventListener("click", () => {
+      const ids = readIds();
+      const index = ids.indexOf(id);
+      if (index === -1) ids.push(id);
+      else ids.splice(index, 1);
+      writeIds(ids);
+      paint();
+      paintCount();
+    });
+    paint();
+  }
+  paintCount();
+
+  // Резервные адреса у картинок (шапка, постеры). Событие error не всплывает,
+  // поэтому ловим его в фазе перехвата.
+  document.addEventListener(
+    "error",
+    (event) => {
+      const img = event.target;
+      if (!img || img.tagName !== "IMG") return;
+      const chain = (img.dataset.fallback || "").split("|").filter(Boolean);
+      if (chain.length) {
+        if (chain.length > 1) img.dataset.fallback = chain.slice(1).join("|");
+        else delete img.dataset.fallback;
+        img.src = chain[0];
+        return;
+      }
+      // У шапки нет заглушки: пусть останется градиент, а не битая картинка.
+      if (!img.dataset.noPoster && !img.classList.contains("hero-art")) {
+        img.dataset.noPoster = "1";
+        img.src = "/icons/no-poster.svg";
+      }
+    },
+    true
+  );
+})();
+
+/* Трейлер на статической странице фильма: в каталоге он открывается поверх
+   кадра, поэтому здесь повторяем то же поведение. Ссылка остаётся рабочей
+   без JS — тогда ролик откроется на внешнем сайте. */
+(() => {
+  const button = document.querySelector("[data-trailer]");
+  if (!button) return;
+
+  const vk = (button.dataset.trailerVk || "").trim();
+  const rutube = (button.dataset.trailerRutube || "").trim();
+  const youtube = (button.dataset.trailer || "").trim();
+  if (!vk && !rutube && !youtube) return;
+
+  button.addEventListener("click", (event) => {
+    event.preventDefault();
+    if (document.querySelector(".trailer-wrap")) return;
+
+    // VK Видео — самый лёгкий плеер и меньше рекламы, затем Rutube,
+    // YouTube оставляем последним резервом.
+    const vkMatch = vk.match(/^(-?\d+)_(\d+)$/);
+    let src = "";
+    if (vkMatch) {
+      src = `https://vk.com/video_ext.php?oid=${encodeURIComponent(vkMatch[1])}&id=${encodeURIComponent(vkMatch[2])}&hd=2`;
+    } else if (rutube) {
+      src = `https://rutube.ru/play/embed/${encodeURIComponent(rutube)}/?autoStart=true`;
+    } else {
+      src = `https://www.youtube.com/embed/${encodeURIComponent(youtube)}?autoplay=1`;
+    }
+
+    const art = document.querySelector(".hero-art");
+    const wrap = document.createElement("div");
+    wrap.className = art ? "trailer-wrap" : "trailer-wrap trailer-standalone";
+    wrap.innerHTML =
+      `<iframe src="${src.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}" ` +
+      `allow="autoplay; encrypted-media; fullscreen; picture-in-picture" title="Трейлер"></iframe>` +
+      `<button type="button" class="trailer-close" aria-label="Закрыть трейлер" title="Закрыть трейлер">✕</button>`;
+
+    if (art) {
+      art.replaceWith(wrap);
+    } else {
+      const head = document.querySelector(".movie-head");
+      if (head) head.parentNode.insertBefore(wrap, head);
+      else document.querySelector(".film-main").appendChild(wrap);
+    }
+    button.style.display = "none";
+
+    const restore = () => {
+      document.removeEventListener("keydown", onEscape);
+      if (!wrap.isConnected) return;
+      if (art) wrap.replaceWith(art);
+      else wrap.remove();
+      button.style.display = "";
+    };
+    const onEscape = (ev) => {
+      if (ev.key === "Escape") restore();
+    };
+    document.addEventListener("keydown", onEscape);
+    wrap.querySelector(".trailer-close").addEventListener("click", restore);
+  });
+})();
+
 /* Мини-окно с предложением приложения: общий код в promo.js. */
 (() => {
   if (document.querySelector("script[data-app-promo]")) return;

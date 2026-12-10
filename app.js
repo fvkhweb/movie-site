@@ -3387,6 +3387,14 @@ function bindEvents() {
     scrollTop(true);
   });
 
+  // Поиск из шапки статической страницы ведёт на /?focus=search: ставим
+  // курсор в поле и убираем параметр, чтобы он не мешал при перезагрузке.
+  if (new URLSearchParams(location.search).get("focus") === "search") {
+    el("search").focus();
+    el("search").scrollIntoView({ block: "center" });
+    history.replaceState(history.state, "", location.pathname);
+  }
+
   // Плавные переходы по верхнему меню и нижнему таббару. Если открыт
   // отдельный экран, сначала закрываем его и уже потом едем к секции.
   // Переходы по верхнему меню и нижнему таббару: адрес меняем сами через

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; frame-src https://vk.com https://vkvideo.ru https://rutube.ru https://www.youtube.com https://mc.yandex.ru; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="max-image-preview:large">
   <title>Комната (2003) — Что посмотреть?</title>
@@ -11,7 +11,9 @@
   <link rel="canonical" href="https://xn----7sbmqbckshk.xn--p1ai/film/17473/">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <link rel="stylesheet" href="/fonts/fonts.css?v=c67672fd">
-  <link rel="stylesheet" href="/style.css?v=37b887fe">
+  <link rel="stylesheet" href="/style.css?v=31796627">
+  <link rel="stylesheet" href="/effects.css?v=37a35a89">
+  <link rel="stylesheet" href="/newyear.css?v=7b53d303">
   <meta property="og:type" content="video.movie">
   <meta property="og:title" content="Комната (2003)">
   <meta property="og:description" content="У Джонни есть всё — отличная работа, квартира в Сан-Франциско, лучший друг Марк и невеста Лиза, и близится его день рождения. Но все меняется, когда Марк и…">
@@ -20,24 +22,22 @@
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Movie", "name": "Комната", "url": "https://xn----7sbmqbckshk.xn--p1ai/film/17473/", "image": "https://xn----7sbmqbckshk.xn--p1ai/posters/17473.webp", "description": "У Джонни есть всё — отличная работа, квартира в Сан-Франциско, лучший друг Марк и невеста Лиза, и близится его день рождения. Но все меняется, когда Марк и Лиза заводят роман…", "alternateName": "The Room", "datePublished": "2003-06-27", "genre": ["драма", "мелодрама"], "director": [{"@type": "Person", "name": "Томми Вайсо"}]}</script>
 </head>
-<body class="static">
+<body class="static film-page">
   <header>
     <div class="wrap nav">
       <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
-      <nav class="navlinks">
-        <a href="/">Главная</a>
-        <a href="/catalog/">Каталог</a>
-        <a href="/nowplaying/">Обзор</a>
-        <a href="/collections/">Подборки</a>
-        <a href="/saved/">Избранное</a>
-      </nav>
+      <nav class="navlinks"><a href="/">Главная</a><a href="/catalog/">Каталог</a><a href="/nowplaying/">Обзор</a><a href="/collections/">Подборки</a><a href="/saved/">Избранное</a></nav>
+      <div class="navright">
+        <span class="favcount" id="favCount">0 В ИЗБРАННОМ</span>
+        <a class="iconbtn" href="/?focus=search" aria-label="Поиск" title="Поиск"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></a>
+      </div>
     </div>
   </header>
 
-  <main>
-    <div class="wrap"><a class="film-back" href="/">← Все фильмы</a></div>
-
-    <div class="movie-head no-hero">
+  <main class="film-main">
+    <a class="movie-back" href="/" title="На главную">← Назад</a>
+    <div class="movie-hero"><img class="hero-art" alt="" src="https://wsrv.nl/?url=image.tmdb.org/t/p/original/eykdpXxrq5nOa6UXXvJT0cB8LNM.jpg&amp;w=1280&amp;output=webp&amp;q=80" data-fallback="https://images.weserv.nl/?url=image.tmdb.org/t/p/original/eykdpXxrq5nOa6UXXvJT0cB8LNM.jpg&amp;w=1280&amp;output=webp&amp;q=80|https://imagetmdb.com/t/p/w1280/eykdpXxrq5nOa6UXXvJT0cB8LNM.jpg|https://cdn.statically.io/img/image.tmdb.org/t/p/w1280/eykdpXxrq5nOa6UXXvJT0cB8LNM.jpg|https://image.tmdb.org/t/p/w1280/eykdpXxrq5nOa6UXXvJT0cB8LNM.jpg"><div class="hero-shade"></div></div>
+    <div class="movie-head">
       <img class="hero-thumb" src="../../posters/17473.webp" alt="Комната">
       <div class="hero-text">
         <h1>Комната</h1>
@@ -46,7 +46,8 @@
         <div class="movie-meta-strip"><div class="mi-row"><span class="mi score bad">★ 4.0</span><span class="mi kp bad">КП 4.8</span><span class="mi">2003</span><span class="mi">1 ч 39 мин</span></div><div class="mi-row"><span class="mi">США</span></div></div>
         <div class="chips"><span class="chip">драма</span><span class="chip">мелодрама</span></div>
         <div class="movie-actions">
-          <a class="primary" href="https://www.youtube.com/watch?v=cG_e8k9PILM" target="_blank" rel="noopener">▶ Трейлер</a>
+          <button class="fav-btn" data-fav="17473" type="button" title="В избранное" aria-label="В избранное" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>В избранное</span></button>
+          <a class="primary trailer-btn" href="https://www.youtube.com/watch?v=cG_e8k9PILM" target="_blank" rel="noopener" data-trailer="cG_e8k9PILM" data-trailer-rutube="" data-trailer-vk="">▶ Трейлер</a>
           <button class="movie-action" type="button" data-share-link="https://найди-кино.рф/film/17473/">Поделиться</button>
         </div>
       </div>
@@ -54,9 +55,9 @@
 
     <div class="wrap movie-page-body">
       <div class="overview-block"><p class="overview">У Джонни есть всё — отличная работа, квартира в Сан-Франциско, лучший друг Марк и невеста Лиза, и близится его день рождения. Но все меняется, когда Марк и Лиза заводят роман…</p></div>
-      <div class="facts-section"><h3>Интересные факты</h3><ul><li>В работе над фильмом принимали участие 400 человек.</li><li>В сцене в аллее «окна» на стене позади персонажей легонько колышутся на ветру. Они были сделаны из бумаги.</li><li>Практически все участники съёмочной группы и актёры были уверены, что результат их трудов ляжет на полку и его никто и никогда не увидит.</li></ul></div>
-      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Томми Вайсо" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/yw5nAqkITwLEZFUKf2LDlfOnwXq.jpg"><div class="cast-name">Томми Вайсо</div><div class="cast-role">Johnny</div></div><div class="cast-card"><img alt="Juliette Danielle" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/4dU5buOHyl02zERuJfrVFherRTr.jpg"><div class="cast-name">Juliette Danielle</div><div class="cast-role">Lisa</div></div><div class="cast-card"><img alt="Greg Sestero" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/ySLUoDUVQB1IjgsaX9ktPaz58Rh.jpg"><div class="cast-name">Greg Sestero</div><div class="cast-role">Mark</div></div><div class="cast-card"><img alt="Philip Haldiman" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/sNJdUfzX8cryH1rnkez2MVacP10.jpg"><div class="cast-name">Philip Haldiman</div><div class="cast-role">Denny</div></div><div class="cast-card"><img alt="Carolyn Minnott" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/v19B4yFF8j7iZogEhompBf2qdQb.jpg"><div class="cast-name">Carolyn Minnott</div><div class="cast-role">Claudette</div></div><div class="cast-card"><img alt="Robyn Paris" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/gfUKgUYywqaz8Mv0YE8iOl2Y6Qz.jpg"><div class="cast-name">Robyn Paris</div><div class="cast-role">Michelle</div></div><div class="cast-card"><img alt="Kyle Vogt" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/15EYzMZvxJzvSGKPpO5kMEbDjnb.jpg"><div class="cast-name">Kyle Vogt</div><div class="cast-role">Peter</div></div><div class="cast-card"><div class="cast-photo-empty">S</div><div class="cast-name">Scott Holmes</div><div class="cast-role">Mike</div></div></div></div>
       
+      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Томми Вайсо" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/yw5nAqkITwLEZFUKf2LDlfOnwXq.jpg"><div class="cast-name">Томми Вайсо</div><div class="cast-role">Johnny</div></div><div class="cast-card"><img alt="Juliette Danielle" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/4dU5buOHyl02zERuJfrVFherRTr.jpg"><div class="cast-name">Juliette Danielle</div><div class="cast-role">Lisa</div></div><div class="cast-card"><img alt="Greg Sestero" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/ySLUoDUVQB1IjgsaX9ktPaz58Rh.jpg"><div class="cast-name">Greg Sestero</div><div class="cast-role">Mark</div></div><div class="cast-card"><img alt="Philip Haldiman" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/sNJdUfzX8cryH1rnkez2MVacP10.jpg"><div class="cast-name">Philip Haldiman</div><div class="cast-role">Denny</div></div><div class="cast-card"><img alt="Carolyn Minnott" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/v19B4yFF8j7iZogEhompBf2qdQb.jpg"><div class="cast-name">Carolyn Minnott</div><div class="cast-role">Claudette</div></div><div class="cast-card"><img alt="Robyn Paris" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/gfUKgUYywqaz8Mv0YE8iOl2Y6Qz.jpg"><div class="cast-name">Robyn Paris</div><div class="cast-role">Michelle</div></div><div class="cast-card"><img alt="Kyle Vogt" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/15EYzMZvxJzvSGKPpO5kMEbDjnb.jpg"><div class="cast-name">Kyle Vogt</div><div class="cast-role">Peter</div></div><div class="cast-card"><div class="cast-photo-empty">S</div><div class="cast-name">Scott Holmes</div><div class="cast-role">Mike</div></div></div></div>
+      <div class="facts-section"><h3>Интересные факты</h3><ul><li>В работе над фильмом принимали участие 400 человек.</li><li>В сцене в аллее «окна» на стене позади персонажей легонько колышутся на ветру. Они были сделаны из бумаги.</li><li>Практически все участники съёмочной группы и актёры были уверены, что результат их трудов ляжет на полку и его никто и никогда не увидит.</li></ul></div>
       
       <div class="similar-section"><h3>Похожее</h3><div class="similar-row"><a class="similar-card" href="../51822/"><img alt="Amar te duele" loading="lazy" src="../../posters/51822.webp"><span>Amar te duele</span></a><a class="similar-card" href="../11659/"><img alt="Лучшие из молодых" loading="lazy" src="../../posters/11659.webp"><span>Лучшие из молодых</span></a><a class="similar-card" href="../38/"><img alt="Вечное сияние чистого разума" loading="lazy" src="../../posters/38.webp"><span>Вечное сияние чистого разума</span></a><a class="similar-card" href="../80/"><img alt="Перед закатом" loading="lazy" src="../../posters/80.webp"><span>Перед закатом</span></a><a class="similar-card" href="../13/"><img alt="Форрест Гамп" loading="lazy" src="../../posters/13.webp"><span>Форрест Гамп</span></a><a class="similar-card" href="../2251/"><img alt="Неверная" loading="lazy" src="../../posters/2251.webp"><span>Неверная</span></a></div></div>
     </div>
@@ -83,6 +84,8 @@
     <a href="/saved/"><span>♡</span>Избранное</a>
   </nav>
 
+  <script src="/effects.js?v=6aa8bc1c" defer></script>
+  <script src="/newyear.js?v=77e75501" defer></script>
   <script src="/film.js" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>

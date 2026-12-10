@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; frame-src https://vk.com https://vkvideo.ru https://rutube.ru https://www.youtube.com https://mc.yandex.ru; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="max-image-preview:large">
   <title>Не для слабонервных (2024) — Что посмотреть?</title>
@@ -11,7 +11,9 @@
   <link rel="canonical" href="https://xn----7sbmqbckshk.xn--p1ai/film/704673/">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <link rel="stylesheet" href="/fonts/fonts.css?v=c67672fd">
-  <link rel="stylesheet" href="/style.css?v=37b887fe">
+  <link rel="stylesheet" href="/style.css?v=31796627">
+  <link rel="stylesheet" href="/effects.css?v=37a35a89">
+  <link rel="stylesheet" href="/newyear.css?v=7b53d303">
   <meta property="og:type" content="video.movie">
   <meta property="og:title" content="Не для слабонервных (2024)">
   <meta property="og:description" content="После внезапной смерти отца женщина-спецназовец становится владелицей семейного бара. Однако вскоре она оказывается втянута в конфликт с жестокой бандой…">
@@ -20,24 +22,22 @@
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Movie", "name": "Не для слабонервных", "url": "https://xn----7sbmqbckshk.xn--p1ai/film/704673/", "image": "https://wsrv.nl/?url=image.tmdb.org/t/p/w342/huenMSsOdK6kbXfVdoEDhL6DKPg.jpg", "description": "После внезапной смерти отца женщина-спецназовец становится владелицей семейного бара. Однако вскоре она оказывается втянута в конфликт с жестокой бандой, терроризирующей город.", "alternateName": "Trigger Warning", "datePublished": "2024-06-20", "genre": ["боевик"], "director": [{"@type": "Person", "name": "Mouly Surya"}]}</script>
 </head>
-<body class="static">
+<body class="static film-page">
   <header>
     <div class="wrap nav">
       <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
-      <nav class="navlinks">
-        <a href="/">Главная</a>
-        <a href="/catalog/">Каталог</a>
-        <a href="/nowplaying/">Обзор</a>
-        <a href="/collections/">Подборки</a>
-        <a href="/saved/">Избранное</a>
-      </nav>
+      <nav class="navlinks"><a href="/">Главная</a><a href="/catalog/">Каталог</a><a href="/nowplaying/">Обзор</a><a href="/collections/">Подборки</a><a href="/saved/">Избранное</a></nav>
+      <div class="navright">
+        <span class="favcount" id="favCount">0 В ИЗБРАННОМ</span>
+        <a class="iconbtn" href="/?focus=search" aria-label="Поиск" title="Поиск"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></a>
+      </div>
     </div>
   </header>
 
-  <main>
-    <div class="wrap"><a class="film-back" href="/">← Все фильмы</a></div>
-
-    <div class="movie-head no-hero">
+  <main class="film-main">
+    <a class="movie-back" href="/" title="На главную">← Назад</a>
+    <div class="movie-hero"><img class="hero-art" alt="" src="https://wsrv.nl/?url=image.tmdb.org/t/p/original/cmgjr2saprHvYw6Ee7MUIqGVQHn.jpg&amp;w=1280&amp;output=webp&amp;q=80" data-fallback="https://images.weserv.nl/?url=image.tmdb.org/t/p/original/cmgjr2saprHvYw6Ee7MUIqGVQHn.jpg&amp;w=1280&amp;output=webp&amp;q=80|https://imagetmdb.com/t/p/w1280/cmgjr2saprHvYw6Ee7MUIqGVQHn.jpg|https://cdn.statically.io/img/image.tmdb.org/t/p/w1280/cmgjr2saprHvYw6Ee7MUIqGVQHn.jpg|https://image.tmdb.org/t/p/w1280/cmgjr2saprHvYw6Ee7MUIqGVQHn.jpg"><div class="hero-shade"></div></div>
+    <div class="movie-head">
       <img class="hero-thumb" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/huenMSsOdK6kbXfVdoEDhL6DKPg.jpg" alt="Не для слабонервных">
       <div class="hero-text">
         <h1>Не для слабонервных</h1>
@@ -46,6 +46,7 @@
         <div class="movie-meta-strip"><div class="mi-row"><span class="mi score bad">★ 5.6</span><span class="mi kp bad">КП 4.7</span><span class="mi">2024</span><span class="mi">1 ч 47 мин</span></div><div class="mi-row"><span class="mi">США</span></div></div>
         <div class="chips"><span class="chip">боевик</span></div>
         <div class="movie-actions">
+          <button class="fav-btn" data-fav="704673" type="button" title="В избранное" aria-label="В избранное" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>В избранное</span></button>
           
           <button class="movie-action" type="button" data-share-link="https://найди-кино.рф/film/704673/">Поделиться</button>
         </div>
@@ -54,9 +55,9 @@
 
     <div class="wrap movie-page-body">
       <div class="overview-block"><p class="overview">После внезапной смерти отца женщина-спецназовец становится владелицей семейного бара. Однако вскоре она оказывается втянута в конфликт с жестокой бандой, терроризирующей город.</p></div>
-      <div class="facts-section"><h3>Интересные факты</h3><ul><li>Съёмки завершились в Нью-Мексико в октябре 2021 года. Процесс постпроизводства занял два года, и в прокат фильм вышел только в 2024 году.</li><li>Джош Олсон и Джон Бренкето написали оригинальный сценарий ещё в 2016 году, за 5 лет до съёмок и за 8 лет до выхода фильма в прокат. Сценарий характеризовали как женский вариант экшен-фильма Теда Котчеффа «Рэмбо: Первая кровь» (1982) вперемешку с боевиком «Джон Уик» (Чад Стахелски и Дэвид Литч, 2014). В том же году сценарий приобрела продюсерская компания Thunder Road Films, и предполагалось, что продюсерами станут Бэзил Иваник (он продюсировал фильмы франшизы «Джон Уик») и Эрика Ли. В сентябре 2021 года оригинальный сценарий передали для переработки Хэлли Вегрин Гросс.</li></ul></div>
-      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Джессика Альба" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/hPoy6FRfiCIxguX3w2CoBbDoaEV.jpg"><div class="cast-name">Джессика Альба</div><div class="cast-role">Parker</div></div><div class="cast-card"><img alt="Энтони Майкл Холл" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/nLthzoCuNxxd3KteIrnnMg1066G.jpg"><div class="cast-name">Энтони Майкл Холл</div><div class="cast-role">Ezekiel Swann</div></div><div class="cast-card"><img alt="Тони Белл" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/fB06Xj5FgwvHcZESsNGMupGBTyY.jpg"><div class="cast-name">Тони Белл</div><div class="cast-role">Spider</div></div><div class="cast-card"><img alt="Марк Вэббер" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/y30VskmtlxNLz1HIMEIxjknUBQ4.jpg"><div class="cast-name">Марк Вэббер</div><div class="cast-role">Jesse Swann</div></div><div class="cast-card"><img alt="Джейк Вири" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/it7L53eTBaYNTJdFQ6PKQE2mjwP.jpg"><div class="cast-name">Джейк Вири</div><div class="cast-role">Elvis Swann</div></div><div class="cast-card"><img alt="Гэбриел Бассо" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/6jHYQf6Y37BEouavp03WWpWpFyR.jpg"><div class="cast-name">Гэбриел Бассо</div><div class="cast-role">Mike</div></div><div class="cast-card"><img alt="Каиви Лайман" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/pDS0ohlQpGsReCcOIAuZfmjiytY.jpg"><div class="cast-name">Каиви Лайман</div><div class="cast-role">Ghost</div></div><div class="cast-card"><img alt="Hari Dhillon" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/bylWNkBqhycwwwyzoVAhf4OjF55.jpg"><div class="cast-name">Hari Dhillon</div><div class="cast-role">Mohamed</div></div></div></div>
       
+      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Джессика Альба" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/hPoy6FRfiCIxguX3w2CoBbDoaEV.jpg"><div class="cast-name">Джессика Альба</div><div class="cast-role">Parker</div></div><div class="cast-card"><img alt="Энтони Майкл Холл" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/nLthzoCuNxxd3KteIrnnMg1066G.jpg"><div class="cast-name">Энтони Майкл Холл</div><div class="cast-role">Ezekiel Swann</div></div><div class="cast-card"><img alt="Тони Белл" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/fB06Xj5FgwvHcZESsNGMupGBTyY.jpg"><div class="cast-name">Тони Белл</div><div class="cast-role">Spider</div></div><div class="cast-card"><img alt="Марк Вэббер" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/y30VskmtlxNLz1HIMEIxjknUBQ4.jpg"><div class="cast-name">Марк Вэббер</div><div class="cast-role">Jesse Swann</div></div><div class="cast-card"><img alt="Джейк Вири" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/it7L53eTBaYNTJdFQ6PKQE2mjwP.jpg"><div class="cast-name">Джейк Вири</div><div class="cast-role">Elvis Swann</div></div><div class="cast-card"><img alt="Гэбриел Бассо" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/6jHYQf6Y37BEouavp03WWpWpFyR.jpg"><div class="cast-name">Гэбриел Бассо</div><div class="cast-role">Mike</div></div><div class="cast-card"><img alt="Каиви Лайман" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/pDS0ohlQpGsReCcOIAuZfmjiytY.jpg"><div class="cast-name">Каиви Лайман</div><div class="cast-role">Ghost</div></div><div class="cast-card"><img alt="Hari Dhillon" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/bylWNkBqhycwwwyzoVAhf4OjF55.jpg"><div class="cast-name">Hari Dhillon</div><div class="cast-role">Mohamed</div></div></div></div>
+      <div class="facts-section"><h3>Интересные факты</h3><ul><li>Съёмки завершились в Нью-Мексико в октябре 2021 года. Процесс постпроизводства занял два года, и в прокат фильм вышел только в 2024 году.</li><li>Джош Олсон и Джон Бренкето написали оригинальный сценарий ещё в 2016 году, за 5 лет до съёмок и за 8 лет до выхода фильма в прокат. Сценарий характеризовали как женский вариант экшен-фильма Теда Котчеффа «Рэмбо: Первая кровь» (1982) вперемешку с боевиком «Джон Уик» (Чад Стахелски и Дэвид Литч, 2014). В том же году сценарий приобрела продюсерская компания Thunder Road Films, и предполагалось, что продюсерами станут Бэзил Иваник (он продюсировал фильмы франшизы «Джон Уик») и Эрика Ли. В сентябре 2021 года оригинальный сценарий передали для переработки Хэлли Вегрин Гросс.</li></ul></div>
       
       <div class="similar-section"><h3>Похожее</h3><div class="similar-row"><a class="similar-card" href="../1621552/"><img alt="Поймать Эль Чапо" loading="lazy" src="../../posters/1621552.webp"><span>Поймать Эль Чапо</span></a><a class="similar-card" href="../1280738/"><img alt="Живая ярость" loading="lazy" src="../../posters/1280738.webp"><span>Живая ярость</span></a><a class="similar-card" href="../1439930/"><img alt="Каратель: Последнее убийство" loading="lazy" src="../../posters/1439930.webp"><span>Каратель: Последнее убийство</span></a><a class="similar-card" href="../1242898/"><img alt="Хищник: Планета смерти" loading="lazy" src="../../posters/1242898.webp"><span>Хищник: Планета смерти</span></a><a class="similar-card" href="../359724/"><img alt="Ford против Ferrari" loading="lazy" src="../../posters/359724.webp"><span>Ford против Ferrari</span></a><a class="similar-card" href="../1168190/"><img alt="Опасный дуэт" loading="lazy" src="../../posters/1168190.webp"><span>Опасный дуэт</span></a></div></div>
     </div>
@@ -83,6 +84,8 @@
     <a href="/saved/"><span>♡</span>Избранное</a>
   </nav>
 
+  <script src="/effects.js?v=6aa8bc1c" defer></script>
+  <script src="/newyear.js?v=77e75501" defer></script>
   <script src="/film.js" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>

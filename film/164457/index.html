@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; frame-src https://vk.com https://vkvideo.ru https://rutube.ru https://www.youtube.com https://mc.yandex.ru; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="max-image-preview:large">
   <title>Из пекла (2013) — Что посмотреть?</title>
@@ -11,7 +11,9 @@
   <link rel="canonical" href="https://xn----7sbmqbckshk.xn--p1ai/film/164457/">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <link rel="stylesheet" href="/fonts/fonts.css?v=c67672fd">
-  <link rel="stylesheet" href="/style.css?v=37b887fe">
+  <link rel="stylesheet" href="/style.css?v=31796627">
+  <link rel="stylesheet" href="/effects.css?v=37a35a89">
+  <link rel="stylesheet" href="/newyear.css?v=7b53d303">
   <meta property="og:type" content="video.movie">
   <meta property="og:title" content="Из пекла (2013)">
   <meta property="og:description" content="Когда Родни Бэйз таинственно исчезает, а правоохранительные органы при этом действуют недостаточно быстро, его старший брат Рассел берет дело в свои руки…">
@@ -20,24 +22,22 @@
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Movie", "name": "Из пекла", "url": "https://xn----7sbmqbckshk.xn--p1ai/film/164457/", "image": "https://xn----7sbmqbckshk.xn--p1ai/posters/164457.webp", "description": "Когда Родни Бэйз таинственно исчезает, а правоохранительные органы при этом действуют недостаточно быстро, его старший брат Рассел берет дело в свои руки, чтобы добиться справедливости.", "alternateName": "Out of the Furnace", "datePublished": "2013-11-12", "genre": ["триллер", "драма", "криминал"], "director": [{"@type": "Person", "name": "Scott Cooper"}]}</script>
 </head>
-<body class="static">
+<body class="static film-page">
   <header>
     <div class="wrap nav">
       <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
-      <nav class="navlinks">
-        <a href="/">Главная</a>
-        <a href="/catalog/">Каталог</a>
-        <a href="/nowplaying/">Обзор</a>
-        <a href="/collections/">Подборки</a>
-        <a href="/saved/">Избранное</a>
-      </nav>
+      <nav class="navlinks"><a href="/">Главная</a><a href="/catalog/">Каталог</a><a href="/nowplaying/">Обзор</a><a href="/collections/">Подборки</a><a href="/saved/">Избранное</a></nav>
+      <div class="navright">
+        <span class="favcount" id="favCount">0 В ИЗБРАННОМ</span>
+        <a class="iconbtn" href="/?focus=search" aria-label="Поиск" title="Поиск"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></a>
+      </div>
     </div>
   </header>
 
-  <main>
-    <div class="wrap"><a class="film-back" href="/">← Все фильмы</a></div>
-
-    <div class="movie-head no-hero">
+  <main class="film-main">
+    <a class="movie-back" href="/" title="На главную">← Назад</a>
+    <div class="movie-hero"><img class="hero-art" alt="" src="https://wsrv.nl/?url=image.tmdb.org/t/p/original/joXz5iPvhDvrHUejlviswMCZaEz.jpg&amp;w=1280&amp;output=webp&amp;q=80" data-fallback="https://images.weserv.nl/?url=image.tmdb.org/t/p/original/joXz5iPvhDvrHUejlviswMCZaEz.jpg&amp;w=1280&amp;output=webp&amp;q=80|https://imagetmdb.com/t/p/w1280/joXz5iPvhDvrHUejlviswMCZaEz.jpg|https://cdn.statically.io/img/image.tmdb.org/t/p/w1280/joXz5iPvhDvrHUejlviswMCZaEz.jpg|https://image.tmdb.org/t/p/w1280/joXz5iPvhDvrHUejlviswMCZaEz.jpg"><div class="hero-shade"></div></div>
+    <div class="movie-head">
       <img class="hero-thumb" src="../../posters/164457.webp" alt="Из пекла">
       <div class="hero-text">
         <h1>Из пекла</h1>
@@ -46,7 +46,8 @@
         <div class="movie-meta-strip"><div class="mi-row"><span class="mi score mid">★ 6.7</span><span class="mi kp mid">КП 6.5</span><span class="mi">2013</span><span class="mi">1 ч 56 мин</span></div><div class="mi-row"><span class="mi">США</span><span class="mi">Великобритания</span></div></div>
         <div class="chips"><span class="chip">триллер</span><span class="chip">драма</span><span class="chip">криминал</span></div>
         <div class="movie-actions">
-          <a class="primary" href="https://www.youtube.com/watch?v=gS-zn4WvNdk" target="_blank" rel="noopener">▶ Трейлер</a>
+          <button class="fav-btn" data-fav="164457" type="button" title="В избранное" aria-label="В избранное" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>В избранное</span></button>
+          <a class="primary trailer-btn" href="https://www.youtube.com/watch?v=gS-zn4WvNdk" target="_blank" rel="noopener" data-trailer="gS-zn4WvNdk" data-trailer-rutube="" data-trailer-vk="">▶ Трейлер</a>
           <button class="movie-action" type="button" data-share-link="https://найди-кино.рф/film/164457/">Поделиться</button>
         </div>
       </div>
@@ -54,9 +55,9 @@
 
     <div class="wrap movie-page-body">
       <div class="overview-block"><p class="overview">Когда Родни Бэйз таинственно исчезает, а правоохранительные органы при этом действуют недостаточно быстро, его старший брат Рассел берет дело в свои руки, чтобы добиться справедливости.</p></div>
-      <div class="facts-section"><h3>Интересные факты</h3><ul><li>На пост режиссера претендовал Руперт Сандерс.</li><li>Чэннинг Татум, Тейлор Китч, Макс Айронс и Гаррет Хедлунд пробовались на роль брата главного героя. Но в итоге выбрали Кейси Аффлека.</li><li>Кристиан Бэйл на самом деле научился работать с печью для своей роли и не пользовался дублером в сценах на металлургическом предприятии.</li></ul></div>
-      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Кристиан Бейл" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/7Pxez9J8fuPd2Mn9kex13YALrCQ.jpg"><div class="cast-name">Кристиан Бейл</div><div class="cast-role">Russell Baze</div></div><div class="cast-card"><img alt="Зои Салдана" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/vQBwmsSOAd0JDaEcZ5p43J9xzsY.jpg"><div class="cast-name">Зои Салдана</div><div class="cast-role">Lena Taylor</div></div><div class="cast-card"><img alt="Вуди Харрельсон" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/igxYDQBbTEdAqaJxaW6ffqswmUU.jpg"><div class="cast-name">Вуди Харрельсон</div><div class="cast-role">Harlan DeGroat</div></div><div class="cast-card"><img alt="Сем Шепард" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/mVR3Le1rSGIbQmld3Ve42RVFcyI.jpg"><div class="cast-name">Сем Шепард</div><div class="cast-role">Gerald &#x27;Red&#x27; Baze</div></div><div class="cast-card"><img alt="Уиллем Дефо" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/ui8e4sgZAwMPi3hzEO53jyBJF9B.jpg"><div class="cast-name">Уиллем Дефо</div><div class="cast-role">John Petty</div></div><div class="cast-card"><img alt="Форест Уитакер" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/4w7l5JUwnwFNBy7J93ZwYN1nihm.jpg"><div class="cast-name">Форест Уитакер</div><div class="cast-role">Chief Wesley Barnes</div></div><div class="cast-card"><img alt="Кейси Аффлек" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/304ilSygaCRWykoBWAL67TOw8g9.jpg"><div class="cast-name">Кейси Аффлек</div><div class="cast-role">Rodney Baze Jr.</div></div><div class="cast-card"><img alt="Бойд Холбрук" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/xmkpedcct3ey1d1HGDNsUMQPHcB.jpg"><div class="cast-name">Бойд Холбрук</div><div class="cast-role">Tattooed Guy</div></div></div></div>
       
+      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Кристиан Бейл" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/7Pxez9J8fuPd2Mn9kex13YALrCQ.jpg"><div class="cast-name">Кристиан Бейл</div><div class="cast-role">Russell Baze</div></div><div class="cast-card"><img alt="Зои Салдана" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/vQBwmsSOAd0JDaEcZ5p43J9xzsY.jpg"><div class="cast-name">Зои Салдана</div><div class="cast-role">Lena Taylor</div></div><div class="cast-card"><img alt="Вуди Харрельсон" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/igxYDQBbTEdAqaJxaW6ffqswmUU.jpg"><div class="cast-name">Вуди Харрельсон</div><div class="cast-role">Harlan DeGroat</div></div><div class="cast-card"><img alt="Сем Шепард" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/mVR3Le1rSGIbQmld3Ve42RVFcyI.jpg"><div class="cast-name">Сем Шепард</div><div class="cast-role">Gerald &#x27;Red&#x27; Baze</div></div><div class="cast-card"><img alt="Уиллем Дефо" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/ui8e4sgZAwMPi3hzEO53jyBJF9B.jpg"><div class="cast-name">Уиллем Дефо</div><div class="cast-role">John Petty</div></div><div class="cast-card"><img alt="Форест Уитакер" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/4w7l5JUwnwFNBy7J93ZwYN1nihm.jpg"><div class="cast-name">Форест Уитакер</div><div class="cast-role">Chief Wesley Barnes</div></div><div class="cast-card"><img alt="Кейси Аффлек" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/304ilSygaCRWykoBWAL67TOw8g9.jpg"><div class="cast-name">Кейси Аффлек</div><div class="cast-role">Rodney Baze Jr.</div></div><div class="cast-card"><img alt="Бойд Холбрук" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/xmkpedcct3ey1d1HGDNsUMQPHcB.jpg"><div class="cast-name">Бойд Холбрук</div><div class="cast-role">Tattooed Guy</div></div></div></div>
+      <div class="facts-section"><h3>Интересные факты</h3><ul><li>На пост режиссера претендовал Руперт Сандерс.</li><li>Чэннинг Татум, Тейлор Китч, Макс Айронс и Гаррет Хедлунд пробовались на роль брата главного героя. Но в итоге выбрали Кейси Аффлека.</li><li>Кристиан Бэйл на самом деле научился работать с печью для своей роли и не пользовался дублером в сценах на металлургическом предприятии.</li></ul></div>
       
       <div class="similar-section"><h3>Похожее</h3><div class="similar-row"><a class="similar-card" href="../146233/"><img alt="Пленницы" loading="lazy" src="../../posters/146233.webp"><span>Пленницы</span></a><a class="similar-card" href="../388/"><img alt="Не пойман — не вор" loading="lazy" src="../../posters/388.webp"><span>Не пойман — не вор</span></a><a class="similar-card" href="../169917/"><img alt="Прогулка среди могил" loading="lazy" src="../../posters/169917.webp"><span>Прогулка среди могил</span></a><a class="similar-card" href="../62835/"><img alt="Коломбиана" loading="lazy" src="../../posters/62835.webp"><span>Коломбиана</span></a><a class="similar-card" href="../1266/"><img alt="Короли улиц" loading="lazy" src="../../posters/1266.webp"><span>Короли улиц</span></a><a class="similar-card" href="../500682/"><img alt="В погоне за Бонни и Клайдом" loading="lazy" src="../../posters/500682.webp"><span>В погоне за Бонни и Клайдом</span></a></div></div>
     </div>
@@ -83,6 +84,8 @@
     <a href="/saved/"><span>♡</span>Избранное</a>
   </nav>
 
+  <script src="/effects.js?v=6aa8bc1c" defer></script>
+  <script src="/newyear.js?v=77e75501" defer></script>
   <script src="/film.js" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>

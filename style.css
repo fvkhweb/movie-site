@@ -814,6 +814,15 @@ html.filters-open,body.filters-open{overflow:hidden}
 .film-back:hover{border-color:var(--blue)}
 .movie-actions a.primary{display:inline-flex;align-items:center;gap:6px;border-radius:6px;padding:11px 16px;font-size:12px;font-weight:800;text-decoration:none}
 
+/* Статическая страница фильма повторяет экран из приложения: кадр-шапка
+   упирается в меню, а кнопка «Назад» закреплена под ним. */
+a.movie-back{display:inline-flex;align-items:center;text-decoration:none}
+body.static .film-main{padding:0}
+body.static .movie-back{position:fixed;left:18px;top:calc(76px + 14px);z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+@media(max-width:650px){
+  body.static .movie-back{left:12px;top:calc(62px + 10px);height:34px;padding:0 12px}
+}
+
 /* Переход между страницами: содержимое мягко проявляется, шапка и меню
    остаются на месте — так смена страницы через верхнее меню не выглядит рывком. */
 @media (prefers-reduced-motion: no-preference) {
@@ -887,4 +896,16 @@ html.filters-open,body.filters-open{overflow:hidden}
   .dl-lead{font-size:14px}
   .dl-rustore{flex-direction:column;align-items:flex-start}
   .dl-section{padding:38px 0 4px}
+}
+
+/* Переход между страницами: при клике по «Каталогу», «Обзору» и другим
+   ссылкам шапки старый экран уезжает влево, новый приезжает справа.
+   Работает в браузерах с View Transitions, в остальных — обычный переход. */
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:vtOut .26s ease both}
+::view-transition-new(root){animation:vtIn .3s ease both}
+@keyframes vtOut{to{opacity:0;transform:translateX(-26px)}}
+@keyframes vtIn{from{opacity:0;transform:translateX(26px)}}
+@media(prefers-reduced-motion:reduce){
+  ::view-transition-old(root),::view-transition-new(root){animation:none}
 }

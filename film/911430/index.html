@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; frame-src https://vk.com https://vkvideo.ru https://rutube.ru https://www.youtube.com https://mc.yandex.ru; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="max-image-preview:large">
   <title>F1 (2025) — Что посмотреть?</title>
@@ -11,7 +11,9 @@
   <link rel="canonical" href="https://xn----7sbmqbckshk.xn--p1ai/film/911430/">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <link rel="stylesheet" href="/fonts/fonts.css?v=c67672fd">
-  <link rel="stylesheet" href="/style.css?v=37b887fe">
+  <link rel="stylesheet" href="/style.css?v=31796627">
+  <link rel="stylesheet" href="/effects.css?v=37a35a89">
+  <link rel="stylesheet" href="/newyear.css?v=7b53d303">
   <meta property="og:type" content="video.movie">
   <meta property="og:title" content="F1 (2025)">
   <meta property="og:description" content="Легенду автоспорта Сонни Хейса уговаривают возглавить отстающую команду «Формулы-1» и обучить молодого одаренного гонщика, заодно получая последний шанс на…">
@@ -20,24 +22,22 @@
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Movie", "name": "F1", "url": "https://xn----7sbmqbckshk.xn--p1ai/film/911430/", "image": "https://xn----7sbmqbckshk.xn--p1ai/posters/911430.webp", "description": "Легенду автоспорта Сонни Хейса уговаривают возглавить отстающую команду «Формулы-1» и обучить молодого одаренного гонщика, заодно получая последний шанс на искупление.", "alternateName": "F1", "datePublished": "2025-06-25", "genre": ["боевик", "драма"], "director": [{"@type": "Person", "name": "Джозеф Косински"}]}</script>
 </head>
-<body class="static">
+<body class="static film-page">
   <header>
     <div class="wrap nav">
       <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
-      <nav class="navlinks">
-        <a href="/">Главная</a>
-        <a href="/catalog/">Каталог</a>
-        <a href="/nowplaying/">Обзор</a>
-        <a href="/collections/">Подборки</a>
-        <a href="/saved/">Избранное</a>
-      </nav>
+      <nav class="navlinks"><a href="/">Главная</a><a href="/catalog/">Каталог</a><a href="/nowplaying/">Обзор</a><a href="/collections/">Подборки</a><a href="/saved/">Избранное</a></nav>
+      <div class="navright">
+        <span class="favcount" id="favCount">0 В ИЗБРАННОМ</span>
+        <a class="iconbtn" href="/?focus=search" aria-label="Поиск" title="Поиск"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></a>
+      </div>
     </div>
   </header>
 
-  <main>
-    <div class="wrap"><a class="film-back" href="/">← Все фильмы</a></div>
-
-    <div class="movie-head no-hero">
+  <main class="film-main">
+    <a class="movie-back" href="/" title="На главную">← Назад</a>
+    <div class="movie-hero"><img class="hero-art" alt="" src="https://wsrv.nl/?url=image.tmdb.org/t/p/original/lkDYN0whyE82mcM20rwtwjbniKF.jpg&amp;w=1280&amp;output=webp&amp;q=80" data-fallback="https://images.weserv.nl/?url=image.tmdb.org/t/p/original/lkDYN0whyE82mcM20rwtwjbniKF.jpg&amp;w=1280&amp;output=webp&amp;q=80|https://imagetmdb.com/t/p/w1280/lkDYN0whyE82mcM20rwtwjbniKF.jpg|https://cdn.statically.io/img/image.tmdb.org/t/p/w1280/lkDYN0whyE82mcM20rwtwjbniKF.jpg|https://image.tmdb.org/t/p/w1280/lkDYN0whyE82mcM20rwtwjbniKF.jpg|https://avatars.mds.yandex.net/get-kinopoisk-image/10592371/dc0f61e2-df47-4e1a-8d6d-9b83549ed5a9960x540|https://avatars.mds.yandex.net/get-kinopoisk-image/10592371/dc0f61e2-df47-4e1a-8d6d-9b83549ed5a9/orig"><div class="hero-shade"></div></div>
+    <div class="movie-head">
       <img class="hero-thumb" src="../../posters/911430.webp" alt="F1">
       <div class="hero-text">
         <h1>F1</h1>
@@ -46,7 +46,8 @@
         <div class="movie-meta-strip"><div class="mi-row"><span class="mi score good">★ 7.8</span><span class="mi kp good">КП 8.2</span><span class="mi">2025</span><span class="mi">2 ч 35 мин</span></div><div class="mi-row"><span class="mi">США</span></div></div>
         <div class="chips"><span class="chip">боевик</span><span class="chip">драма</span></div>
         <div class="movie-actions">
-          <a class="primary" href="https://www.youtube.com/watch?v=TOWNc5IgoII" target="_blank" rel="noopener">▶ Трейлер</a>
+          <button class="fav-btn" data-fav="911430" type="button" title="В избранное" aria-label="В избранное" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>В избранное</span></button>
+          <a class="primary trailer-btn" href="https://www.youtube.com/watch?v=TOWNc5IgoII" target="_blank" rel="noopener" data-trailer="TOWNc5IgoII" data-trailer-rutube="" data-trailer-vk="">▶ Трейлер</a>
           <button class="movie-action" type="button" data-share-link="https://найди-кино.рф/film/911430/">Поделиться</button>
         </div>
       </div>
@@ -54,9 +55,9 @@
 
     <div class="wrap movie-page-body">
       <div class="overview-block"><p class="overview">Легенду автоспорта Сонни Хейса уговаривают возглавить отстающую команду «Формулы-1» и обучить молодого одаренного гонщика, заодно получая последний шанс на искупление.</p></div>
-      <div class="facts-section"><h3>Интересные факты</h3><ul><li>Съёмки проходили во время соревнований Гран-при Великобритании (это один из этапов чемпионата мира по автогонкам) в июле 2024 года в Сильверстоуне в Великобритании. Для вымышленной команды «Формулы 1» был сооружён гараж, который располагался между гаражами команд «Мерседес» и «Феррари».</li><li>Болид для съёмок был сделан на основе шасси «Формулы 2». Аэродинамический обвес изготовлен при помощи команды Mercedes на основе технического регламента «Формулы 1» для сезона 2023 года.</li><li>Съёмки фильма проходили с 29 июня 2023 года по 8 декабря 2024 года.</li></ul></div>
-      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Брэд Питт" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/ajNaPmXVVMJFg9GWmu6MJzTaXdV.jpg"><div class="cast-name">Брэд Питт</div><div class="cast-role">Sonny Hayes</div></div><div class="cast-card"><img alt="Демсон Идрис" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/y0dcRs4GF6Xx23OxDr1ytc8thlL.jpg"><div class="cast-name">Демсон Идрис</div><div class="cast-role">Joshua Pearce</div></div><div class="cast-card"><img alt="Хавьер Бардем" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/zfRID0jx8DKBluPGU9xtk9sZWUt.jpg"><div class="cast-name">Хавьер Бардем</div><div class="cast-role">Ruben Cervantes</div></div><div class="cast-card"><img alt="Керри Кондон" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/bLP627Ar30kSqy5ZIYVJioCprOH.jpg"><div class="cast-name">Керри Кондон</div><div class="cast-role">Kate McKenna</div></div><div class="cast-card"><img alt="Тобайас Мензис" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/hGhAw2obMEOu1K0ed9b3jds9thf.jpg"><div class="cast-name">Тобайас Мензис</div><div class="cast-role">Peter Banning</div></div><div class="cast-card"><img alt="Ким Бодниа" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/koWU6vb82cuCDLeYE1erqnQ39cW.jpg"><div class="cast-name">Ким Бодниа</div><div class="cast-role">Kaspar Smolinski</div></div><div class="cast-card"><img alt="Сара Найлз" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/ySelhnmCCX9VnlPvceO9c5XOelK.jpg"><div class="cast-name">Сара Найлз</div><div class="cast-role">Bernadette</div></div><div class="cast-card"><img alt="Уилл Меррик" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/zqyH01TJ9WW6TaAULCG2ChSbNwI.jpg"><div class="cast-name">Уилл Меррик</div><div class="cast-role">Nickleby</div></div></div></div>
       
+      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Брэд Питт" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/ajNaPmXVVMJFg9GWmu6MJzTaXdV.jpg"><div class="cast-name">Брэд Питт</div><div class="cast-role">Sonny Hayes</div></div><div class="cast-card"><img alt="Демсон Идрис" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/y0dcRs4GF6Xx23OxDr1ytc8thlL.jpg"><div class="cast-name">Демсон Идрис</div><div class="cast-role">Joshua Pearce</div></div><div class="cast-card"><img alt="Хавьер Бардем" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/zfRID0jx8DKBluPGU9xtk9sZWUt.jpg"><div class="cast-name">Хавьер Бардем</div><div class="cast-role">Ruben Cervantes</div></div><div class="cast-card"><img alt="Керри Кондон" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/bLP627Ar30kSqy5ZIYVJioCprOH.jpg"><div class="cast-name">Керри Кондон</div><div class="cast-role">Kate McKenna</div></div><div class="cast-card"><img alt="Тобайас Мензис" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/hGhAw2obMEOu1K0ed9b3jds9thf.jpg"><div class="cast-name">Тобайас Мензис</div><div class="cast-role">Peter Banning</div></div><div class="cast-card"><img alt="Ким Бодниа" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/koWU6vb82cuCDLeYE1erqnQ39cW.jpg"><div class="cast-name">Ким Бодниа</div><div class="cast-role">Kaspar Smolinski</div></div><div class="cast-card"><img alt="Сара Найлз" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/ySelhnmCCX9VnlPvceO9c5XOelK.jpg"><div class="cast-name">Сара Найлз</div><div class="cast-role">Bernadette</div></div><div class="cast-card"><img alt="Уилл Меррик" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/zqyH01TJ9WW6TaAULCG2ChSbNwI.jpg"><div class="cast-name">Уилл Меррик</div><div class="cast-role">Nickleby</div></div></div></div>
+      <div class="facts-section"><h3>Интересные факты</h3><ul><li>Съёмки проходили во время соревнований Гран-при Великобритании (это один из этапов чемпионата мира по автогонкам) в июле 2024 года в Сильверстоуне в Великобритании. Для вымышленной команды «Формулы 1» был сооружён гараж, который располагался между гаражами команд «Мерседес» и «Феррари».</li><li>Болид для съёмок был сделан на основе шасси «Формулы 2». Аэродинамический обвес изготовлен при помощи команды Mercedes на основе технического регламента «Формулы 1» для сезона 2023 года.</li><li>Съёмки фильма проходили с 29 июня 2023 года по 8 декабря 2024 года.</li></ul></div>
       
       <div class="similar-section"><h3>Похожее</h3><div class="similar-row"><a class="similar-card" href="../361743/"><img alt="Топ Ган: Мэверик" loading="lazy" src="../../posters/361743.webp"><span>Топ Ган: Мэверик</span></a><a class="similar-card" href="../228150/"><img alt="Ярость" loading="lazy" src="../../posters/228150.webp"><span>Ярость</span></a><a class="similar-card" href="../369885/"><img alt="Союзники" loading="lazy" src="../../posters/369885.webp"><span>Союзники</span></a><a class="similar-card" href="../1419406/"><img alt="Охота за тенью" loading="lazy" src="../../posters/1419406.webp"><span>Охота за тенью</span></a><a class="similar-card" href="../1630423/"><img alt="Моя любимая убийца" loading="lazy" src="../../posters/1630423.webp"><span>Моя любимая убийца</span></a><a class="similar-card" href="../1439930/"><img alt="Каратель: Последнее убийство" loading="lazy" src="../../posters/1439930.webp"><span>Каратель: Последнее убийство</span></a></div></div>
     </div>
@@ -83,6 +84,8 @@
     <a href="/saved/"><span>♡</span>Избранное</a>
   </nav>
 
+  <script src="/effects.js?v=6aa8bc1c" defer></script>
+  <script src="/newyear.js?v=77e75501" defer></script>
   <script src="/film.js" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>

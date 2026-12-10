@@ -78,8 +78,10 @@ html{overflow-x:clip}
   body[data-view="collection"] #collectionsPage{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
 }
 
-/* Страница фильма: кадр 16:9 в рамке, по бокам остаются поля */
-body[data-view="movie"] .movie-hero{
+/* Страница фильма: кадр 16:9 в рамке, по бокам остаются поля.
+   body.film-page — статическая страница, открытая по прямой ссылке. */
+body[data-view="movie"] .movie-hero,
+body.film-page .movie-hero{
   width:min(1600px,calc(100vw - 160px),128vh);
   margin:22px auto 0;
   max-height:none;
@@ -87,21 +89,35 @@ body[data-view="movie"] .movie-hero{
   border-radius:16px;
   box-shadow:0 34px 90px rgba(0,0,0,.55);
 }
-body[data-view="movie"] .hero-art{object-position:center}
-body[data-view="movie"] .hero-shade{background:linear-gradient(0deg,rgba(9,11,15,.55) 0%,transparent 34%)}
-body[data-view="movie"] .movie-head{margin:26px auto 0}
-body[data-view="movie"] .hero-thumb{width:236px}
+body[data-view="movie"] .hero-art,
+body.film-page .hero-art{object-position:center}
+body[data-view="movie"] .hero-shade,
+body.film-page .hero-shade{background:linear-gradient(0deg,rgba(9,11,15,.55) 0%,transparent 34%)}
+body[data-view="movie"] .movie-head,
+body.film-page .movie-head{margin:26px auto 0}
+body[data-view="movie"] .hero-thumb,
+body.film-page .hero-thumb{width:236px}
+
+/* На экране фильма подвал скрыт, как и в приложении: после «Похожего»
+   сразу идёт нижнее меню. Статическая страница повторяет это поведение. */
+body.film-page footer{display:none}
 
 @media(max-width:900px){
-  body[data-view="movie"] .movie-hero{width:calc(100vw - 32px);height:auto;aspect-ratio:16/9;margin-top:14px;border-radius:14px}
-  body[data-view="movie"] .movie-head{margin:20px auto 0}
-  body[data-view="movie"] .hero-thumb{width:168px}
+  body[data-view="movie"] .movie-hero,
+  body.film-page .movie-hero{width:calc(100vw - 32px);height:auto;aspect-ratio:16/9;margin-top:14px;border-radius:14px}
+  body[data-view="movie"] .movie-head,
+  body.film-page .movie-head{margin:20px auto 0}
+  body[data-view="movie"] .hero-thumb,
+  body.film-page .hero-thumb{width:168px}
 }
 @media(max-width:650px){
-  body[data-view="movie"] .movie-hero{width:calc(100vw - 24px);border-radius:12px}
+  body[data-view="movie"] .movie-hero,
+  body.film-page .movie-hero{width:calc(100vw - 24px);border-radius:12px}
   body[data-view="movie"] .movie-back{left:10px;top:10px}
-  body[data-view="movie"] .movie-head{margin:16px auto 0}
-  body[data-view="movie"] .hero-thumb{width:140px}
+  body[data-view="movie"] .movie-head,
+  body.film-page .movie-head{margin:16px auto 0}
+  body[data-view="movie"] .hero-thumb,
+  body.film-page .hero-thumb{width:140px}
 }
 
 @media(prefers-reduced-motion:reduce){

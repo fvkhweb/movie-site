@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; frame-src https://vk.com https://vkvideo.ru https://rutube.ru https://www.youtube.com https://mc.yandex.ru; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="max-image-preview:large">
   <title>Статус Брэда (2017) — Что посмотреть?</title>
@@ -11,7 +11,9 @@
   <link rel="canonical" href="https://xn----7sbmqbckshk.xn--p1ai/film/425980/">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <link rel="stylesheet" href="/fonts/fonts.css?v=c67672fd">
-  <link rel="stylesheet" href="/style.css?v=37b887fe">
+  <link rel="stylesheet" href="/style.css?v=31796627">
+  <link rel="stylesheet" href="/effects.css?v=37a35a89">
+  <link rel="stylesheet" href="/newyear.css?v=7b53d303">
   <meta property="og:type" content="video.movie">
   <meta property="og:title" content="Статус Брэда (2017)">
   <meta property="og:description" content="Мужчина средних лет разочаровался в жизни, но изо всех сил хочет пристроить сына в Гарвард.">
@@ -20,24 +22,22 @@
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Movie", "name": "Статус Брэда", "url": "https://xn----7sbmqbckshk.xn--p1ai/film/425980/", "image": "https://wsrv.nl/?url=image.tmdb.org/t/p/w342/6R8VqcA4omGsvKThvQUEhX2lvNC.jpg", "description": "Мужчина средних лет разочаровался в жизни, но изо всех сил хочет пристроить сына в Гарвард.", "alternateName": "Brad's Status", "datePublished": "2017-09-14", "genre": ["комедия", "драма"], "director": [{"@type": "Person", "name": "Майк Уайт"}]}</script>
 </head>
-<body class="static">
+<body class="static film-page">
   <header>
     <div class="wrap nav">
       <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
-      <nav class="navlinks">
-        <a href="/">Главная</a>
-        <a href="/catalog/">Каталог</a>
-        <a href="/nowplaying/">Обзор</a>
-        <a href="/collections/">Подборки</a>
-        <a href="/saved/">Избранное</a>
-      </nav>
+      <nav class="navlinks"><a href="/">Главная</a><a href="/catalog/">Каталог</a><a href="/nowplaying/">Обзор</a><a href="/collections/">Подборки</a><a href="/saved/">Избранное</a></nav>
+      <div class="navright">
+        <span class="favcount" id="favCount">0 В ИЗБРАННОМ</span>
+        <a class="iconbtn" href="/?focus=search" aria-label="Поиск" title="Поиск"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></a>
+      </div>
     </div>
   </header>
 
-  <main>
-    <div class="wrap"><a class="film-back" href="/">← Все фильмы</a></div>
-
-    <div class="movie-head no-hero">
+  <main class="film-main">
+    <a class="movie-back" href="/" title="На главную">← Назад</a>
+    <div class="movie-hero"><img class="hero-art" alt="" src="https://wsrv.nl/?url=image.tmdb.org/t/p/original/eRfANc4xSRNaR8E9fUI9hdLkCWB.jpg&amp;w=1280&amp;output=webp&amp;q=80" data-fallback="https://images.weserv.nl/?url=image.tmdb.org/t/p/original/eRfANc4xSRNaR8E9fUI9hdLkCWB.jpg&amp;w=1280&amp;output=webp&amp;q=80|https://imagetmdb.com/t/p/w1280/eRfANc4xSRNaR8E9fUI9hdLkCWB.jpg|https://cdn.statically.io/img/image.tmdb.org/t/p/w1280/eRfANc4xSRNaR8E9fUI9hdLkCWB.jpg|https://image.tmdb.org/t/p/w1280/eRfANc4xSRNaR8E9fUI9hdLkCWB.jpg"><div class="hero-shade"></div></div>
+    <div class="movie-head">
       <img class="hero-thumb" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w342/6R8VqcA4omGsvKThvQUEhX2lvNC.jpg" alt="Статус Брэда">
       <div class="hero-text">
         <h1>Статус Брэда</h1>
@@ -46,6 +46,7 @@
         <div class="movie-meta-strip"><div class="mi-row"><span class="mi score mid">★ 6.3</span><span class="mi kp mid">КП 6.9</span><span class="mi">2017</span><span class="mi">1 ч 41 мин</span></div><div class="mi-row"><span class="mi">США</span></div></div>
         <div class="chips"><span class="chip">комедия</span><span class="chip">драма</span></div>
         <div class="movie-actions">
+          <button class="fav-btn" data-fav="425980" type="button" title="В избранное" aria-label="В избранное" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>В избранное</span></button>
           
           <button class="movie-action" type="button" data-share-link="https://найди-кино.рф/film/425980/">Поделиться</button>
         </div>
@@ -54,9 +55,9 @@
 
     <div class="wrap movie-page-body">
       <div class="overview-block"><p class="overview">Мужчина средних лет разочаровался в жизни, но изо всех сил хочет пристроить сына в Гарвард.</p></div>
-      <div class="facts-section"><h3>Интересные факты</h3><ul><li>Фильм «Статус Брэда» стал третьей совместной работой Бена Стиллера и Люка Уилсона после картин «Семейка Тененбаум» и «Телеведущий».</li><li>Съемки фильма проходили в Монреале.</li><li>По словам режиссёра и сценариста Майка Уайта, отец у него был священником и время от времени мучился теми же вопросами, что и главный герой фильма, считая себя неудачником. Уайт рассказывал, что в определённой степени снял этот фильм как жест благодарности собственному отцу.</li></ul></div>
-      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Бен Стиллер" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/scgpxhI05JpdNXXfmpK6z0rPOWN.jpg"><div class="cast-name">Бен Стиллер</div><div class="cast-role">Brad Sloan</div></div><div class="cast-card"><img alt="Остин Абрамс" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/nvbJNwyhIICUFcS4lhxj9mGvL5z.jpg"><div class="cast-name">Остин Абрамс</div><div class="cast-role">Troy Sloan</div></div><div class="cast-card"><img alt="Дженна Фишер" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/mfKRbOHTPNi9jFSthtjl4FGVZv6.jpg"><div class="cast-name">Дженна Фишер</div><div class="cast-role">Melanie Sloan</div></div><div class="cast-card"><img alt="Майкл Шин" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/nGxIcIcfJjdPN3k8zFabtA1gRqL.jpg"><div class="cast-name">Майкл Шин</div><div class="cast-role">Craig Fisher</div></div><div class="cast-card"><img alt="Джемейн Клемент" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/6eiNbeurpHb2fxIeT0RrJ0wRI25.jpg"><div class="cast-name">Джемейн Клемент</div><div class="cast-role">Billy Wearslter</div></div><div class="cast-card"><img alt="Люк Уилсон" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/nH1h9dZGSBuWIOyX27HpYyYykvr.jpg"><div class="cast-name">Люк Уилсон</div><div class="cast-role">Jason Hatfield</div></div><div class="cast-card"><img alt="Шази Раджа" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/y7SJkf86HM8TM5dlytFvz1pHoJ3.jpg"><div class="cast-name">Шази Раджа</div><div class="cast-role">Ananya</div></div><div class="cast-card"><div class="cast-photo-empty">L</div><div class="cast-name">Luisa Lee</div><div class="cast-role">Maya</div></div></div></div>
       
+      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Бен Стиллер" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/scgpxhI05JpdNXXfmpK6z0rPOWN.jpg"><div class="cast-name">Бен Стиллер</div><div class="cast-role">Brad Sloan</div></div><div class="cast-card"><img alt="Остин Абрамс" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/nvbJNwyhIICUFcS4lhxj9mGvL5z.jpg"><div class="cast-name">Остин Абрамс</div><div class="cast-role">Troy Sloan</div></div><div class="cast-card"><img alt="Дженна Фишер" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/mfKRbOHTPNi9jFSthtjl4FGVZv6.jpg"><div class="cast-name">Дженна Фишер</div><div class="cast-role">Melanie Sloan</div></div><div class="cast-card"><img alt="Майкл Шин" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/nGxIcIcfJjdPN3k8zFabtA1gRqL.jpg"><div class="cast-name">Майкл Шин</div><div class="cast-role">Craig Fisher</div></div><div class="cast-card"><img alt="Джемейн Клемент" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/6eiNbeurpHb2fxIeT0RrJ0wRI25.jpg"><div class="cast-name">Джемейн Клемент</div><div class="cast-role">Billy Wearslter</div></div><div class="cast-card"><img alt="Люк Уилсон" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/nH1h9dZGSBuWIOyX27HpYyYykvr.jpg"><div class="cast-name">Люк Уилсон</div><div class="cast-role">Jason Hatfield</div></div><div class="cast-card"><img alt="Шази Раджа" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/y7SJkf86HM8TM5dlytFvz1pHoJ3.jpg"><div class="cast-name">Шази Раджа</div><div class="cast-role">Ananya</div></div><div class="cast-card"><div class="cast-photo-empty">L</div><div class="cast-name">Luisa Lee</div><div class="cast-role">Maya</div></div></div></div>
+      <div class="facts-section"><h3>Интересные факты</h3><ul><li>Фильм «Статус Брэда» стал третьей совместной работой Бена Стиллера и Люка Уилсона после картин «Семейка Тененбаум» и «Телеведущий».</li><li>Съемки фильма проходили в Монреале.</li><li>По словам режиссёра и сценариста Майка Уайта, отец у него был священником и время от времени мучился теми же вопросами, что и главный герой фильма, считая себя неудачником. Уайт рассказывал, что в определённой степени снял этот фильм как жест благодарности собственному отцу.</li></ul></div>
       
       <div class="similar-section"><h3>Похожее</h3><div class="similar-row"><a class="similar-card" href="../496243/"><img alt="Паразиты" loading="lazy" src="../../posters/496243.webp"><span>Паразиты</span></a><a class="similar-card" href="../490132/"><img alt="Зелёная книга" loading="lazy" src="../../posters/490132.webp"><span>Зелёная книга</span></a><a class="similar-card" href="../400928/"><img alt="Одарённая" loading="lazy" src="../../posters/400928.webp"><span>Одарённая</span></a><a class="similar-card" href="../429210/"><img alt="Бинго – король утреннего эфира" loading="lazy" src="../../posters/429210.webp"><span>Бинго – король утреннего эфира</span></a><a class="similar-card" href="../654299/"><img alt="Como caído del cielo" loading="lazy" src="../../posters/654299.webp"><span>Como caído del cielo</span></a><a class="similar-card" href="../644479/"><img alt="Dedicada A Mi Ex" loading="lazy" src="../../posters/644479.webp"><span>Dedicada A Mi Ex</span></a></div></div>
     </div>
@@ -83,6 +84,8 @@
     <a href="/saved/"><span>♡</span>Избранное</a>
   </nav>
 
+  <script src="/effects.js?v=6aa8bc1c" defer></script>
+  <script src="/newyear.js?v=77e75501" defer></script>
   <script src="/film.js" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mc.yandex.ru; connect-src https://mc.yandex.ru https://yandex.ru; font-src 'self'; frame-src https://vk.com https://vkvideo.ru https://rutube.ru https://www.youtube.com https://mc.yandex.ru; base-uri 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="max-image-preview:large">
   <title>Агора (2009) — Что посмотреть?</title>
@@ -11,7 +11,9 @@
   <link rel="canonical" href="https://xn----7sbmqbckshk.xn--p1ai/film/26428/">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
   <link rel="stylesheet" href="/fonts/fonts.css?v=c67672fd">
-  <link rel="stylesheet" href="/style.css?v=37b887fe">
+  <link rel="stylesheet" href="/style.css?v=31796627">
+  <link rel="stylesheet" href="/effects.css?v=37a35a89">
+  <link rel="stylesheet" href="/newyear.css?v=7b53d303">
   <meta property="og:type" content="video.movie">
   <meta property="og:title" content="Агора (2009)">
   <meta property="og:description" content="Александрия, закат Римской империи. Христианство набирает популярность и, опираясь на низы общества, становится политической силой. В это переломное время…">
@@ -20,24 +22,22 @@
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Movie", "name": "Агора", "url": "https://xn----7sbmqbckshk.xn--p1ai/film/26428/", "image": "https://xn----7sbmqbckshk.xn--p1ai/posters/26428.webp", "description": "Александрия, закат Римской империи. Христианство набирает популярность и, опираясь на низы общества, становится политической силой. В это переломное время живёт философ, математик и астроном Гипатия, имеющая большое влияние на умы правителей.", "alternateName": "Agora", "datePublished": "2009-05-17", "genre": ["приключения", "драма", "история"], "director": [{"@type": "Person", "name": "Алехандро Аменабар"}]}</script>
 </head>
-<body class="static">
+<body class="static film-page">
   <header>
     <div class="wrap nav">
       <a class="brand" href="/">ЧТО ПОСМОТРЕТЬ<span>?</span></a>
-      <nav class="navlinks">
-        <a href="/">Главная</a>
-        <a href="/catalog/">Каталог</a>
-        <a href="/nowplaying/">Обзор</a>
-        <a href="/collections/">Подборки</a>
-        <a href="/saved/">Избранное</a>
-      </nav>
+      <nav class="navlinks"><a href="/">Главная</a><a href="/catalog/">Каталог</a><a href="/nowplaying/">Обзор</a><a href="/collections/">Подборки</a><a href="/saved/">Избранное</a></nav>
+      <div class="navright">
+        <span class="favcount" id="favCount">0 В ИЗБРАННОМ</span>
+        <a class="iconbtn" href="/?focus=search" aria-label="Поиск" title="Поиск"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></a>
+      </div>
     </div>
   </header>
 
-  <main>
-    <div class="wrap"><a class="film-back" href="/">← Все фильмы</a></div>
-
-    <div class="movie-head no-hero">
+  <main class="film-main">
+    <a class="movie-back" href="/" title="На главную">← Назад</a>
+    <div class="movie-hero"><img class="hero-art" alt="" src="https://wsrv.nl/?url=image.tmdb.org/t/p/original/bdms9QMM4y6NBKIvXDINsKnK0Fj.jpg&amp;w=1280&amp;output=webp&amp;q=80" data-fallback="https://images.weserv.nl/?url=image.tmdb.org/t/p/original/bdms9QMM4y6NBKIvXDINsKnK0Fj.jpg&amp;w=1280&amp;output=webp&amp;q=80|https://imagetmdb.com/t/p/w1280/bdms9QMM4y6NBKIvXDINsKnK0Fj.jpg|https://cdn.statically.io/img/image.tmdb.org/t/p/w1280/bdms9QMM4y6NBKIvXDINsKnK0Fj.jpg|https://image.tmdb.org/t/p/w1280/bdms9QMM4y6NBKIvXDINsKnK0Fj.jpg"><div class="hero-shade"></div></div>
+    <div class="movie-head">
       <img class="hero-thumb" src="../../posters/26428.webp" alt="Агора">
       <div class="hero-text">
         <h1>Агора</h1>
@@ -46,7 +46,8 @@
         <div class="movie-meta-strip"><div class="mi-row"><span class="mi score mid">★ 7.0</span><span class="mi kp good">КП 7.6</span><span class="mi">2009</span><span class="mi">2 ч 6 мин</span></div><div class="mi-row"><span class="mi">Испания</span></div></div>
         <div class="chips"><span class="chip">приключения</span><span class="chip">драма</span><span class="chip">история</span></div>
         <div class="movie-actions">
-          <a class="primary" href="https://www.youtube.com/watch?v=7gKQjniWVAY" target="_blank" rel="noopener">▶ Трейлер</a>
+          <button class="fav-btn" data-fav="26428" type="button" title="В избранное" aria-label="В избранное" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>В избранное</span></button>
+          <a class="primary trailer-btn" href="https://www.youtube.com/watch?v=7gKQjniWVAY" target="_blank" rel="noopener" data-trailer="7gKQjniWVAY" data-trailer-rutube="" data-trailer-vk="">▶ Трейлер</a>
           <button class="movie-action" type="button" data-share-link="https://найди-кино.рф/film/26428/">Поделиться</button>
         </div>
       </div>
@@ -54,9 +55,9 @@
 
     <div class="wrap movie-page-body">
       <div class="overview-block"><p class="overview">Александрия, закат Римской империи. Христианство набирает популярность и, опираясь на низы общества, становится политической силой. В это переломное время живёт философ, математик и астроном Гипатия, имеющая большое влияние на умы правителей.</p></div>
-      <div class="facts-section"><h3>Интересные факты</h3><ul><li>Гипатия, как считается, изобрела ареометр — прибор для измерения плотности жидкости. Ее имя нанесено на карту Луны.</li><li>Режиссёрская версия фильма, представленная на Каннском кинофестивале, имеет хронометраж 141 мин.</li><li>Рисунок созвездий в ночном небе точно соответствует рисунку созвездий над Римской империей того исторического периода, о котором идёт речь в фильме. При его воссоздании мастера по спецэффектам пользовались специальной компьютерной программой.</li></ul></div>
-      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Рэйчел Вайс" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/9tfHL5tholha1YF6bSKt422ETPM.jpg"><div class="cast-name">Рэйчел Вайс</div><div class="cast-role">Hypatia</div></div><div class="cast-card"><img alt="Макс Мингелла" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/AhVDxsOOoAnwwVBL7ZY8W0mGsYJ.jpg"><div class="cast-name">Макс Мингелла</div><div class="cast-role">Davus</div></div><div class="cast-card"><img alt="Оскар Айзек" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/dW5U5yrIIPmMjRThR9KT2xH6nTz.jpg"><div class="cast-name">Оскар Айзек</div><div class="cast-role">Orestes</div></div><div class="cast-card"><img alt="Ашраф Бархом" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/nLEExmNJZsFCT29AyUSAFSSZ5gb.jpg"><div class="cast-name">Ашраф Бархом</div><div class="cast-role">Ammonius</div></div><div class="cast-card"><img alt="Майкл Лонсдейл" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/lQZktsBj1CFbIEIpXOZp55kCiB5.jpg"><div class="cast-name">Майкл Лонсдейл</div><div class="cast-role">Theon</div></div><div class="cast-card"><img alt="Руперт Эванс" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/YrsdSUjinm0NN6qd8Y2znPf8Cg.jpg"><div class="cast-name">Руперт Эванс</div><div class="cast-role">Synesius</div></div><div class="cast-card"><img alt="Хомаюн Эршади" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/gBoWtYN8Z8UunnCKVQmebWA0Qv4.jpg"><div class="cast-name">Хомаюн Эршади</div><div class="cast-role">Aspasius</div></div><div class="cast-card"><img alt="Sami Samir" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/a5j2rNeUNQ9ggnHdY2jhNKrK2EE.jpg"><div class="cast-name">Sami Samir</div><div class="cast-role">Cyril</div></div></div></div>
       
+      <div class="cast-section"><h3>Актёры</h3><div class="cast-row"><div class="cast-card"><img alt="Рэйчел Вайс" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/9tfHL5tholha1YF6bSKt422ETPM.jpg"><div class="cast-name">Рэйчел Вайс</div><div class="cast-role">Hypatia</div></div><div class="cast-card"><img alt="Макс Мингелла" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/AhVDxsOOoAnwwVBL7ZY8W0mGsYJ.jpg"><div class="cast-name">Макс Мингелла</div><div class="cast-role">Davus</div></div><div class="cast-card"><img alt="Оскар Айзек" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/dW5U5yrIIPmMjRThR9KT2xH6nTz.jpg"><div class="cast-name">Оскар Айзек</div><div class="cast-role">Orestes</div></div><div class="cast-card"><img alt="Ашраф Бархом" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/nLEExmNJZsFCT29AyUSAFSSZ5gb.jpg"><div class="cast-name">Ашраф Бархом</div><div class="cast-role">Ammonius</div></div><div class="cast-card"><img alt="Майкл Лонсдейл" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/lQZktsBj1CFbIEIpXOZp55kCiB5.jpg"><div class="cast-name">Майкл Лонсдейл</div><div class="cast-role">Theon</div></div><div class="cast-card"><img alt="Руперт Эванс" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/YrsdSUjinm0NN6qd8Y2znPf8Cg.jpg"><div class="cast-name">Руперт Эванс</div><div class="cast-role">Synesius</div></div><div class="cast-card"><img alt="Хомаюн Эршади" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/gBoWtYN8Z8UunnCKVQmebWA0Qv4.jpg"><div class="cast-name">Хомаюн Эршади</div><div class="cast-role">Aspasius</div></div><div class="cast-card"><img alt="Sami Samir" loading="lazy" src="https://wsrv.nl/?url=image.tmdb.org/t/p/w185/a5j2rNeUNQ9ggnHdY2jhNKrK2EE.jpg"><div class="cast-name">Sami Samir</div><div class="cast-role">Cyril</div></div></div></div>
+      <div class="facts-section"><h3>Интересные факты</h3><ul><li>Гипатия, как считается, изобрела ареометр — прибор для измерения плотности жидкости. Ее имя нанесено на карту Луны.</li><li>Режиссёрская версия фильма, представленная на Каннском кинофестивале, имеет хронометраж 141 мин.</li><li>Рисунок созвездий в ночном небе точно соответствует рисунку созвездий над Римской империей того исторического периода, о котором идёт речь в фильме. При его воссоздании мастера по спецэффектам пользовались специальной компьютерной программой.</li></ul></div>
       
       <div class="similar-section"><h3>Похожее</h3><div class="similar-row"><a class="similar-card" href="../11658/"><img alt="38-я параллель" loading="lazy" src="../../posters/11658.webp"><span>38-я параллель</span></a><a class="similar-card" href="../9912/"><img alt="Самый быстрый Indian" loading="lazy" src="../../posters/9912.webp"><span>Самый быстрый Indian</span></a><a class="similar-card" href="../49009/"><img alt="Путь домой" loading="lazy" src="../../posters/49009.webp"><span>Путь домой</span></a><a class="similar-card" href="../169881/"><img alt="Лекарь: Ученик Авиценны" loading="lazy" src="../../posters/169881.webp"><span>Лекарь: Ученик Авиценны</span></a><a class="similar-card" href="../11362/"><img alt="Граф Монте-Кристо" loading="lazy" src="../../posters/11362.webp"><span>Граф Монте-Кристо</span></a><a class="similar-card" href="../9477/"><img alt="Король Артур" loading="lazy" src="../../posters/9477.webp"><span>Король Артур</span></a></div></div>
     </div>
@@ -83,6 +84,8 @@
     <a href="/saved/"><span>♡</span>Избранное</a>
   </nav>
 
+  <script src="/effects.js?v=6aa8bc1c" defer></script>
+  <script src="/newyear.js?v=77e75501" defer></script>
   <script src="/film.js" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>
