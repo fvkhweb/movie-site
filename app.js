@@ -11,7 +11,7 @@ let PAGE_SIZE = pageSize();
 const PROXY_IMG = "https://wsrv.nl/?url=";
 const PROXY_IMG_2 = "https://images.weserv.nl/?url=";
 const FILM_BASE = "https://найди-кино.рф";
-const DATA_VERSION = "45bdb6ee"; // bump при изменении формата данных — сбрасывает кэш файлов data/*
+const DATA_VERSION = "693cd3fe"; // bump при изменении формата данных — сбрасывает кэш файлов data/*
 
 /* Адреса экранов. Никаких «#»: у каждого экрана свой путь, как у обычного
    сайта. Страницы фильмов и подборок при этом есть и отдельными файлами —
@@ -1800,12 +1800,11 @@ function renderFeature() {
   const artFallback = kp ? [kp.orig, local].filter(Boolean).join("|") : fallback;
   const isFav = state.favorites.includes(m.id);
   const genreName = (state.genres.find((g) => g.id === (m.genres || [])[0]) || {}).name || "";
-  const tag = [genreName.toUpperCase(), countryLabel((m.countries || [])[0] || "").toUpperCase()].filter(Boolean).join(" / ");
+  const tag = [genreName.toUpperCase(), countryLabel((m.countries || [])[0] || "").toUpperCase()].filter(Boolean).join(" · ");
 
   feature.innerHTML = `
     <div class="feature-art">
       <img alt="${escapeAttr(m.title || "")}" src="${escapeAttr(artSrc)}" ${artFallback ? `data-fallback="${escapeAttr(artFallback)}"` : ""}>
-      <div class="feature-index">FEATURED FILM — 001</div>
     </div>
     <div class="feature-copy">
       <div class="tag">${escapeHtml(tag || "ВЫБОР РЕДАКЦИИ")}</div>
@@ -1890,7 +1889,7 @@ function showCollectionsPage() {
   page.innerHTML =
     `<div class="wrap coll-page-head">
       <button class="movie-back" id="collBack" title="Назад">← Назад</button>
-      <div class="section-head"><div class="section-title">ПОДБОРКИ</div><div class="section-meta">COLLECTIONS</div></div>
+      <div class="section-head"><div class="section-title">ПОДБОРКИ</div></div>
     </div>
     <div class="wrap"><div class="coll-tiles" id="collectionsList"></div></div>`;
   page.hidden = false;
@@ -2036,8 +2035,8 @@ function hideActorPage() {
 /* ── Страницы «На слуху сейчас» (#trending) и «Скоро в кино» (#soon) ── */
 
 const RAIL_TITLES = {
-  trending: { title: "НА СЛУХУ СЕЙЧАС", meta: "TRENDING NOW", page: "На слуху сейчас" },
-  soon: { title: "СКОРО В КИНО", meta: "COMING SOON", page: "Скоро в кино" },
+  trending: { title: "НА СЛУХУ СЕЙЧАС", meta: "", page: "На слуху сейчас" },
+  soon: { title: "СКОРО В КИНО", meta: "", page: "Скоро в кино" },
 };
 
 function renderRailsPage() {
@@ -2060,7 +2059,7 @@ function renderRailsPage() {
     list = (state.lists.now_playing || []).map(movieById).filter(Boolean);
   }
   const meta = el("railsMeta");
-  if (meta) meta.textContent = `${info.meta} · ${list.length} ${filmsWord(list.length)}`;
+  if (meta) meta.textContent = `${list.length} ${filmsWord(list.length)}`;
   if (!list.length) {
     grid.innerHTML = '<div class="empty">Список подтянется при следующем обновлении базы.</div>';
     return;
@@ -2077,7 +2076,7 @@ function showRailsPage(mode) {
   const page = el("railsPage");
   page.innerHTML = `<div class="wrap coll-page-head">
       <button class="movie-back" id="railsBack" title="Назад">← Назад</button>
-      <div class="section-head"><div class="section-title">${info.title}</div><div class="section-meta" id="railsMeta">${info.meta}</div></div>
+      <div class="section-head"><div class="section-title">${info.title}</div><div class="section-meta" id="railsMeta"></div></div>
     </div>
     <div class="wrap"><div class="grid" id="railsGrid"></div></div>`;
   page.hidden = false;
@@ -2800,10 +2799,71 @@ function restoreViewScroll() {
   return true;
 }
 
+/* ── Анимация перехода между экранами ────────────────
+   Главная → Каталог → Обзор листаются по вертикали (новый экран приезжает
+   снизу, как при прокрутке), остальные экраны приезжают сбоку, подборки и
+   избранное мягко проявляются. Рисуем через View Transitions: он снимает
+   старый экран, даёт роутеру нарисовать новый и проигрывает анимацию.
+   Шапка в style.css получает view-transition-name и остаётся на месте. */
+const HOME_PATHS = [PATHS.home, PATHS.catalog, PATHS.nowPlaying];
+
+function isSoftPath(path) {
+  return (
+    path === PATHS.collections ||
+    path.startsWith(PATHS.collections) ||
+    path === PATHS.saved ||
+    path.startsWith(PATHS.actor) ||
+    path === PATHS.trending ||
+    path === PATHS.soon
+  );
+}
+
+function navDirection(from, to) {
+  if (!from || !to || from === to) return "";
+  const fromHome = HOME_PATHS.indexOf(from);
+  const toHome = HOME_PATHS.indexOf(to);
+  // Главная → Каталог → Обзор и обратно «листаем» по вертикали.
+  if (fromHome >= 0 && toHome >= 0) return toHome > fromHome ? "up" : "down";
+  if (toHome >= 0) return toHome === 0 ? "down" : "up";
+  // Подборки и избранное — не «сбоку», а мягким проявлением.
+  if (isSoftPath(to)) return "fade";
+  return "left";
+}
+
+let routeStarted = false;
+let routeApplying = false;
+let routePrevPath = currentPath();
+
 /* Роутер: /film/{id}/ — страница фильма, /collections/ — список подборок,
    /collections/{id}/ — одна подборка, /catalog/ и /nowplaying/ — главная,
    прокрученная к нужной секции. */
 function route() {
+  // Вложенный вызов (например, goPath из самого роутера) — без новой анимации.
+  if (routeApplying) return applyRoute();
+  const from = routePrevPath;
+  const to = currentPath();
+  routePrevPath = to;
+  const dir =
+    routeStarted && !prefersReducedMotion() && typeof document.startViewTransition === "function"
+      ? navDirection(from, to)
+      : "";
+  routeStarted = true;
+  if (!dir) {
+    applyRoute();
+    return;
+  }
+  const root = document.documentElement;
+  root.dataset.vt = dir;
+  routeApplying = true;
+  const done = () => {
+    routeApplying = false;
+    if (root.dataset.vt === dir) delete root.dataset.vt;
+  };
+  const transition = document.startViewTransition(() => applyRoute());
+  transition.finished.then(done, done);
+}
+
+function applyRoute() {
   // Любая навигация роутера отменяет незавершённую плавную прокрутку.
   scrollToken++;
   const path = currentPath();
@@ -3510,8 +3570,12 @@ document.addEventListener("DOMContentLoaded", () => {
   // Прокрутку восстанавливаем сами (см. route): иначе браузер при переходе
   // на главную возвращает старую позицию и кидает в середину каталога.
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-  // Скелетоны на время загрузки данных
-  el("grid").innerHTML = Array.from({ length: 12 }, () => '<div class="skeleton"></div>').join("");
+  // Скелетоны нужны только если в HTML нет статической выдачи: она уже
+  // отрисована генератором и не должна мигать при загрузке данных.
+  const initialGrid = el("grid");
+  if (initialGrid && !initialGrid.querySelector(".movie")) {
+    initialGrid.innerHTML = Array.from({ length: 12 }, () => '<div class="skeleton"></div>').join("");
+  }
   ensureFavoriteTimestamps();
   ensureWatchedTimestamps();
   pruneWatched();

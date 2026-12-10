@@ -22,6 +22,7 @@ EFFECTS_CSS = os.path.join(ROOT, "effects.css")
 EFFECTS_JS = os.path.join(ROOT, "effects.js")
 NEWYEAR_CSS = os.path.join(ROOT, "newyear.css")
 NEWYEAR_JS = os.path.join(ROOT, "newyear.js")
+NAVFX_JS = os.path.join(ROOT, "navfx.js")
 
 DATA_LINE = re.compile(r'(const DATA_VERSION = ")[^"]*(")')
 
@@ -79,6 +80,7 @@ def main():
     effects_js_hash = digest_text(EFFECTS_JS)
     newyear_css_hash = digest_text(NEWYEAR_CSS)
     newyear_js_hash = digest_text(NEWYEAR_JS)
+    navfx_js_hash = digest_text(NAVFX_JS)
 
     app_after = DATA_LINE.sub(lambda m: m.group(1) + data_hash + m.group(2), app_before)
 
@@ -92,6 +94,7 @@ def main():
         ("effects.js", effects_js_hash),
         ("newyear.css", newyear_css_hash),
         ("newyear.js", newyear_js_hash),
+        ("navfx.js", navfx_js_hash),
         ("data/movies.json", data_hash),
     ):
         index_after = set_version(index_after, name, value)

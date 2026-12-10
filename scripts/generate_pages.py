@@ -11,6 +11,7 @@ description, canonical, OG и JSON-LD, а также ссылка в SPA.
 Запуск из корня репозитория: python scripts/generate_pages.py
 """
 
+import datetime
 import hashlib
 import html
 import json
@@ -22,6 +23,28 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
 FILM_DIR = os.path.join(ROOT, "film")
 COLLECTIONS_DIR = os.path.join(ROOT, "collections")
+GENRE_DIR = os.path.join(ROOT, "genre")
+GENRE_SLUGS = {
+    "боевик": "action",
+    "приключения": "adventure",
+    "мультфильм": "animation",
+    "комедия": "comedy",
+    "криминал": "crime",
+    "документальный": "documentary",
+    "драма": "drama",
+    "семейный": "family",
+    "фэнтези": "fantasy",
+    "история": "history",
+    "ужасы": "horror",
+    "музыка": "music",
+    "детектив": "detective",
+    "мелодрама": "romance",
+    "фантастика": "sci-fi",
+    "телевизионный фильм": "tv-movie",
+    "триллер": "thriller",
+    "военный": "war",
+    "вестерн": "western",
+}
 BASE = "https://xn----7sbmqbckshk.xn--p1ai"
 # Для кнопки «Поделиться»: человеку нужен читаемый адрес, а не punycode.
 READABLE_BASE = "https://\u043d\u0430\u0439\u0434\u0438-\u043a\u0438\u043d\u043e.\u0440\u0444"
@@ -188,6 +211,10 @@ def relative_poster(movie):
 
 
 def films_count(number):
+    try:
+        number = int(number)
+    except (TypeError, ValueError):
+        return str(number)
     tail = number % 10
     hundred = number % 100
     if tail == 1 and hundred != 11:
@@ -196,7 +223,7 @@ def films_count(number):
         word = "фильма"
     else:
         word = "фильмов"
-    return f"{number} {word}"
+    return f"{number:,}".replace(",", " ") + " " + word
 
 
 def collection_cover(collection):
@@ -261,6 +288,7 @@ def page_shell(page_title, description, url, body, assets=None, analytics_src="/
     newyear_css_v = assets.get("newyear_css", "")
     effects_js_v = assets.get("effects_js", "")
     newyear_js_v = assets.get("newyear_js", "")
+    navfx_js_v = assets.get("navfx_js", "")
     header_html = site_header("collections" if url.startswith(COLLECTIONS_URL) else "")
     image_meta = f'  <meta property="og:image" content="{text(image)}">\n' if image else ""
     schema_tag = f'  <script type="application/ld+json">{schema}</script>\n' if schema else ""
@@ -315,6 +343,7 @@ def page_shell(page_title, description, url, body, assets=None, analytics_src="/
   <script src="/effects.js?v={effects_js_v}" defer></script>
   <script src="/newyear.js?v={newyear_js_v}" defer></script>
   <script src="/film.js" defer></script>
+  <script src="/navfx.js?v={navfx_js_v}" defer></script>
   <script src="{analytics_src}" defer></script>
 </body>
 </html>
@@ -348,6 +377,81 @@ def movie_card(movie, genre_names, prefix="../../"):
         f'<div class="movie-sub">{text(sub)}</div>'
         "</a></article>"
     )
+
+
+def home_rail_card(movie, genre_names=None, upcoming=False):
+    """Компактная карточка для статического рельса на главной."""
+    mid = movie["id"]
+    title = movie.get("title") or "Фильм"
+    if upcoming and movie.get("release_date"):
+        sub = "В КИНО " + human_date(movie["release_date"]).upper()
+    elif movie.get("rating"):
+        sub = f"★ {float(movie['rating']):.1f}"
+    else:
+        sub = str(movie.get("year") or "")
+    return (
+        f'<a class="rail-card" href="/film/{mid}/" title="{text(title)}">'
+        f'<div class="poster"><img alt="{text(title)}" loading="lazy" src="{text(poster_rel(movie, "/"))}"></div>'
+        f'<div class="movie-title">{text(title)}</div>'
+        f'<div class="movie-sub">{text(sub)}</div>'
+        "</a>"
+    )
+
+
+def inject_home_static(movies, movies_by_id, genre_names, lists):
+    """Кладёт в главную статические карточки и ссылки для поисковых роботов.
+
+    app.js при загрузке заменит эти блоки на обычную выдачу каталога, но без JS
+    страница остаётся полезной: в ней есть ссылки на конкретные фильмы.
+    """
+    index_path = os.path.join(ROOT, "index.html")
+    with open(index_path, encoding="utf-8") as f:
+        page = f.read()
+
+    picks = [movie for movie in movies if movie.get("id") and movie.get("title")][:12]
+    now = [movies_by_id[mid] for mid in (lists.get("now_playing") or []) if mid in movies_by_id][:10]
+    if not now:
+        now = picks[:10]
+
+    today = datetime.date.today().isoformat()
+    upcoming = [
+        movies_by_id[mid]
+        for mid in (lists.get("upcoming") or [])
+        if mid in movies_by_id
+    ]
+    upcoming = [
+        movie for movie in upcoming
+        if (movie.get("release_date") or "")[:10] >= today
+    ]
+    upcoming.sort(key=lambda movie: movie.get("release_date") or "9999-99-99")
+    if not upcoming:
+        upcoming = [
+            movies_by_id[mid]
+            for mid in (lists.get("upcoming") or [])
+            if mid in movies_by_id
+        ]
+    upcoming = upcoming[:8]
+
+    genre_links = "".join(
+        f'<a href="/genre/{GENRE_SLUGS[name]}/">{text(name)}</a>'
+        for name in sorted(genre_names.values())
+        if name in GENRE_SLUGS
+    )
+    blocks = {
+        "GRID": "".join(movie_card(movie, genre_names, "/") for movie in picks),
+        "NOW": "".join(home_rail_card(movie) for movie in now),
+        "SOON": "".join(home_rail_card(movie, upcoming=True) for movie in upcoming),
+        "GENRE_LINKS": genre_links,
+    }
+    for name, value in blocks.items():
+        start = f"<!-- SEO_HOME_{name}_START -->"
+        end = f"<!-- SEO_HOME_{name}_END -->"
+        pattern = re.compile(re.escape(start) + r".*?" + re.escape(end), re.S)
+        if not pattern.search(page):
+            print(f"главная: не найдены маркеры {name}, блок не обновлён")
+            continue
+        page = pattern.sub(lambda _match, s=start, v=value, e=end: s + v + e, page, count=1)
+    write_atomic(index_path, page)
 
 
 def render_collections_index(collections, assets=None, genre_names=None):
@@ -412,7 +516,7 @@ def render_collections_index(collections, assets=None, genre_names=None):
 
     body = f"""<main>
     <div class="wrap coll-page-head">
-      <div class="section-head"><div class="section-title">ПОДБОРКИ</div><div class="section-meta">COLLECTIONS</div></div>
+      <div class="section-head"><h1 class="section-title">Подборки фильмов</h1></div>
       <p class="coll-desc">{text(description)}</p>
     </div>
     <div class="wrap"><div class="coll-tiles">{"".join(tiles)}</div></div>
@@ -430,7 +534,17 @@ def render_collections_index(collections, assets=None, genre_names=None):
     )
 
 
-def render_collection(collection, items, genre_names=None, assets=None):
+def load_collection_intros():
+    """Редакционные вступления к подборкам — отдельно от данных каталога."""
+    path = os.path.join(ROOT, "scripts", "collection_intros.json")
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    return {str(key): str(value) for key, value in data.items() if value}
+
+
+def render_collection(collection, items, genre_names=None, assets=None, intro="", related=()):
     """Страница одной подборки: collections/<id>/index.html."""
     genre_names = genre_names or {}
     cid = collection["id"]
@@ -443,17 +557,29 @@ def render_collection(collection, items, genre_names=None, assets=None):
 
     cards = "".join(movie_card(movie, genre_names) for movie in items)
     share_url = f"{READABLE_BASE}/collections/{cid}/"
+    intro_html = f'<p class="coll-intro">{text(intro)}</p>' if intro else ""
+    related_html = ""
+    if related:
+        links = "".join(
+            f'<a href="../{text(other_id)}/">{text(other_title)}</a>'
+            for other_id, other_title in related
+        )
+        related_html = (
+            '<div class="related-collections"><h2>Смотрите также</h2>'
+            f'<div class="related-row">{links}</div></div>'
+        )
 
     body = f"""<main>
     <div class="wrap coll-page-head">
       <a class="film-back" href="/collections/">← Все подборки</a>
-      <div class="section-head"><div class="section-title">{text(title)}</div><div class="section-meta">{text(films_count(len(items)))}</div></div>
+      <div class="section-head"><h1 class="section-title">{text(title)}</h1><div class="section-meta">{text(films_count(len(items)))}</div></div>
       <p class="coll-desc">{text(description) or "Описание подборки отсутствует."}</p>
+      {intro_html}
       <div class="movie-actions">
         <button class="movie-action" type="button" data-share-link="{text(share_url)}">Поделиться</button>
       </div>
     </div>
-    <div class="wrap"><div class="grid">{cards}</div></div>
+    <div class="wrap"><div class="grid">{cards}</div>{related_html}</div>
   </main>"""
 
     return page_shell(
@@ -466,6 +592,81 @@ def render_collection(collection, items, genre_names=None, assets=None):
         schema=collection_schema(collection, items),
         image=image,
     )
+
+def render_genre(genre, items, genre_names=None, assets=None):
+    """Статическая страница жанра: /genre/<slug>/."""
+    genre_names = genre_names or {}
+    name = genre.get("name") or "жанр"
+    display = name[:1].upper() + name[1:]
+    slug = GENRE_SLUGS.get(name)
+    if not slug:
+        return None
+    url = f"{BASE}/genre/{slug}/"
+    page_title = f"Фильмы в жанре «{display}» — Что посмотреть?"
+    intro = (
+        f"В каталоге — {films_count(len(items))} в жанре «{display}». "
+        "В подборке собраны самые заметные картины, с которых удобно начать знакомство "
+        "или освежить список любимых фильмов. Ниже — 60 фильмов с постерами и ссылками "
+        "на подробные страницы; остальные можно найти в каталоге по фильтрам."
+    )
+    meta_description = short(intro) or f"Фильмы в жанре «{display}»."
+    top_items = sorted(
+        items,
+        key=lambda movie: (
+            (movie.get("rating") or 0) * (movie.get("vote_count") or 0),
+            movie.get("popularity") or 0,
+        ),
+        reverse=True,
+    )[:60]
+    cards = "".join(movie_card(movie, genre_names) for movie in top_items)
+    image = poster_url(top_items[0]) if top_items else ""
+
+    schema = {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        "name": f"Фильмы в жанре «{display}»",
+        "url": url,
+        "description": intro,
+        "inLanguage": "ru",
+        "isPartOf": {"@type": "WebSite", "name": "Что посмотреть?", "url": f"{BASE}/"},
+        "mainEntity": {
+            "@type": "ItemList",
+            "numberOfItems": len(items),
+            "itemListElement": [
+                {
+                    "@type": "ListItem",
+                    "position": position,
+                    "url": f"{BASE}/film/{movie['id']}/",
+                    "name": movie.get("title") or "Фильм",
+                }
+                for position, movie in enumerate(top_items, 1)
+            ],
+        },
+    }
+    if image:
+        schema["image"] = image
+    schema_json = json.dumps(schema, ensure_ascii=False).replace("</", "<\\/")
+
+    body = f"""<main>
+    <div class="wrap coll-page-head">
+      <a class="film-back" href="/">← На главную</a>
+      <div class="section-head"><h1 class="section-title">Фильмы в жанре «{text(display)}»</h1><div class="section-meta">{text(films_count(len(items)))}</div></div>
+      <p class="coll-desc">{text(intro)}</p>
+    </div>
+    <div class="wrap"><div class="grid">{cards}</div></div>
+  </main>"""
+
+    return page_shell(
+        page_title=page_title,
+        description=meta_description,
+        url=url,
+        body=body,
+        assets=assets,
+        analytics_src="../../analytics.js",
+        schema=schema_json,
+        image=image,
+    )
+
 
 def asset_version(path):
     with open(path, "rb") as f:
@@ -562,7 +763,12 @@ def render(movie, genre_names, movies_by_id, series_items, movie_collections=(),
         meta_rows.append('<div class="mi-row">' + country_spans + "</div>")
     meta_strip = '<div class="movie-meta-strip">' + "".join(meta_rows) + "</div>" if meta_rows else ""
 
-    chips = "".join(f'<span class="chip">{text(g)}</span>' for g in genre_list)
+    chips = "".join(
+        f'<a class="chip" href="../../genre/{GENRE_SLUGS[g]}/">{text(g)}</a>'
+        if g in GENRE_SLUGS
+        else f'<span class="chip">{text(g)}</span>'
+        for g in genre_list
+    )
 
     vk = (movie.get("trailer_vk") or "").strip()
     rutube = (movie.get("trailer_rutube") or "").strip()
@@ -668,6 +874,33 @@ def render(movie, genre_names, movies_by_id, series_items, movie_collections=(),
         schema["director"] = [
             {"@type": "Person", "name": name.strip()} for name in director.split(",") if name.strip()
         ]
+    actors = []
+    for person in list(cast)[:10]:
+        person_name = (person.get("name") or "").strip()
+        if person_name:
+            actors.append({"@type": "Person", "name": person_name})
+    if actors:
+        schema["actor"] = actors
+    try:
+        runtime_minutes = int(movie.get("runtime") or 0)
+    except (TypeError, ValueError):
+        runtime_minutes = 0
+    if runtime_minutes > 0:
+        schema["duration"] = f"PT{runtime_minutes}M"
+    try:
+        rating_value = float(movie.get("rating") or 0)
+        rating_count = int(movie.get("vote_count") or 0)
+    except (TypeError, ValueError):
+        rating_value = 0
+        rating_count = 0
+    if rating_value > 0 and rating_count > 0:
+        schema["aggregateRating"] = {
+            "@type": "AggregateRating",
+            "ratingValue": round(rating_value, 1),
+            "ratingCount": rating_count,
+            "bestRating": 10,
+            "worstRating": 1,
+        }
     schema_json = json.dumps(schema, ensure_ascii=False).replace("</", "<\\/")
 
     share_url = f"{READABLE_BASE}/film/{mid}/"
@@ -682,6 +915,7 @@ def render(movie, genre_names, movies_by_id, series_items, movie_collections=(),
     newyear_css_v = assets.get("newyear_css", "")
     effects_js_v = assets.get("effects_js", "")
     newyear_js_v = assets.get("newyear_js", "")
+    navfx_js_v = assets.get("navfx_js", "")
 
     hero_chain = hero_sources(movie)
     hero_src = hero_chain[0] if hero_chain else ""
@@ -776,6 +1010,7 @@ def render(movie, genre_names, movies_by_id, series_items, movie_collections=(),
   <script src="/effects.js?v={effects_js_v}" defer></script>
   <script src="/newyear.js?v={newyear_js_v}" defer></script>
   <script src="/film.js" defer></script>
+  <script src="/navfx.js?v={navfx_js_v}" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>
 </html>
@@ -926,13 +1161,11 @@ def render_download(assets, release, movies_count, collections_count):
         <li><b>Разрешите установку</b><span>Android спросит разрешение для браузера или проводника — включите «Разрешить из этого источника».</span></li>
         <li><b>Откройте файл</b><span>Нажмите «Установить» и дождитесь окончания. После установки APK можно удалить.</span></li>
       </ol>
-      <p class="dl-hint">Это прямая загрузка с сайта, без магазина приложений. SHA-256 файла: <code>{text(release.get("sha256") or "")}</code></p>
     </section>
 
     <section class="wrap dl-section" id="updates">
       <h2 class="dl-h2">Обновления</h2>
       {updates_html}
-      <p class="dl-hint">Приложение само проверяет новые версии по адресу <code>/app/latest.json</code>.</p>
     </section>
 
     <section class="wrap dl-section">
@@ -1030,6 +1263,11 @@ def main():
         ))
         for movie in group:
             series_by_movie[movie["id"]] = group
+    lists = {}
+    lists_path = os.path.join(DATA, "lists.json")
+    if os.path.exists(lists_path):
+        with open(lists_path, encoding="utf-8") as f:
+            lists = json.load(f)
     with open(os.path.join(DATA, "collections.json"), encoding="utf-8") as f:
         collections_data = json.load(f)
     collections = [
@@ -1059,6 +1297,7 @@ def main():
         "effects_js": asset_version(os.path.join(ROOT, "effects.js")),
         "newyear_css": asset_version(os.path.join(ROOT, "newyear.css")),
         "newyear_js": asset_version(os.path.join(ROOT, "newyear.js")),
+        "navfx_js": asset_version(os.path.join(ROOT, "navfx.js")),
     }
 
     ids = set()
@@ -1098,15 +1337,68 @@ def main():
             skipped[cid] = missing
         items = [movies_by_id[item] for item in raw_items if item in movies_by_id]
         collection_pages.append((collection, items))
+
+    collection_sets = {
+        collection["id"]: {movie["id"] for movie in items}
+        for collection, items in collection_pages
+    }
+    intros = load_collection_intros()
+    for collection, items in collection_pages:
+        cid = collection["id"]
+        related = []
+        for other, _other_items in collection_pages:
+            other_id = other["id"]
+            if other_id == cid:
+                continue
+            overlap = len(collection_sets[cid] & collection_sets[other_id])
+            related.append((other_id, other.get("title") or "Подборка", overlap))
+        related.sort(key=lambda item: (-item[2], item[1]))
         write_atomic(
             os.path.join(COLLECTIONS_DIR, cid, "index.html"),
-            render_collection(collection, items, genre_names, assets),
+            render_collection(
+                collection,
+                items,
+                genre_names,
+                assets,
+                intro=intros.get(cid, ""),
+                related=[(other_id, title) for other_id, title, _overlap in related[:3]],
+            ),
         )
 
     write_atomic(
         os.path.join(COLLECTIONS_DIR, "index.html"),
         render_collections_index(collection_pages, assets, genre_names),
     )
+
+    os.makedirs(GENRE_DIR, exist_ok=True)
+    genre_pages = []
+    for genre in genres:
+        if not isinstance(genre, dict):
+            continue
+        genre_id = genre.get("id")
+        genre_name = genre.get("name") or ""
+        genre_slug = GENRE_SLUGS.get(genre_name)
+        if not genre_slug:
+            continue
+        items = [
+            movie for movie in movies
+            if genre_id in (movie.get("genres") or [])
+        ]
+        if len(items) < 20:
+            continue
+        page = render_genre(genre, items, genre_names, assets)
+        if not page:
+            continue
+        write_atomic(os.path.join(GENRE_DIR, genre_slug, "index.html"), page)
+        genre_pages.append((genre, items, genre_slug))
+
+    removed_genres = 0
+    genre_slugs = {slug for _genre, _items, slug in genre_pages}
+    for name in os.listdir(GENRE_DIR):
+        path = os.path.join(GENRE_DIR, name)
+        if os.path.isdir(path) and name not in genre_slugs:
+            shutil.rmtree(path)
+            removed_genres += 1
 
     release = {}
     latest_path = os.path.join(ROOT, "app", "latest.json")
@@ -1129,6 +1421,7 @@ def main():
     urls = (
         [f"{BASE}/", f"{BASE}/privacy.html", f"{BASE}/terms.html", f"{BASE}/contacts.html", f"{BASE}/download/", COLLECTIONS_URL]
         + [f"{BASE}/collections/{collection['id']}/" for collection, _items in collection_pages]
+        + [f"{BASE}/genre/{slug}/" for _genre, _items, slug in genre_pages]
         + [f"{BASE}/film/{mid}/" for mid in sorted(ids)]
     )
     sitemap = (
@@ -1138,11 +1431,13 @@ def main():
         + "</urlset>\n"
     )
     write_atomic(os.path.join(ROOT, "sitemap.xml"), sitemap)
+    inject_home_static(movies, movies_by_id, genre_names, lists)
     shells = write_shells()
 
     print(
-        f"страниц: {len(ids)}, подборок: {len(collection_pages)}, разделов: {shells}, "
-        f"удалено устаревших: {removed + removed_collections}, url в sitemap: {len(urls)}"
+        f"страниц: {len(ids)}, подборок: {len(collection_pages)}, жанров: {len(genre_pages)}, "
+        f"разделов: {shells}, удалено устаревших: {removed + removed_collections + removed_genres}, "
+        f"url в sitemap: {len(urls)}"
     )
     for cid, missing in skipped.items():
         print(f"подборка {cid}: пропущено id вне каталога: {', '.join(map(str, missing))}")
