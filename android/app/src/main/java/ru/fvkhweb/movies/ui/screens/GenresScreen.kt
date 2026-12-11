@@ -35,6 +35,7 @@ import ru.fvkhweb.movies.ui.components.clickScale
 import ru.fvkhweb.movies.ui.components.gridColumns
 import ru.fvkhweb.movies.ui.components.staggerReveal
 import ru.fvkhweb.movies.ui.filmsWord
+import ru.fvkhweb.movies.ui.genreWord
 import ru.fvkhweb.movies.ui.theme.AppText
 import ru.fvkhweb.movies.ui.theme.Bg
 import ru.fvkhweb.movies.ui.theme.Blue2
@@ -42,13 +43,6 @@ import ru.fvkhweb.movies.ui.theme.Line
 import ru.fvkhweb.movies.ui.theme.Muted
 import ru.fvkhweb.movies.ui.theme.Panel
 import ru.fvkhweb.movies.ui.theme.White
-
-private val genreEn = mapOf(
-    28 to "ACTION", 12 to "ADVENTURE", 16 to "ANIMATION", 35 to "COMEDY", 80 to "CRIME",
-    99 to "DOCUMENTARY", 18 to "DRAMA", 10751 to "FAMILY", 14 to "FANTASY", 36 to "HISTORY",
-    27 to "HORROR", 10402 to "MUSIC", 9648 to "MYSTERY", 10749 to "ROMANCE", 878 to "SCI-FI",
-    10770 to "TV MOVIE", 53 to "THRILLER", 10752 to "WAR", 37 to "WESTERN",
-)
 
 private data class GenreStat(val genre: Genre, val count: Int)
 
@@ -87,7 +81,7 @@ fun GenresScreen(
         ) {
             Text("ЖАНРЫ", style = AppText.h2, color = White)
             Text(
-                "GENRE INDEX / ${items.size}",
+                "${items.size} ${genreWord(items.size)}",
                 style = AppText.mono,
                 color = Muted,
                 modifier = Modifier.padding(top = 4.dp),
@@ -139,7 +133,7 @@ private fun GenreTile(item: GenreStat, revealIndex: Int, onClick: () -> Unit) {
                 maxLines = 2,
             )
             Text(
-                "${genreEn[item.genre.id] ?: "GENRE"} / ${item.count} ${filmsWord(item.count)}",
+                "${item.count} ${filmsWord(item.count)}",
                 style = AppText.meta.copy(fontSize = 8.5.sp),
                 color = Blue2,
                 modifier = Modifier.padding(top = 6.dp),

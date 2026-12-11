@@ -2,6 +2,7 @@ package ru.fvkhweb.movies.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -76,13 +77,14 @@ fun CollectionDetailScreen(
         return
     }
 
+    Box(Modifier.fillMaxSize()) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(gridColumns()),
         modifier = Modifier
             .fillMaxSize()
             .background(Bg)
             .statusBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 30.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 64.dp, bottom = 30.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
@@ -93,8 +95,6 @@ fun CollectionDetailScreen(
                     .staggerReveal(index = 0, duration = 260),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircleButton(Icons.AutoMirrored.Filled.ArrowBack, "Назад", onBack)
-                    Spacer(Modifier.width(12.dp))
                     Text(
                         "ПОДБОРКА",
                         style = AppText.meta.copy(letterSpacing = 1.4.sp),
@@ -116,8 +116,8 @@ fun CollectionDetailScreen(
                 Text(
                     buildString {
                         append("${collection.total} ${filmsWord(collection.total)}")
-                        append(" · В КАТАЛОГЕ ${movies.size}")
-                        collection.source?.takeIf { it.isNotBlank() }?.let { append(" · ${it.uppercase()}") }
+                        // Источник подписываем только у подборок Letterboxd, как на сайте.
+                        collection.source?.takeIf { it == "letterboxd" }?.let { append(" · LETTERBOXD") }
                     },
                     style = AppText.meta,
                     color = Muted,
@@ -147,5 +147,13 @@ fun CollectionDetailScreen(
                 revealIndex = index % 8,
             )
         }
+    }
+
+        CircleButton(
+            Icons.AutoMirrored.Filled.ArrowBack,
+            "Назад",
+            onBack,
+            modifier = Modifier.statusBarsPadding().padding(12.dp),
+        )
     }
 }

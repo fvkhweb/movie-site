@@ -9,6 +9,9 @@ import ru.fvkhweb.movies.data.model.Movie
 object Media {
     const val BASE = "https://xn----7sbmqbckshk.xn--p1ai/"
 
+    /** Домен для людей: в ссылках и тексте «поделиться» показываем кириллицу. */
+    const val SITE = "https://найди-кино.рф"
+
     private const val PROXY_1 = "https://wsrv.nl/?url="
     private const val PROXY_2 = "https://images.weserv.nl/?url="
 

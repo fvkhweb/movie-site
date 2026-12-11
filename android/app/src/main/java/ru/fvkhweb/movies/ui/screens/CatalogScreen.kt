@@ -49,10 +49,13 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -62,14 +65,20 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import ru.fvkhweb.movies.R
 import ru.fvkhweb.movies.data.model.Genre
 import ru.fvkhweb.movies.data.model.Movie
+import ru.fvkhweb.movies.data.model.Person
 import ru.fvkhweb.movies.ui.CountryOption
 import ru.fvkhweb.movies.ui.FilterState
 import ru.fvkhweb.movies.ui.MainViewModel
@@ -79,6 +88,7 @@ import ru.fvkhweb.movies.ui.components.Chip
 import ru.fvkhweb.movies.ui.components.EmptyState
 import ru.fvkhweb.movies.ui.components.MovieCard
 import ru.fvkhweb.movies.ui.components.PrimaryButton
+import ru.fvkhweb.movies.ui.components.ScrollToTop
 import ru.fvkhweb.movies.ui.components.SecondaryButton
 import ru.fvkhweb.movies.ui.components.SyncStatus
 import ru.fvkhweb.movies.ui.components.clickScale
@@ -99,6 +109,7 @@ import ru.fvkhweb.movies.ui.theme.White
 fun CatalogScreen(
     viewModel: MainViewModel,
     onOpenMovie: (Long) -> Unit,
+    onOpenPerson: (String) -> Unit,
 ) {
     val state by viewModel.catalog.collectAsState()
     val filters by viewModel.filters.collectAsState()
@@ -118,21 +129,37 @@ fun CatalogScreen(
         buildCountryOptions(counts)
     }
 
-    var limit by remember(filters) { mutableIntStateOf(30) }
+    var limit by rememberSaveable(filters) { mutableIntStateOf(30) }
     val visible = remember(filtered, limit) { filtered.take(limit) }
-    val suggestions = remember(filters.query, state.movies) {
-        val query = filters.query.trim()
-        if (query.length < 2) {
+    val searchQuery = filters.query.trim()
+    val filmSuggestions = remember(searchQuery, state.movies) {
+        if (searchQuery.length < 2) {
             emptyList()
         } else {
             state.movies
                 .asSequence()
                 .filter {
-                    it.title.contains(query, ignoreCase = true) ||
-                        it.originalTitle?.contains(query, ignoreCase = true) == true
+                    it.title.contains(searchQuery, ignoreCase = true) ||
+                        it.originalTitle?.contains(searchQuery, ignoreCase = true) == true
                 }
                 .sortedByDescending { it.popularity ?: 0.0 }
                 .take(6)
+                .toList()
+        }
+    }
+    // Актёры идут отдельной группой: тап открывает страницу актёра.
+    val actorSuggestions = remember(searchQuery, state.people) {
+        if (searchQuery.length < 2) {
+            emptyList()
+        } else {
+            state.people
+                .asSequence()
+                .filter { it.name.contains(searchQuery, ignoreCase = true) }
+                .sortedWith(
+                    compareByDescending<Person> { it.name.startsWith(searchQuery, ignoreCase = true) }
+                        .thenByDescending { it.movies.size },
+                )
+                .take(3)
                 .toList()
         }
     }
@@ -147,6 +174,18 @@ fun CatalogScreen(
             }
     }
 
+    val scrollScope = rememberCoroutineScope()
+    var showTop by remember { mutableStateOf(false) }
+    var maxSeen by remember { mutableIntStateOf(0) }
+    // Стрелка появляется только после того, как человек листнул вверх.
+    LaunchedEffect(gridState) {
+        snapshotFlow { gridState.firstVisibleItemIndex }.collect { index ->
+            if (index > maxSeen) maxSeen = index
+            showTop = index > 6 && index < maxSeen
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(gridColumns()),
         state = gridState,
@@ -167,7 +206,7 @@ fun CatalogScreen(
                 Column {
                     Text("КАТАЛОГ", style = AppText.h2, color = White)
                     Text(
-                        "CATALOG / ${filtered.size} ${filmsWord(filtered.size)}",
+                        "${filtered.size} ${filmsWord(filtered.size)}",
                         style = AppText.meta,
                         color = Muted,
                         modifier = Modifier.padding(top = 4.dp),
@@ -199,7 +238,7 @@ fun CatalogScreen(
                 modifier = Modifier.padding(top = 14.dp),
             )
 
-            if (suggestions.isNotEmpty()) {
+            if (filmSuggestions.isNotEmpty() || actorSuggestions.isNotEmpty()) {
                 Column(
                     Modifier
                         .fillMaxWidth()
@@ -208,36 +247,34 @@ fun CatalogScreen(
                         .background(Color(0xFF10141B))
                         .border(1.dp, Line, RoundedCornerShape(9.dp)),
                 ) {
-                    suggestions.forEachIndexed { index, movie ->
-                        if (index > 0) {
-                            Box(Modifier.fillMaxWidth().height(1.dp).background(Line.copy(alpha = 0.45f)))
-                        }
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable {
+                    if (filmSuggestions.isNotEmpty()) {
+                        SuggestHead("Фильмы")
+                        filmSuggestions.forEach { movie ->
+                            SuggestRow(
+                                title = highlightMatch(
+                                    movie.title.ifBlank { "Без названия" },
+                                    searchQuery,
+                                ),
+                                meta = movie.year.orEmpty(),
+                                onClick = {
                                     viewModel.setQuery("")
                                     onOpenMovie(movie.id)
-                                }
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                movie.title.ifBlank { "Без названия" },
-                                style = AppText.bodySmall,
-                                color = White,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
+                                },
                             )
-                            movie.year?.takeIf { it.isNotBlank() }?.let {
-                                Text(
-                                    it,
-                                    style = AppText.meta,
-                                    color = Muted,
-                                    modifier = Modifier.padding(start = 10.dp),
-                                )
-                            }
+                        }
+                    }
+                    if (actorSuggestions.isNotEmpty()) {
+                        if (filmSuggestions.isNotEmpty()) SuggestDivider()
+                        SuggestHead("Актёры")
+                        actorSuggestions.forEach { person ->
+                            SuggestRow(
+                                title = highlightMatch(person.name, searchQuery),
+                                meta = "${person.movies.size} ${filmsWord(person.movies.size).lowercase()}",
+                                onClick = {
+                                    viewModel.setQuery("")
+                                    onOpenPerson(person.name)
+                                },
+                            )
                         }
                     }
                 }
@@ -341,6 +378,16 @@ fun CatalogScreen(
                     }
                 }
             }
+    }
+
+        ScrollToTop(
+            visible = showTop,
+            onClick = { scrollScope.launch { gridState.scrollToItem(0) } },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(end = 16.dp, bottom = 18.dp),
+        )
     }
 
     if (showSort) {
@@ -582,6 +629,63 @@ private fun CountryOptionRow(
                 else -> Color(0xFF5B6675)
             },
         )
+    }
+}
+
+@Composable
+private fun SuggestHead(text: String) {
+    Text(
+        text.uppercase(),
+        style = AppText.eyebrow.copy(fontSize = 9.sp),
+        color = Muted,
+        modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 4.dp),
+    )
+}
+
+@Composable
+private fun SuggestDivider() {
+    Box(Modifier.fillMaxWidth().height(1.dp).background(Line.copy(alpha = 0.45f)))
+}
+
+@Composable
+private fun SuggestRow(title: AnnotatedString, meta: String, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            title,
+            style = AppText.bodySmall,
+            color = White,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (meta.isNotBlank()) {
+            Text(
+                meta,
+                style = AppText.meta,
+                color = Muted,
+                modifier = Modifier.padding(start = 10.dp),
+            )
+        }
+    }
+}
+
+/** Подсветка совпадения как на сайте: найденный фрагмент синий и жирный. */
+private fun highlightMatch(text: String, query: String): AnnotatedString {
+    if (query.isEmpty()) return AnnotatedString(text)
+    val pos = text.indexOf(query, ignoreCase = true)
+    if (pos < 0) return AnnotatedString(text)
+    return buildAnnotatedString {
+        append(text.substring(0, pos))
+        withStyle(SpanStyle(color = Blue2, fontWeight = FontWeight.W700)) {
+            append(text.substring(pos, pos + query.length))
+        }
+        append(text.substring(pos + query.length))
     }
 }
 

@@ -12,17 +12,22 @@ import coil.ImageLoaderFactory
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
 import java.io.File
+import java.time.Duration
+import java.time.LocalDateTime
 import java.util.concurrent.TimeUnit
 import okhttp3.Cache
 import okhttp3.OkHttpClient
 import ru.fvkhweb.movies.data.CatalogApi
 import ru.fvkhweb.movies.data.CatalogRefreshWorker
 import ru.fvkhweb.movies.data.CatalogRepository
+import ru.fvkhweb.movies.data.AccountStore
+import ru.fvkhweb.movies.data.AuthorApi
 import ru.fvkhweb.movies.data.FavoritesStore
 import ru.fvkhweb.movies.analytics.Analytics
 import ru.fvkhweb.movies.data.Media
 import ru.fvkhweb.movies.data.ReminderSettingsStore
 import ru.fvkhweb.movies.data.SyncApi
+import ru.fvkhweb.movies.data.UserCollectionsStore
 import ru.fvkhweb.movies.data.update.AppUpdater
 import ru.fvkhweb.movies.notifications.Reminders
 import kotlinx.coroutines.CoroutineScope
@@ -34,14 +39,17 @@ import kotlinx.coroutines.launch
 class AppContainer(context: Context) {
     private val client = OkHttpClient.Builder()
         .cache(Cache(File(context.cacheDir, "http"), 64L * 1024 * 1024))
-        .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .callTimeout(45, TimeUnit.SECONDS)
+        .connectTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .callTimeout(180, TimeUnit.SECONDS)
         .build()
 
     val api = CatalogApi(client, Media.BASE)
     val repository = CatalogRepository(context, api)
     val favorites = FavoritesStore(context)
+    val userCollections = UserCollectionsStore(context)
+    val account = AccountStore(context)
+    val author = AuthorApi(client)
     val reminders = ReminderSettingsStore(context)
     val sync = SyncApi(client)
 
@@ -76,16 +84,29 @@ class MoviesApplication : Application(), ImageLoaderFactory {
         }
     }
 
+    /**
+     * Каталог обновляется в фоне дважды в день — утром и вечером.
+     * При открытии приложение показывает локальную копию и в сеть не ходит,
+     * поэтому загрузка больше не тормозит вход.
+     */
     private fun scheduleCatalogRefresh() {
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
+        val now = LocalDateTime.now()
+        val next = listOf(
+            now.withHour(8).withMinute(0).withSecond(0).withNano(0),
+            now.withHour(20).withMinute(0).withSecond(0).withNano(0),
+        ).map { if (it.isAfter(now)) it else it.plusDays(1) }.sorted().first()
+        val delayMinutes = Duration.between(now, next).toMinutes().coerceAtLeast(0)
+
         val request = PeriodicWorkRequestBuilder<CatalogRefreshWorker>(12, TimeUnit.HOURS)
+            .setInitialDelay(delayMinutes, TimeUnit.MINUTES)
             .setConstraints(constraints)
             .build()
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
             "catalog-refresh",
-            ExistingPeriodicWorkPolicy.KEEP,
+            ExistingPeriodicWorkPolicy.UPDATE,
             request,
         )
     }

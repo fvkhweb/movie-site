@@ -30,6 +30,21 @@ fun filmsWord(count: Int): String {
     }
 }
 
+/** Русское склонение: pluralRu(3, "ПОДБОРКА", "ПОДБОРКИ", "ПОДБОРК") → «ПОДБОРКИ». */
+fun pluralRu(count: Int, one: String, few: String, many: String): String {
+    val d = count % 10
+    val h = count % 100
+    return when {
+        d == 1 && h != 11 -> one
+        d in 2..4 && (h < 12 || h > 14) -> few
+        else -> many
+    }
+}
+
+fun collectionWord(count: Int): String = pluralRu(count, "ПОДБОРКА", "ПОДБОРКИ", "ПОДБОРОК")
+
+fun genreWord(count: Int): String = pluralRu(count, "ЖАНР", "ЖАНРА", "ЖАНРОВ")
+
 fun todayIso(): String = LocalDate.now().toString()
 
 fun isUnreleased(releaseDate: String?): Boolean {

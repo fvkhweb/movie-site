@@ -14,7 +14,8 @@ private val Context.remindersDataStore by preferencesDataStore(name = "reminders
 
 /** Настройки локальных напоминаний о фильмах из избранного. */
 data class ReminderSettings(
-    val enabled: Boolean = false,
+    /** Включены по умолчанию: человек сам выключит, если не нужны. */
+    val enabled: Boolean = true,
     val days: Int = 3,
     val hour: Int = 15,
 )
@@ -23,7 +24,7 @@ class ReminderSettingsStore(private val context: Context) {
 
     val settings: Flow<ReminderSettings> = context.remindersDataStore.data.map { prefs ->
         ReminderSettings(
-            enabled = prefs[enabledKey] ?: false,
+            enabled = prefs[enabledKey] ?: true,
             days = prefs[daysKey] ?: 3,
             hour = prefs[hourKey] ?: 15,
         )
@@ -35,6 +36,14 @@ class ReminderSettingsStore(private val context: Context) {
             prefs[daysKey] = settings.days.coerceIn(1, 60)
             prefs[hourKey] = settings.hour.coerceIn(0, 23)
         }
+    }
+
+    /** Спрашивали ли разрешение на уведомления: систему дёргаем один раз. */
+    suspend fun wasAsked(): Boolean =
+        context.remindersDataStore.data.first()[askedKey] ?: false
+
+    suspend fun markAsked() {
+        context.remindersDataStore.edit { prefs -> prefs[askedKey] = true }
     }
 
     /** Когда последний раз отправляли напоминание; 0 — ещё не отправляли. */
@@ -60,6 +69,7 @@ class ReminderSettingsStore(private val context: Context) {
         val daysKey = intPreferencesKey("days")
         val hourKey = intPreferencesKey("hour")
         val lastSentKey = longPreferencesKey("last_sent")
+        val askedKey = booleanPreferencesKey("asked")
         val variantKey = intPreferencesKey("variant")
     }
 }

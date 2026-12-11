@@ -5,6 +5,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -15,18 +16,22 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,18 +41,30 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -89,7 +106,7 @@ fun RemoteImage(
             AsyncImage(
                 model = ImageRequest.Builder(LocalContext.current)
                     .data(urls[index.coerceIn(0, urls.lastIndex)])
-                    .crossfade(160)
+                    .crossfade(false)
                     .build(),
                 contentDescription = contentDescription,
                 contentScale = contentScale,
@@ -127,7 +144,7 @@ fun SectionHead(
         modifier = modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .staggerReveal(index = 0, duration = 220, offsetY = 10)
+            .staggerReveal(index = 0, duration = 220, offsetY = 10f)
             .padding(top = 26.dp, bottom = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Bottom,
@@ -354,7 +371,7 @@ fun MovieCard(
     val soon = Movie.isSoonRelease(movie.releaseDate)
     Column(
         modifier = modifier
-            .staggerReveal(index = revealIndex)
+            .staggerReveal(index = revealIndex, key = "movie-${movie.id}")
             .clickScale(scaleDown = 0.97f, onClick = onClick),
     ) {
         Box(
@@ -440,7 +457,7 @@ fun RailCard(
     Column(
         modifier = modifier
             .width(140.dp)
-            .staggerReveal(index = revealIndex)
+            .staggerReveal(index = revealIndex, key = "rail-${movie.id}")
             .clickScale(scaleDown = 0.96f, onClick = onClick),
     ) {
         Box(
@@ -492,6 +509,170 @@ fun RailCard(
             )
         }
     }
+}
+
+/** Кнопка «наверх»: появляется, когда список прокручен далеко вниз. */
+@Composable
+fun ScrollToTop(
+    visible: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(animationSpec = tween(160)),
+        exit = fadeOut(animationSpec = tween(120)),
+        modifier = modifier,
+    ) {
+        Box(
+            Modifier
+                .size(42.dp)
+                .clip(CircleShape)
+                .background(Color(0xEE090B0F))
+                .border(1.dp, Line, CircleShape)
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Filled.KeyboardArrowUp,
+                contentDescription = "Наверх",
+                tint = White,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+    }
+}
+
+/** Не даёт пагинатору утащить страницу, когда горизонтальная лента уже докручена. */
+fun Modifier.blockPagerSwipe(): Modifier = nestedScroll(object : NestedScrollConnection {
+    override fun onPostScroll(
+        consumed: Offset,
+        available: Offset,
+        source: NestedScrollSource,
+    ): Offset = if (available.x != 0f) available else Offset.Zero
+})
+
+/** Капсула-переключатель: выделение плавно едет к выбранному разделу. */
+@Composable
+fun SegmentedTabs(
+    options: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val bounds = remember { mutableStateMapOf<Int, Rect>() }
+    val target = bounds[selectedIndex]
+
+    val pillLeft by animateDpAsState(
+        targetValue = target?.let { with(density) { it.left.toDp() } } ?: 0.dp,
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
+        label = "segment-left",
+    )
+    val pillWidth by animateDpAsState(
+        targetValue = target?.let { with(density) { it.width.toDp() } } ?: 0.dp,
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
+        label = "segment-width",
+    )
+    val pillHeight by animateDpAsState(
+        targetValue = target?.let { with(density) { it.height.toDp() } } ?: 0.dp,
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
+        label = "segment-height",
+    )
+
+    Box(
+        modifier
+            .clip(RoundedCornerShape(100.dp))
+            .background(Panel)
+            .border(1.dp, Line, RoundedCornerShape(100.dp))
+            .padding(3.dp),
+    ) {
+        Box(
+            Modifier
+                .offset(x = pillLeft)
+                .width(pillWidth)
+                .height(pillHeight)
+                .clip(RoundedCornerShape(100.dp))
+                .background(Blue.copy(alpha = 0.55f)),
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            options.forEachIndexed { index, label ->
+                val active = index == selectedIndex
+                val textColor by animateColorAsState(
+                    targetValue = if (active) Color(0xFFDBE6FF) else Color(0xFF8B95A6),
+                    animationSpec = tween(180),
+                    label = "segment-text",
+                )
+                Box(
+                    Modifier
+                        .onGloballyPositioned { coordinates ->
+                            val position = coordinates.positionInParent()
+                            bounds[index] = Rect(
+                                left = position.x,
+                                top = position.y,
+                                right = position.x + coordinates.size.width,
+                                bottom = position.y + coordinates.size.height,
+                            )
+                        }
+                        .clip(RoundedCornerShape(100.dp))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) { onSelect(index) }
+                        .padding(horizontal = 18.dp, vertical = 9.dp),
+                ) {
+                    Text(
+                        label,
+                        style = AppText.meta.copy(fontSize = 10.sp, letterSpacing = 0.6.sp),
+                        color = textColor,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Выпадающее меню в оформлении приложения: тёмная панель, скругление, тонкая рамка. */
+@Composable
+fun AppDropdownMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        containerColor = Panel,
+        shape = RoundedCornerShape(12.dp),
+        tonalElevation = 0.dp,
+        shadowElevation = 16.dp,
+        border = BorderStroke(1.dp, Line),
+        content = content,
+    )
+}
+
+@Composable
+fun AppMenuItem(
+    text: String,
+    color: Color = White,
+    icon: ImageVector? = null,
+    onClick: () -> Unit,
+) {
+    DropdownMenuItem(
+        text = { Text(text, style = AppText.bodySmall, color = color) },
+        onClick = onClick,
+        leadingIcon = icon?.let { vector ->
+            {
+                Icon(
+                    vector,
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.size(17.dp),
+                )
+            }
+        },
+    )
 }
 
 @Composable

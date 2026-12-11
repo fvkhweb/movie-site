@@ -13,7 +13,6 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -93,11 +92,6 @@ object Reminders {
         work.enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
-    /** Немедленная проверка для настроек: без ожидания срока и периода. */
-    fun checkNow(context: Context) {
-        WorkManager.getInstance(context).enqueue(OneTimeWorkRequestBuilder<ReminderWorker>().build())
-    }
-
     internal suspend fun deliver(context: Context, settings: ReminderSettings): Boolean {
         if (!settings.enabled || !canPost(context)) return false
         val store = ReminderSettingsStore(context)
@@ -111,18 +105,6 @@ object Reminders {
         val variant = store.nextVariant()
         post(context, id, title, (age / DAY_MS).toInt(), variant)
         store.markSent(now)
-        return true
-    }
-
-    /** Превью из настроек: любой непросмотренный фильм, без ожидания периода. */
-    suspend fun preview(context: Context): Boolean {
-        if (!canPost(context)) return false
-        val candidates = candidates(context, 0L)
-        if (candidates.isEmpty()) return false
-        val (id, age) = candidates.random()
-        val title = titleOf(context, id) ?: return false
-        val variant = ReminderSettingsStore(context).nextVariant()
-        post(context, id, title, (age / DAY_MS).toInt(), variant)
         return true
     }
 

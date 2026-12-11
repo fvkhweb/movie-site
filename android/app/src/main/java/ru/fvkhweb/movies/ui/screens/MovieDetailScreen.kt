@@ -28,19 +28,28 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,6 +57,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,6 +67,8 @@ import ru.fvkhweb.movies.data.Media
 import ru.fvkhweb.movies.data.model.CastMember
 import ru.fvkhweb.movies.data.model.Movie
 import ru.fvkhweb.movies.ui.MainViewModel
+import ru.fvkhweb.movies.ui.components.AppDropdownMenu
+import ru.fvkhweb.movies.ui.components.AppMenuItem
 import ru.fvkhweb.movies.ui.components.CircleButton
 import ru.fvkhweb.movies.ui.components.EmptyState
 import ru.fvkhweb.movies.ui.components.LoadingState
@@ -66,6 +78,8 @@ import ru.fvkhweb.movies.ui.components.RemoteImage
 import ru.fvkhweb.movies.ui.components.SecondaryButton
 import ru.fvkhweb.movies.ui.components.SectionHead
 import ru.fvkhweb.movies.ui.components.staggerReveal
+import ru.fvkhweb.movies.ui.countryLabel
+import ru.fvkhweb.movies.ui.filmsWord
 import ru.fvkhweb.movies.ui.formatDateRu
 import ru.fvkhweb.movies.ui.isUnreleased
 import ru.fvkhweb.movies.ui.runtimeLabel
@@ -91,7 +105,7 @@ private val COLLECTION_SUFFIX = Regex(
     RegexOption.IGNORE_CASE,
 )
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun MovieDetailScreen(
     viewModel: MainViewModel,
@@ -131,6 +145,9 @@ fun MovieDetailScreen(
             .sortedWith(compareBy({ it.releaseKey.ifBlank { "9999-99-99" } }, { it.id }))
     }
 
+    var collectionsOpen by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
+
     LaunchedEffect(movie.id) {
         Analytics.movieOpen(movie)
     }
@@ -140,7 +157,7 @@ fun MovieDetailScreen(
         val text = buildString {
             append(movie.title)
             movie.year?.takeIf { it.isNotBlank() }?.let { append(" ($it)") }
-            append("\n").append(Media.BASE)
+            append("\n").append(Media.SITE)
         }
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
@@ -150,6 +167,7 @@ fun MovieDetailScreen(
         Unit
     }
 
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -191,16 +209,6 @@ fun MovieDetailScreen(
                             ),
                         ),
                 )
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    CircleButton(Icons.AutoMirrored.Filled.ArrowBack, "Назад", onBack)
-                    CircleButton(Icons.Filled.Share, "Поделиться", share)
-                }
             }
         }
 
@@ -271,10 +279,10 @@ fun MovieDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
                 movie.rating?.takeIf { it > 0 }?.let {
-                    RatingPill("TMDB", "★ " + String.format(Locale.US, "%.1f", it), tone = it)
+                    RatingPill(null, "★ " + String.format(Locale.US, "%.1f", it), tone = it)
                 }
                 movie.kpRating?.takeIf { it > 0 }?.let {
-                    RatingPill("Кинопоиск", "★ " + String.format(Locale.US, "%.1f", it), tone = it)
+                    RatingPill("КП", "★ " + String.format(Locale.US, "%.1f", it), tone = it)
                 }
                 movie.runtime?.takeIf { it > 0 }?.let {
                     RatingPill("Время", runtimeLabel(it), tone = null)
@@ -291,14 +299,15 @@ fun MovieDetailScreen(
                 movie.genres.mapNotNull { state.genresById[it]?.name }.forEach { genre ->
                     InfoChip(genre.replaceFirstChar { it.uppercase() })
                 }
-                movie.countries.forEach { country -> InfoChip(country, subtle = true) }
+                movie.countries.forEach { country -> InfoChip(countryLabel(country), subtle = true) }
             }
         }
 
         item {
-            Row(
+            FlowRow(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 SecondaryButton(
                     if (isFavorite) "В избранном" else "В избранное",
@@ -319,21 +328,6 @@ fun MovieDetailScreen(
             }
         }
 
-        if (isFavorite) {
-            item {
-                SecondaryButton(
-                    text = if (isWatched) "Вернуть в избранное" else "Отметить просмотренным",
-                    onClick = { viewModel.toggleWatched(movie.id) },
-                    active = isWatched,
-                    icon = Icons.Filled.Check,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .padding(bottom = 14.dp),
-                )
-            }
-        }
-
         item {
             Text(
                 movie.descriptionText.ifBlank { "Описание отсутствует." },
@@ -343,10 +337,29 @@ fun MovieDetailScreen(
             )
         }
 
+        if (cast.isNotEmpty()) {
+            item {
+                SectionHead(
+                    "В ГЛАВНЫХ РОЛЯХ",
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+            item {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(cast, key = { it.name }) { member ->
+                        CastCard(member) { onOpenPerson(member.name) }
+                    }
+                }
+            }
+        }
+
         if (movie.facts.isNotEmpty()) {
             item {
                 Column(Modifier.padding(horizontal = 16.dp)) {
-                    SectionHead("ИНТЕРЕСНЫЕ ФАКТЫ", "FACTS")
+                    SectionHead("ИНТЕРЕСНЫЕ ФАКТЫ")
                     movie.facts.take(6).forEach { fact ->
                         Row(Modifier.padding(bottom = 8.dp)) {
                             Text("— ", style = AppText.bodySmall, color = Blue2)
@@ -366,7 +379,6 @@ fun MovieDetailScreen(
             item {
                 SectionHead(
                     "СЕРИЯ «$seriesName»",
-                    "SERIES",
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
@@ -390,31 +402,10 @@ fun MovieDetailScreen(
             }
         }
 
-        if (cast.isNotEmpty()) {
-            item {
-                SectionHead(
-                    "В ГЛАВНЫХ РОЛЯХ",
-                    "CAST",
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-            }
-            item {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(cast, key = { it.name }) { member ->
-                        CastCard(member) { onOpenPerson(member.name) }
-                    }
-                }
-            }
-        }
-
         if (similar.isNotEmpty()) {
             item {
                 SectionHead(
                     "ПОХОЖЕЕ",
-                    "SIMILAR",
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
@@ -436,6 +427,169 @@ fun MovieDetailScreen(
             }
         }
     }
+
+        // Кнопки поверх прокрутки: назад и меню действий всегда на экране.
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            CircleButton(Icons.AutoMirrored.Filled.ArrowBack, "Назад", onBack)
+            Box {
+                CircleButton(Icons.Filled.MoreVert, "Ещё", onClick = { menuOpen = true })
+                AppDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    AppMenuItem("Поделиться", icon = Icons.Filled.Share) {
+                        menuOpen = false
+                        share()
+                    }
+                    AppMenuItem("В подборку", icon = Icons.Filled.Add) {
+                        menuOpen = false
+                        collectionsOpen = true
+                    }
+                    if (isFavorite) {
+                        AppMenuItem(
+                            if (isWatched) "Вернуть в избранное" else "Отметить просмотренным",
+                            icon = Icons.Filled.Check,
+                        ) {
+                            menuOpen = false
+                            viewModel.toggleWatched(movie.id)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (collectionsOpen) {
+        AddToCollectionSheet(
+            viewModel = viewModel,
+            movieId = movie.id,
+            onDismiss = { collectionsOpen = false },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AddToCollectionSheet(
+    viewModel: MainViewModel,
+    movieId: Long,
+    onDismiss: () -> Unit,
+) {
+    val mine by viewModel.userCollections.collectAsState()
+    var name by remember { mutableStateOf("") }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = Panel,
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 20.dp),
+        ) {
+            Text("В ПОДБОРКУ", style = AppText.h2.copy(fontSize = 15.sp), color = White)
+            Text(
+                "Отметь подборки, куда добавить фильм.",
+                style = AppText.bodySmall,
+                color = Muted,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+
+            Row(
+                Modifier.fillMaxWidth().padding(top = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicTextField(
+                    value = name,
+                    onValueChange = { if (it.length <= 60) name = it },
+                    singleLine = true,
+                    textStyle = AppText.body.copy(color = White),
+                    cursorBrush = SolidColor(Blue2),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(Color(0xFF10141B))
+                        .border(1.dp, Line, RoundedCornerShape(9.dp))
+                        .padding(horizontal = 12.dp),
+                    decorationBox = { inner ->
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                            if (name.isEmpty()) {
+                                Text("Новая подборка…", style = AppText.body, color = Color(0xFF667080))
+                            }
+                            inner()
+                        }
+                    },
+                )
+                Spacer(Modifier.width(8.dp))
+                PrimaryButton(
+                    "Создать",
+                    onClick = {
+                        if (name.isNotBlank()) {
+                            viewModel.createCollection(name, movieId)
+                            name = ""
+                        }
+                    },
+                )
+            }
+
+            if (mine.isEmpty()) {
+                Text(
+                    "Пока нет подборок — создай первую выше.",
+                    style = AppText.bodySmall,
+                    color = Muted,
+                    modifier = Modifier.padding(top = 16.dp),
+                )
+            }
+
+            Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                mine.forEach { collection ->
+                    val has = movieId in collection.movieIds
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(9.dp))
+                            .clickable {
+                                if (has) {
+                                    viewModel.removeFromCollection(collection.id, movieId)
+                                } else {
+                                    viewModel.addToCollection(collection.id, movieId)
+                                }
+                            }
+                            .padding(vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                collection.title,
+                                style = AppText.body,
+                                color = White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                "${collection.movieIds.size} ${filmsWord(collection.movieIds.size).lowercase()}",
+                                style = AppText.meta,
+                                color = Muted,
+                            )
+                        }
+                        Icon(
+                            if (has) Icons.Filled.Check else Icons.Filled.Add,
+                            contentDescription = if (has) "Добавлено" else "Добавить",
+                            tint = if (has) Blue2 else Muted,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -447,7 +601,7 @@ private fun SeriesCard(
 ) {
     Column(
         Modifier
-            .width(104.dp)
+            .width(112.dp)
             .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick),
     ) {
@@ -484,45 +638,52 @@ private fun SeriesCard(
                 )
             }
         }
-        Text(
-            movie.title.ifBlank { "Без названия" },
-            style = AppText.chip.copy(fontSize = 10.sp),
-            color = if (current) White else Color(0xFFC6CCD5),
-            maxLines = 2,
-            minLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 6.dp),
-        )
-        movie.year?.takeIf { it.isNotBlank() }?.let {
-            Text(it, style = AppText.meta.copy(fontSize = 8.5.sp), color = Muted)
-        }
-        if (current) {
+        // Фиксированная высота подписей: карточки не «прыгают» при прокрутке.
+        Column(Modifier.height(58.dp).padding(top = 6.dp)) {
             Text(
-                "ВЫ ЗДЕСЬ",
-                style = AppText.meta.copy(fontSize = 8.sp),
-                color = Blue2,
-                modifier = Modifier.padding(top = 2.dp),
+                movie.title.ifBlank { "Без названия" },
+                style = AppText.chip.copy(fontSize = 10.5.sp, lineHeight = 14.sp),
+                color = if (current) White else Color(0xFFC6CCD5),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
+            movie.year?.takeIf { it.isNotBlank() }?.let {
+                Text(
+                    it,
+                    style = AppText.meta.copy(fontSize = 9.sp, lineHeight = 12.sp),
+                    color = Muted,
+                    modifier = Modifier.padding(top = 1.dp),
+                )
+            }
+            if (current) {
+                Text(
+                    "ВЫ ЗДЕСЬ",
+                    style = AppText.meta.copy(fontSize = 8.sp, lineHeight = 11.sp),
+                    color = Blue2,
+                    modifier = Modifier.padding(top = 1.dp),
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun CastCard(member: CastMember, onClick: () -> Unit) {
+    // Фиксированная высота карточки: имена и роли разной длины не дёргают блок ниже.
     Column(
         Modifier
-            .width(88.dp)
+            .width(104.dp)
+            .height(162.dp)
             .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             Modifier
-                .size(70.dp)
+                .size(86.dp)
                 .clip(CircleShape)
                 .background(Panel)
-                .border(1.dp, Line, CircleShape)
-                .then(Modifier),
+                .border(1.dp, Line, CircleShape),
         ) {
             RemoteImage(
                 urls = Media.personPhoto(member.photo),
@@ -532,20 +693,21 @@ private fun CastCard(member: CastMember, onClick: () -> Unit) {
         }
         Text(
             member.name,
-            style = AppText.chip,
+            style = AppText.chip.copy(fontSize = 11.sp, lineHeight = 14.sp),
             color = White,
             maxLines = 2,
             minLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 6.dp),
+            modifier = Modifier.padding(top = 7.dp, start = 2.dp, end = 2.dp),
         )
         member.character?.takeIf { it.isNotBlank() }?.let {
             Text(
                 it,
-                style = AppText.meta.copy(fontSize = 8.5.sp),
+                style = AppText.meta.copy(fontSize = 9.sp, lineHeight = 12.sp),
                 color = Muted,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 2.dp, start = 2.dp, end = 2.dp),
             )
         }
     }
@@ -569,7 +731,7 @@ private fun InfoChip(text: String, subtle: Boolean = false) {
 }
 
 @Composable
-private fun RatingPill(label: String, value: String, tone: Double?) {
+private fun RatingPill(label: String?, value: String, tone: Double?) {
     val (content, stroke) = when {
         tone == null -> Muted to Line
         tone >= 7.5 -> Good to GoodLine
@@ -584,7 +746,7 @@ private fun RatingPill(label: String, value: String, tone: Double?) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(label, style = AppText.meta.copy(fontSize = 8.sp), color = Muted)
+        label?.let { Text(it, style = AppText.meta.copy(fontSize = 8.sp), color = Muted) }
         Text(value, style = AppText.monoMedium, color = content)
     }
 }

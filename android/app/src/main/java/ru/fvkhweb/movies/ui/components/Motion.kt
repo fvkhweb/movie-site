@@ -68,21 +68,25 @@ fun Modifier.clickScale(
 /**
  * Появление элемента с лёгким подъёмом и задержкой по индексу — даёт «каскад» списка.
  */
+/** Что уже показывали анимацией: повторно элементы не «всплывают». */
+private val revealedKeys = java.util.Collections.synchronizedSet(HashSet<String>())
+
 @Composable
 fun Modifier.staggerReveal(
     index: Int = 0,
-    step: Int = Motion.Step,
-    duration: Int = Motion.Reveal,
-    offsetY: Int = 12,
+    duration: Int = 320,
+    offsetY: Float = 12f,
+    key: String? = null,
 ): Modifier {
+    // Ключ видели — возвращаем элемент без анимации: прокрутка вверх и возврат
+    // к уже просмотренному не должны мигать.
+    // Как в релизе: каждый новый элемент проявляется один раз при появлении.
+    // Ключ оставлен для совместимости вызовов, но анимацию не блокирует.
     var visible by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(index.coerceIn(0, 6) * step.toLong())
-        visible = true
-    }
+    LaunchedEffect(Unit) { visible = true }
     val progress by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(durationMillis = duration, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = duration, delayMillis = (index.coerceAtMost(8)) * 40),
         label = "stagger-reveal",
     )
     return this.graphicsLayer {

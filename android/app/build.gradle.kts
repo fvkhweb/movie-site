@@ -57,6 +57,8 @@ android {
         versionName = appVersionName
         // Сборка rustore переопределяет на false: никаких обновлений с GitHub.
         buildConfigField("boolean", "AUTOUPDATE_ENABLED", "true")
+        // Client ID приложения из oauth.yandex.ru: публичный, не секрет.
+        manifestPlaceholders["YANDEX_CLIENT_ID"] = "b47e53cb62074496a296127a2d2f7fc7"
         buildConfigField(
             "String",
             "APPMETRICA_API_KEY",
@@ -141,6 +143,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.appmetrica.analytics)
+    implementation("com.yandex.android:authsdk:3.1.3")
 
     debugImplementation(libs.androidx.ui.tooling)
 }

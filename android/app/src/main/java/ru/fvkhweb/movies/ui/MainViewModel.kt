@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -26,11 +27,17 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 import ru.fvkhweb.movies.AppContainer
+import ru.fvkhweb.movies.BuildConfig
 import ru.fvkhweb.movies.analytics.Analytics
 import ru.fvkhweb.movies.data.CatalogRepository
 import ru.fvkhweb.movies.data.CatalogState
+import ru.fvkhweb.movies.data.AccountStore
+import ru.fvkhweb.movies.data.AuthorApi
 import ru.fvkhweb.movies.data.FavoritesStore
+import ru.fvkhweb.movies.data.FeedCollection
 import ru.fvkhweb.movies.data.SyncApi
+import ru.fvkhweb.movies.data.UserCollection
+import ru.fvkhweb.movies.data.UserCollectionsStore
 import ru.fvkhweb.movies.data.model.Movie
 
 /** Состояние синхронизации избранного: от него зависит плашка на экране списка. */
@@ -82,6 +89,9 @@ class MainViewModel(
     private val repository: CatalogRepository,
     private val favoritesStore: FavoritesStore,
     private val syncApi: SyncApi,
+    private val collectionsStore: UserCollectionsStore,
+    private val accountStore: AccountStore,
+    private val authorApi: AuthorApi,
 ) : ViewModel() {
 
     val catalog: StateFlow<CatalogState> = repository.state
@@ -105,6 +115,244 @@ class MainViewModel(
         SharingStarted.WhileSubscribed(5_000),
         emptySet(),
     )
+
+    /** Личные подборки пользователя: свежие сверху. */
+    val userCollections: StateFlow<List<UserCollection>> = collectionsStore.items.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        emptyList(),
+    )
+
+    val yandexLinked: StateFlow<Boolean> = accountStore.linked
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    val yandexName: StateFlow<String> = accountStore.yandexName
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+
+    val authorName: StateFlow<String> = accountStore.authorName
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+
+    val likedIds: StateFlow<Set<String>> = accountStore.liked
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    /** Показывать ли экран входа: один раз на установку и после каждого обновления. */
+    val onboardingPending: StateFlow<Boolean> = accountStore.onboardingVersion
+        .map { it != BuildConfig.VERSION_CODE }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun markOnboardingSeen() {
+        viewModelScope.launch { accountStore.markOnboardingSeen(BuildConfig.VERSION_CODE) }
+    }
+
+    private val _feed = MutableStateFlow<List<FeedCollection>>(emptyList())
+    val feed: StateFlow<List<FeedCollection>> = _feed.asStateFlow()
+
+    private val _notice = MutableStateFlow<String?>(null)
+    val notice: StateFlow<String?> = _notice.asStateFlow()
+
+    fun clearNotice() {
+        _notice.value = null
+    }
+
+    /** Вход через Яндекс: сервер возвращает код синхронизации, который уже был у человека. */
+    fun loginYandex(token: String) {
+        viewModelScope.launch {
+            try {
+                val local = _syncCode.value
+                val profile = authorApi.login(token, local)
+                if (local != null && local != profile.syncCode) {
+                    runCatching { syncApi.merge(local, profile.syncCode) }
+                } else if (local == null) {
+                    runCatching { syncApi.sync(profile.syncCode, favoritesStore.readMap()) }
+                }
+                favoritesStore.setCode(profile.syncCode)
+                _syncCode.value = profile.syncCode
+                _syncStatus.value = SyncStatus.IDLE
+                accountStore.link(profile.name)
+                // Возвращаем опубликованные подборки: после переустановки они остались на сервере.
+                runCatching { authorApi.mine(AuthorApi.authorKey(profile.syncCode)) }.onSuccess { items ->
+                    collectionsStore.importPublished(
+                        items.map {
+                            UserCollection(
+                                id = it.id,
+                                title = it.title,
+                                description = it.description,
+                                movieIds = it.movieIds,
+                                published = true,
+                            )
+                        },
+                    )
+                }
+                syncOnce()
+                _notice.value = "Яндекс привязан"
+            } catch (error: Exception) {
+                _notice.value = "Не удалось войти: ${error.message?.take(60)}"
+            }
+        }
+    }
+
+    fun unlinkYandex() {
+        viewModelScope.launch {
+            accountStore.unlink()
+            _notice.value = "Яндекс отвязан. Код синхронизации остался."
+        }
+    }
+
+    fun setAuthorName(name: String) {
+        viewModelScope.launch { accountStore.setAuthorName(name) }
+    }
+
+    fun changeAuthorName(name: String) {
+        viewModelScope.launch {
+            val saved = accountStore.changeAuthorName(name)
+            _notice.value = if (saved) {
+                "Имя автора обновлено"
+            } else {
+                "Имя можно менять не чаще 3 раз в неделю"
+            }
+            if (saved) {
+                // Подписываем новые именем всё, что уже опубликовано.
+                userCollections.value.filter { it.published }.forEach { publishCollection(it.id) }
+            }
+        }
+    }
+
+    fun refreshFeed() {
+        viewModelScope.launch {
+            runCatching { authorApi.feed() }
+                .onSuccess { _feed.value = it }
+                .onFailure { _notice.value = "Лента недоступна: ${it.message?.take(40)}" }
+        }
+    }
+
+    /** Просмотр чужой подборки: один раз с устройства, счётчик приходит с сервера. */
+    fun markViewed(item: FeedCollection) {
+        viewModelScope.launch {
+            val device = accountStore.deviceId()
+            val count = runCatching { authorApi.view(item.id, device) }.getOrNull() ?: return@launch
+            _feed.value = _feed.value.map { if (it.id == item.id) it.copy(views = count) else it }
+        }
+    }
+
+    /** Реакция на чужую подборку; счётчик обновляется из ответа сервера. */
+    fun toggleLike(item: FeedCollection) {
+        viewModelScope.launch {
+            val device = accountStore.deviceId()
+            val liked = item.id in likedIds.value
+            val count = runCatching {
+                if (liked) authorApi.unlike(item.id, device) else authorApi.like(item.id, device)
+            }.getOrNull() ?: return@launch
+            accountStore.setLiked(item.id, !liked)
+            _feed.value = _feed.value.map { if (it.id == item.id) it.copy(likes = count) else it }
+        }
+    }
+
+    fun publishCollection(id: String) {
+        viewModelScope.launch {
+            val collection = collectionsStore.items.first().firstOrNull { it.id == id } ?: return@launch
+            // Публикация только для зарегистрированных: код уже есть или привязан Яндекс.
+            val code = _syncCode.value
+            if (code == null) {
+                _notice.value = "Чтобы публиковать, создай код или войди через Яндекс"
+                return@launch
+            }
+            val name = accountStore.readAuthorName().ifBlank { "Автор" }
+            try {
+                authorApi.publish(
+                    key = AuthorApi.authorKey(code),
+                    authorName = name,
+                    localId = collection.id,
+                    title = collection.title,
+                    description = collection.description,
+                    movieIds = collection.movieIds,
+                )
+                collectionsStore.setPublished(id, true)
+                _notice.value = "Подборка опубликована"
+                refreshFeed()
+            } catch (error: Exception) {
+                _notice.value = "Публикация не удалась: ${error.message?.take(50)}"
+            }
+        }
+    }
+
+    fun unpublishCollection(id: String) {
+        viewModelScope.launch {
+            val code = ensureSyncCode() ?: return@launch
+            try {
+                authorApi.unpublish(AuthorApi.authorKey(code), id)
+                collectionsStore.setPublished(id, false)
+                _notice.value = "Подборка снята с публикации"
+                refreshFeed()
+            } catch (error: Exception) {
+                _notice.value = "Не удалось снять: ${error.message?.take(50)}"
+            }
+        }
+    }
+
+    /** Код синхронизации нужен и для избранного, и как основа личности автора. */
+    private suspend fun ensureSyncCode(): String? {
+        _syncCode.value?.let { return it }
+        val random = SecureRandom()
+        val code = buildString { repeat(10) { append(SYNC_ALPHABET[random.nextInt(SYNC_ALPHABET.length)]) } }
+        favoritesStore.setCode(code)
+        _syncCode.value = code
+        _syncStatus.value = SyncStatus.IDLE
+        runCatching { syncOnce() }
+        return code
+    }
+
+    fun createCollection(title: String, movieId: Long? = null) {
+        viewModelScope.launch {
+            val id = collectionsStore.create(title)
+            if (movieId != null) collectionsStore.addMovie(id, movieId)
+        }
+    }
+
+    fun updateCollection(id: String, title: String, description: String) {
+        viewModelScope.launch {
+            collectionsStore.update(id, title, description)
+            republish(id)
+        }
+    }
+
+    fun deleteCollection(id: String) {
+        viewModelScope.launch {
+            val collection = collectionsStore.items.first().firstOrNull { it.id == id }
+            if (collection?.published == true) {
+                val code = ensureSyncCode()
+                if (code != null) runCatching { authorApi.unpublish(AuthorApi.authorKey(code), id) }
+            }
+            collectionsStore.delete(id)
+            refreshFeed()
+        }
+    }
+
+    fun addToCollection(collectionId: String, movieId: Long) {
+        viewModelScope.launch {
+            collectionsStore.addMovie(collectionId, movieId)
+            republish(collectionId)
+        }
+    }
+
+    fun removeFromCollection(collectionId: String, movieId: Long) {
+        viewModelScope.launch {
+            collectionsStore.removeMovie(collectionId, movieId)
+            republish(collectionId)
+        }
+    }
+
+    fun moveInCollection(collectionId: String, movieId: Long, delta: Int) {
+        viewModelScope.launch {
+            collectionsStore.moveMovie(collectionId, movieId, delta)
+            republish(collectionId)
+        }
+    }
+
+    /** Правка уже опубликованной подборки сразу уезжает на сервер. */
+    private suspend fun republish(collectionId: String) {
+        val collection = collectionsStore.items.first().firstOrNull { it.id == collectionId }
+        if (collection?.published == true) publishCollection(collectionId)
+    }
 
     private val _syncCode = MutableStateFlow<String?>(null)
     val syncCode: StateFlow<String?> = _syncCode.asStateFlow()
@@ -295,7 +543,16 @@ class MainViewModel(
 
     companion object {
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { MainViewModel(container.repository, container.favorites, container.sync) }
+            initializer {
+                MainViewModel(
+                    container.repository,
+                    container.favorites,
+                    container.sync,
+                    container.userCollections,
+                    container.account,
+                    container.author,
+                )
+            }
         }
 
         private val ruCollator: Collator = Collator.getInstance(Locale("ru", "RU"))
@@ -349,11 +606,11 @@ class MainViewModel(
                 // Country filter
                 if (filters.countryInclude.isNotEmpty()) {
                     val movieCountries = movie.countries ?: emptyList()
-                    if (movieCountries.none { it in filters.countryInclude }) return@filter false
+                    if (movieCountries.none { countryKey(it) in filters.countryInclude }) return@filter false
                 }
                 if (filters.countryExclude.isNotEmpty()) {
                     val movieCountries = movie.countries ?: emptyList()
-                    if (movieCountries.any { it in filters.countryExclude }) return@filter false
+                    if (movieCountries.any { countryKey(it) in filters.countryExclude }) return@filter false
                 }
 
                 true

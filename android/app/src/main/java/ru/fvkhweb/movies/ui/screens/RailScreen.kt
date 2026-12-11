@@ -45,7 +45,6 @@ fun RailScreen(
     val favorites by viewModel.favorites.collectAsState()
     val upcoming = type == "upcoming"
     val title = if (upcoming) "СКОРО В КИНО" else "НА СЛУХУ СЕЙЧАС"
-    val meta = if (upcoming) "COMING SOON" else "TRENDING NOW"
 
     val movies = remember(state.lists, state.moviesById, upcoming) {
         val ids = if (upcoming) state.lists.upcoming else state.lists.nowPlaying
@@ -79,7 +78,7 @@ fun RailScreen(
                 )
                 Text(title, style = AppText.h2, color = White, modifier = Modifier.padding(top = 16.dp))
                 Text(
-                    "$meta / ${movies.size} ${filmsWord(movies.size)}",
+                    "${movies.size} ${filmsWord(movies.size)}",
                     style = AppText.meta,
                     color = Muted,
                     modifier = Modifier.padding(top = 4.dp),

@@ -104,7 +104,15 @@ private val COUNTRY_RU = mapOf(
     "Azerbaijan" to "Азербайджан",
 )
 
-fun countryLabel(name: String): String = COUNTRY_RU[name] ?: name
+/** Те же алиасы, что на сайте: в данных TMDB встречаются оба варианта США. */
+private val COUNTRY_ALIAS = mapOf(
+    "United States" to "United States of America",
+    "USA" to "United States of America",
+)
+
+fun countryKey(name: String): String = COUNTRY_ALIAS[name] ?: name
+
+fun countryLabel(name: String): String = COUNTRY_RU[countryKey(name)] ?: name
 
 data class CountryOption(
     val name: String,
@@ -119,5 +127,8 @@ private val countryCollator: java.text.Collator = java.text.Collator.getInstance
 /** Страны из данных: с числом фильмов, по алфавиту русских названий. */
 fun buildCountryOptions(counts: Map<String, Int>): List<CountryOption> =
     counts.entries
-        .map { (name, count) -> CountryOption(name = name, label = countryLabel(name), count = count) }
+        .groupBy { countryKey(it.key) }
+        .map { (name, group) ->
+            CountryOption(name = name, label = countryLabel(name), count = group.sumOf { it.value })
+        }
         .sortedWith { a, b -> countryCollator.compare(a.label, b.label) }

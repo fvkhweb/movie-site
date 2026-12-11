@@ -88,8 +88,11 @@ import ru.fvkhweb.movies.ui.screens.GenresScreen
 import ru.fvkhweb.movies.ui.screens.HomeScreen
 import ru.fvkhweb.movies.ui.screens.MovieDetailScreen
 import ru.fvkhweb.movies.ui.screens.PersonScreen
+import ru.fvkhweb.movies.ui.screens.PublishedCollectionScreen
 import ru.fvkhweb.movies.ui.screens.RailScreen
 import ru.fvkhweb.movies.ui.screens.SettingsScreen
+import ru.fvkhweb.movies.ui.screens.SettingsHelpScreen
+import ru.fvkhweb.movies.ui.screens.UserCollectionScreen
 import ru.fvkhweb.movies.ui.theme.AppText
 import ru.fvkhweb.movies.ui.theme.Bg
 import ru.fvkhweb.movies.ui.theme.Blue
@@ -104,14 +107,19 @@ object Routes {
     const val COLLECTIONS = "collections"
     const val FAVORITES = "favorites"
     const val SETTINGS = "settings"
+    const val SETTINGS_HELP = "settings/help"
     const val MOVIE = "movie/{movieId}"
     const val PERSON = "person/{name}"
     const val COLLECTION = "collection/{collectionId}"
+    const val MY_COLLECTION = "mycollection/{collectionId}"
+    const val PUBLISHED = "published/{collectionId}"
     const val RAIL = "rail/{type}"
 
     fun movie(id: Long) = "movie/$id"
     fun person(name: String) = "person/${Uri.encode(name)}"
     fun collection(id: String) = "collection/${Uri.encode(id)}"
+    fun myCollection(id: String) = "mycollection/${Uri.encode(id)}"
+    fun published(id: String) = "published/${Uri.encode(id)}"
     fun rail(type: String) = "rail/$type"
 }
 
@@ -131,8 +139,7 @@ private val dockShape = RoundedCornerShape(26.dp)
 private val pillShape = RoundedCornerShape(20.dp)
 
 @Composable
-fun MoviesApp(container: AppContainer, movieEvents: Flow<Long>? = null) {
-    val viewModel: MainViewModel = viewModel(factory = MainViewModel.factory(container))
+fun MoviesApp(viewModel: MainViewModel, container: AppContainer, movieEvents: Flow<Long>? = null) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -219,15 +226,15 @@ fun MoviesApp(container: AppContainer, movieEvents: Flow<Long>? = null) {
                     viewModel = viewModel,
                     onOpenMovie = { navController.navigate(Routes.movie(it)) },
                     onOpenCatalog = { navController.navigateTab(Routes.CATALOG) },
-                    onOpenGenre = { genreId ->
-                        viewModel.setGenre(genreId)
-                        navController.navigateTab(Routes.CATALOG)
-                    },
                     onOpenRail = { type -> navController.navigate(Routes.rail(type)) },
                 )
             }
             composable(Routes.CATALOG) {
-                CatalogScreen(viewModel) { navController.navigate(Routes.movie(it)) }
+                CatalogScreen(
+                    viewModel = viewModel,
+                    onOpenMovie = { navController.navigate(Routes.movie(it)) },
+                    onOpenPerson = { navController.navigate(Routes.person(it)) },
+                )
             }
             composable(Routes.GENRES) {
                 GenresScreen(viewModel) { navController.navigateTab(Routes.CATALOG) }
@@ -237,6 +244,8 @@ fun MoviesApp(container: AppContainer, movieEvents: Flow<Long>? = null) {
                     viewModel = viewModel,
                     onOpenMovie = { navController.navigate(Routes.movie(it)) },
                     onOpenCollection = { navController.navigate(Routes.collection(it)) },
+                    onOpenMyCollection = { navController.navigate(Routes.myCollection(it)) },
+                    onOpenPublished = { navController.navigate(Routes.published(it)) },
                 )
             }
             composable(Routes.FAVORITES) {
@@ -247,7 +256,14 @@ fun MoviesApp(container: AppContainer, movieEvents: Flow<Long>? = null) {
                 )
             }
             composable(Routes.SETTINGS) {
-                SettingsScreen(onBack = { navController.popBackStack() })
+                SettingsScreen(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                    onOpenHelp = { navController.navigate(Routes.SETTINGS_HELP) },
+                )
+            }
+            composable(Routes.SETTINGS_HELP) {
+                SettingsHelpScreen(onBack = { navController.popBackStack() })
             }
             composable(
                 route = Routes.COLLECTION,
@@ -260,6 +276,40 @@ fun MoviesApp(container: AppContainer, movieEvents: Flow<Long>? = null) {
                 },
             ) { entry ->
                 CollectionDetailScreen(
+                    viewModel = viewModel,
+                    collectionId = entry.arguments?.getString("collectionId").orEmpty(),
+                    onBack = { navController.popBackStack() },
+                    onOpenMovie = { navController.navigate(Routes.movie(it)) },
+                )
+            }
+            composable(
+                route = Routes.MY_COLLECTION,
+                arguments = listOf(navArgument("collectionId") { type = NavType.StringType }),
+                enterTransition = {
+                    slideInHorizontally(animationSpec = tween(240)) { it } + fadeIn(tween(160))
+                },
+                popExitTransition = {
+                    slideOutHorizontally(animationSpec = tween(220)) { it } + fadeOut(tween(160))
+                },
+            ) { entry ->
+                UserCollectionScreen(
+                    viewModel = viewModel,
+                    collectionId = entry.arguments?.getString("collectionId").orEmpty(),
+                    onBack = { navController.popBackStack() },
+                    onOpenMovie = { navController.navigate(Routes.movie(it)) },
+                )
+            }
+            composable(
+                route = Routes.PUBLISHED,
+                arguments = listOf(navArgument("collectionId") { type = NavType.StringType }),
+                enterTransition = {
+                    slideInHorizontally(animationSpec = tween(260)) { it } + fadeIn(tween(160))
+                },
+                popExitTransition = {
+                    slideOutHorizontally(animationSpec = tween(240)) { it } + fadeOut(tween(160))
+                },
+            ) { entry ->
+                PublishedCollectionScreen(
                     viewModel = viewModel,
                     collectionId = entry.arguments?.getString("collectionId").orEmpty(),
                     onBack = { navController.popBackStack() },

@@ -25,6 +25,10 @@ class CatalogRepository(
     context: Context,
     private val api: CatalogApi,
 ) {
+    private companion object {
+        /** Каталог в фоне обновляется утром и вечером; копия живёт полсуток. */
+        const val STALE_AFTER_MS = 12L * 60 * 60 * 1000
+    }
     private val dir = File(context.filesDir, "catalog").apply { mkdirs() }
     private val mutex = Mutex()
     private var started = false
@@ -36,10 +40,16 @@ class CatalogRepository(
         if (started) return
         started = true
 
-        readSnapshot()?.let { snapshot ->
-            _state.value = snapshot.copy(loading = false, refreshing = true)
+        val snapshot = readSnapshot()
+        if (snapshot != null) {
+            // Сразу показываем локальную копию — без сети и без спиннера.
+            _state.value = snapshot.copy(loading = false, refreshing = false)
         }
-        refresh()
+        // Сеть дёргаем только если копии нет или она старше половины суток:
+        // фоновое обновление и так делает каталог свежим дважды в день.
+        val stale = snapshot == null ||
+            System.currentTimeMillis() - snapshot.updatedAt > STALE_AFTER_MS
+        if (stale) refresh()
     }
 
     suspend fun refresh() {
