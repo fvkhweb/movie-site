@@ -48,6 +48,9 @@ WORKERS = max(1, int(os.environ.get("RUTUBE_WORKERS", "6")))
 # 0 — чётные id, 1 — нечётные. VK забирает чётные, Rutube — нечётные.
 SHARD = int(os.environ.get("RUTUBE_SHARD", "1")) & 1
 MIN_SCORE = int(os.environ.get("RUTUBE_MIN_SCORE", "6"))
+# Второй порог на случай, когда строгих совпадений нет: год совпал и слово
+# «трейлер» есть в описании. Дополнительных запросов не требует.
+RELAX_SCORE = int(os.environ.get("RUTUBE_RELAX_SCORE", "5"))
 MAX_DURATION = int(os.environ.get("RUTUBE_MAX_DURATION", "900"))
 COOLDOWN_DAYS = {
     "not_found": int(os.environ.get("RUTUBE_COOLDOWN_NOT_FOUND_DAYS", "30")),
@@ -255,6 +258,9 @@ def process_movie(movie):
     queries = [f"{title} {year} трейлер".strip()]
     if original and norm(original) != norm(title):
         queries.append(f"{original} {year} trailer".strip())
+    # Последняя попытка — без года: в базе он бывает неточным.
+    queries.append(f"{title} трейлер".strip())
+    queries = list(dict.fromkeys(q for q in queries if q))
 
     matches = []
     errored = False
@@ -268,9 +274,9 @@ def process_movie(movie):
             if not candidate_id:
                 continue
             score, reason = candidate_score(movie, candidate)
-            if score >= MIN_SCORE:
+            if score >= RELAX_SCORE:
                 matches.append((score, candidate, query))
-        if matches:
+        if any(score >= MIN_SCORE for score, _cand, _query in matches):
             break
         time.sleep(DELAY)
     matches.sort(key=lambda item: item[0], reverse=True)
@@ -349,7 +355,8 @@ def main():
 
                 match = None
                 used_query = ""
-                for score, candidate, query in matches:
+                ranked = [m for m in matches if m[0] >= MIN_SCORE] or matches
+                for score, candidate, query in ranked:
                     candidate_id = str(candidate.get("id") or "")
                     if not candidate_id or candidate_id in used_ids:
                         continue
@@ -384,6 +391,11 @@ def main():
     save_json_atomic(MOVIES_PATH, movies)
     save_json_atomic(STATE_PATH, state)
     print(f"Сохранено: {MOVIES_PATH}, {STATE_PATH}")
+    if queue and processed == 0:
+        # Иначе поломка (сеть, лимиты, блокировка раннера) выглядит как
+        # успешный прогон и тихо не пополняет базу.
+        print("Rutube: очередь была, но обработано 0 — прогон считаем провальным")
+        return 2
     return 0
 
 

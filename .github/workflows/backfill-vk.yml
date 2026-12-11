@@ -7,15 +7,16 @@ name: Backfill VK trailers
 
 on:
   schedule:
-    # Каждые 6 часов. VK и Rutube идут параллельно (у каждого своя очередь),
+    # Каждые 3 часа: пока база не покрыта, каждая лишняя пара прогонов
+    # сокращает хвост. VK и Rutube идут параллельно (у каждого своя очередь),
     # а базу они делят пополам по id, поэтому не мешают друг другу.
-    - cron: "0 */6 * * *"
+    - cron: "15 */3 * * *"
   workflow_dispatch:
     inputs:
       limit:
         description: "Сколько фильмов проверить за запуск"
         required: false
-        default: "1200"
+        default: "3000"
 
 permissions:
   contents: write
@@ -29,7 +30,7 @@ concurrency:
 jobs:
   backfill:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,10 +43,10 @@ jobs:
       - name: Backfill VK
         run: python scripts/backfill_vk.py
         env:
-          VK_LIMIT: ${{ inputs.limit || '1200' }}
-          VK_WORKERS: "6"
+          VK_LIMIT: ${{ inputs.limit || '3000' }}
+          VK_WORKERS: "12"
           VK_SHARD: "0"
-          VK_DELAY: "0.5"
+          VK_DELAY: "0.3"
       - run: python scripts/generate_pages.py
       - run: python scripts/bump_assets.py
       - run: python scripts/validate.py

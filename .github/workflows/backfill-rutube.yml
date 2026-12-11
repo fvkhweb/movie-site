@@ -7,15 +7,15 @@ name: Backfill Rutube trailers
 
 on:
   schedule:
-    # Каждые 6 часов, со сдвигом на полчаса от VK. База поделена по id:
+    # Каждые 3 часа, со сдвигом на полчаса от VK. База поделена по id:
     # каждый скрипт идёт по своей половине, чужая — только как остаток.
-    - cron: "30 */6 * * *"
+    - cron: "45 */3 * * *"
   workflow_dispatch:
     inputs:
       limit:
         description: "Сколько фильмов проверить за запуск"
         required: false
-        default: "1200"
+        default: "3000"
 
 permissions:
   contents: write
@@ -28,7 +28,7 @@ concurrency:
 jobs:
   backfill:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,10 +41,10 @@ jobs:
       - name: Backfill Rutube
         run: python scripts/backfill_rutube.py
         env:
-          RUTUBE_LIMIT: ${{ inputs.limit || '1200' }}
-          RUTUBE_WORKERS: "6"
+          RUTUBE_LIMIT: ${{ inputs.limit || '3000' }}
+          RUTUBE_WORKERS: "12"
           RUTUBE_SHARD: "1"
-          RUTUBE_DELAY: "0.5"
+          RUTUBE_DELAY: "0.3"
       - run: python scripts/generate_pages.py
       - run: python scripts/bump_assets.py
       - run: python scripts/validate.py

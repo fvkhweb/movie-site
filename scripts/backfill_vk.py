@@ -54,6 +54,10 @@ WORKERS = max(1, int(os.environ.get("VK_WORKERS", "6")))
 # продолжает по чужой: та платформа уже закрыла всё, что смогла.
 SHARD = int(os.environ.get("VK_SHARD", "0")) & 1
 MIN_SCORE = int(os.environ.get("VK_MIN_SCORE", "6"))
+# Второй порог: если строго ничего не нашлось, берём кандидата послабее
+# (год совпал, слово «трейлер» есть в описании). Это добирает хвост базы
+# без единого лишнего запроса к VK — результаты уже скачаны.
+RELAX_SCORE = int(os.environ.get("VK_RELAX_SCORE", "5"))
 MAX_DURATION = int(os.environ.get("VK_MAX_DURATION", "900"))
 COOLDOWN_DAYS = {
     "not_found": int(os.environ.get("VK_COOLDOWN_NOT_FOUND_DAYS", "30")),
@@ -324,6 +328,10 @@ def process_movie(movie):
     queries = [f"{title} {year} трейлер".strip()]
     if original and norm(original) != norm(title):
         queries.append(f"{original} {year} trailer".strip())
+    # Последняя попытка — без года: в базе он бывает неточным, а год в
+    # названии видео мешает строгой проверке.
+    queries.append(f"{title} трейлер".strip())
+    queries = list(dict.fromkeys(q for q in queries if q))
 
     matches = []
     errored = False
@@ -334,9 +342,9 @@ def process_movie(movie):
             break
         for video in results:
             score, reason = candidate_score(movie, video)
-            if score >= MIN_SCORE:
+            if score >= RELAX_SCORE:
                 matches.append((score, video, query))
-        if matches:
+        if any(score >= MIN_SCORE for score, _video, _query in matches):
             break
         time.sleep(DELAY)
     matches.sort(key=lambda item: item[0], reverse=True)
@@ -419,7 +427,10 @@ def main():
 
                 match = None
                 used_query = ""
-                for score, video, query in matches:
+                # Сначала кандидаты, прошедшие строгий порог; только если
+                # таких нет — берём из ослабленного списка.
+                ranked = [m for m in matches if m[0] >= MIN_SCORE] or matches
+                for score, video, query in ranked:
                     vk_id = f"{video.get('owner_id')}_{video.get('id')}"
                     if vk_id in used_ids:
                         continue
@@ -454,6 +465,11 @@ def main():
     save_json_atomic(MOVIES_PATH, movies)
     save_json_atomic(STATE_PATH, state)
     print(f"Сохранено: {MOVIES_PATH}, {STATE_PATH}")
+    if queue and processed == 0:
+        # Иначе поломка (сеть, лимиты, блокировка раннера) выглядит как
+        # успешный прогон и тихо не пополняет базу.
+        print("VK: очередь была, но обработано 0 — прогон считаем провальным")
+        return 2
     return 0
 
 

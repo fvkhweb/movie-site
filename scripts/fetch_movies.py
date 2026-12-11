@@ -221,6 +221,10 @@ DEV_POOL = KeyPool("КП-dev", KP_DEV_KEYS, {402, 429, 403}, max_requests=KP_DEV
 
 def tmdb_get(path, params=None):
     p = {"api_key": TMDB_API_KEY, "language": "ru-RU", **(params or {})}
+    if p.get("language") is None:
+        # language=None — запрос без языкового фильтра (нужен, чтобы увидеть
+        # трейлеры, которых нет ни в ru-RU, ни в en-US).
+        p.pop("language")
     url = f"{TMDB_BASE}{path}"
     for attempt in range(3):
         try:
@@ -790,9 +794,10 @@ def get_recommendations(movie_id):
 
 
 def get_trailer(movie_id):
-    """Ключ YouTube-трейлера из TMDB (сначала русский, потом английский)."""
-    for lang in ("ru-RU", "en-US"):
-        data = tmdb_get(f"/movie/{movie_id}/videos", {"language": lang}) or {}
+    """Ключ YouTube-трейлера из TMDB (сначала русский, потом английский, потом любой)."""
+    for lang in ("ru-RU", "en-US", None):
+        params = {"language": lang} if lang else {"language": None}
+        data = tmdb_get(f"/movie/{movie_id}/videos", params) or {}
         vids = [v for v in data.get("results", []) if v.get("site") == "YouTube" and v.get("key")]
         if vids:
             best = (
