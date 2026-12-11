@@ -112,6 +112,23 @@ $json = $manifest | ConvertTo-Json -Depth 5
 Write-Host "APK:    $apkPath ($([math]::Round($size / 1MB, 2)) МБ)" -ForegroundColor Green
 Write-Host "SHA256: $hash" -ForegroundColor Green
 
+# --- 4b. Страница /download/ собирается из app/latest.json ---
+# Без этого шага страница остаётся с прошлой версией, пока её не перепишет
+# ежедневный update-movies.yml (до 12 часов).
+if (Get-Command python -ErrorAction SilentlyContinue) {
+    Push-Location $repoDir
+    try {
+        & python "scripts\generate_pages.py"
+        if ($LASTEXITCODE -ne 0) { throw "generate_pages.py завершился с ошибкой — /download/ останется со старой версией" }
+    } finally {
+        Pop-Location
+    }
+    Write-Host "Страница /download/ обновлена под версию $name" -ForegroundColor Green
+} else {
+    Write-Host "Python не найден — /download/ останется со старой версией." -ForegroundColor Yellow
+    Write-Host "  Установи Python 3 и запусти: python scripts\generate_pages.py" -ForegroundColor Yellow
+}
+
 # --- 5. Проверка перед пушем ---
 & (Join-Path $androidDir "check-release.ps1")
 if ($LASTEXITCODE -ne 0) { throw "check-release.ps1 нашёл проблемы — релиз не публикуем" }
@@ -124,7 +141,7 @@ if ($NoPush) {
 # --- 6. Коммит и пуш (с повтором при гонке с ботом) ---
 Push-Location $repoDir
 try {
-    if ((Invoke-Git @("add", "app", "android")) -ne 0) { throw "git add не удался" }
+    if ((Invoke-Git @("add", "app", "android", "download")) -ne 0) { throw "git add не удался" }
     if ((Invoke-Git @("commit", "-m", "Релиз $name ($code)")) -ne 0) {
         throw "Нечего коммитить или git недоступен"
     }
