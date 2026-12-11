@@ -7,21 +7,22 @@ name: Backfill Rutube trailers
 
 on:
   schedule:
-    # 4 раза в сутки по 250 фильмов: весь каталог за ~10 дней.
-    # Запускается после VK, чтобы тот успел занять приоритетные карточки.
+    # Каждые 6 часов, со сдвигом на полчаса от VK. База поделена по id:
+    # каждый скрипт идёт по своей половине, чужая — только как остаток.
     - cron: "30 */6 * * *"
   workflow_dispatch:
     inputs:
       limit:
         description: "Сколько фильмов проверить за запуск"
         required: false
-        default: "250"
+        default: "1200"
 
 permissions:
   contents: write
 
+# Своя очередь: VK и Rutube больше не ждут друг друга.
 concurrency:
-  group: data-update
+  group: data-update-rutube
   cancel-in-progress: false
 
 jobs:
@@ -40,15 +41,18 @@ jobs:
       - name: Backfill Rutube
         run: python scripts/backfill_rutube.py
         env:
-          RUTUBE_LIMIT: ${{ inputs.limit || '250' }}
+          RUTUBE_LIMIT: ${{ inputs.limit || '1200' }}
+          RUTUBE_WORKERS: "6"
+          RUTUBE_SHARD: "1"
           RUTUBE_DELAY: "0.5"
+      - run: python scripts/generate_pages.py
       - run: python scripts/bump_assets.py
       - run: python scripts/validate.py
       - name: Commit trailers
         run: |
           git config user.name "bot"
           git config user.email "bot@users.noreply.github.com"
-          git add data/movies.json data/rutube_state.json app.js index.html
+          git add -A
           git commit -m "backfill rutube trailers" || exit 0
           for attempt in 1 2 3; do
             if git pull --rebase origin "${GITHUB_REF_NAME:-main}" && git push; then

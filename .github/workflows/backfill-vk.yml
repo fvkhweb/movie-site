@@ -7,21 +7,23 @@ name: Backfill VK trailers
 
 on:
   schedule:
-    # 4 раза в сутки по 250 фильмов. Запускается раньше Rutube,
-    # чтобы VK успевал занять приоритетные карточки.
+    # Каждые 6 часов. VK и Rutube идут параллельно (у каждого своя очередь),
+    # а базу они делят пополам по id, поэтому не мешают друг другу.
     - cron: "0 */6 * * *"
   workflow_dispatch:
     inputs:
       limit:
         description: "Сколько фильмов проверить за запуск"
         required: false
-        default: "250"
+        default: "1200"
 
 permissions:
   contents: write
 
+# Своя очередь: иначе VK ждал бы Rutube и update-movies. Пересечение по
+# data/movies.json разруливает pull --rebase перед push (ниже).
 concurrency:
-  group: data-update
+  group: data-update-vk
   cancel-in-progress: false
 
 jobs:
@@ -40,15 +42,20 @@ jobs:
       - name: Backfill VK
         run: python scripts/backfill_vk.py
         env:
-          VK_LIMIT: ${{ inputs.limit || '250' }}
+          VK_LIMIT: ${{ inputs.limit || '1200' }}
+          VK_WORKERS: "6"
+          VK_SHARD: "0"
           VK_DELAY: "0.5"
+      - run: python scripts/generate_pages.py
       - run: python scripts/bump_assets.py
       - run: python scripts/validate.py
       - name: Commit trailers
         run: |
           git config user.name "bot"
           git config user.email "bot@users.noreply.github.com"
-          git add data/movies.json data/vk_state.json app.js index.html
+          # -A: generate_pages.py переписывает film/*, sitemap и оболочки
+          # маршрутов — новые трейлеры должны попасть и на статические страницы.
+          git add -A
           git commit -m "backfill vk trailers" || exit 0
           for attempt in 1 2 3; do
             if git pull --rebase origin "${GITHUB_REF_NAME:-main}" && git push; then

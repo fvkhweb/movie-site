@@ -9,6 +9,12 @@ VK-плеер легче Rutube и показывает меньше рекла�
 Запуск из корня репозитория:
     VK_LIMIT=200 python scripts/backfill_vk.py
     DRY_RUN=false VK_LIMIT=200 python scripts/backfill_vk.py
+    DRY_RUN=false VK_LIMIT=200 VK_WORKERS=6 python scripts/backfill_vk.py
+
+VK и Rutube делят базу пополам (чётные/нечётные id): каждый скрипт сначала
+проходит свою половину, затем чужую. Внутри себя оба ищут в несколько
+потоков (VK_WORKERS), поэтому за прогон успевают проверить гораздо
+больше фильмов.
 """
 
 import datetime
@@ -17,9 +23,18 @@ import json
 import os
 import re
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import requests
+
+# Windows-консоль по умолчанию cp1251 и падает на «ı» в названиях — пишем UTF-8.
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.environ.get("MOVIE_DATA_DIR", os.path.join(ROOT, "data"))
@@ -31,6 +46,13 @@ SEARCH_URL = "https://api.vkvideo.ru/method/catalog.getVideoSearchWeb2"
 CLIENT_ID = "52461373"
 LIMIT = int(os.environ.get("VK_LIMIT", "0"))
 DELAY = float(os.environ.get("VK_DELAY", "0.5"))
+# Сколько фильмов проверяем одновременно. VK отдаёт поиск быстро, 6 потоков
+# не упираются в лимиты и в разы ускоряют заполнение.
+WORKERS = max(1, int(os.environ.get("VK_WORKERS", "6")))
+# Половина базы достаётся VK, половина Rutube (см. backfill_rutube.py).
+# 0 — чётные id, 1 — нечётные. Когда своя половина кончилась, скрипт
+# продолжает по чужой: та платформа уже закрыла всё, что смогла.
+SHARD = int(os.environ.get("VK_SHARD", "0")) & 1
 MIN_SCORE = int(os.environ.get("VK_MIN_SCORE", "6"))
 MAX_DURATION = int(os.environ.get("VK_MAX_DURATION", "900"))
 COOLDOWN_DAYS = {
@@ -58,10 +80,42 @@ BAD_RE = re.compile(
 )
 YEAR_RE = re.compile(r"\b(19\d{2}|20\d{2})\b")
 
-session = requests.Session()
-session.headers.update(HEADERS)
+# Потоки не должны делить один requests.Session — у каждого свой.
+_local = threading.local()
 _token = ""
 _token_expires = 0.0
+_token_lock = threading.Lock()
+
+
+def get_session():
+    if not getattr(_local, "session", None):
+        session = requests.Session()
+        session.headers.update(HEADERS)
+        _local.session = session
+    return _local.session
+
+
+def get_token(force=False):
+    global _token, _token_expires
+    now = time.time()
+    if not force and _token and now < _token_expires - 60:
+        return _token
+    with _token_lock:
+        # Пока ждали очередь, другой поток уже обновил токен.
+        if not force and _token and time.time() < _token_expires - 60:
+            return _token
+        response = get_session().post(
+            TOKEN_URL,
+            params={"v": "5.291", "client_id": CLIENT_ID, "vk_platform": "vkvideo"},
+            timeout=15,
+        )
+        if response.status_code != 200:
+            print(f"  VK токен: HTTP {response.status_code}")
+            return ""
+        data = response.json().get("response") or {}
+        _token = data.get("token") or ""
+        _token_expires = float(data.get("expired_at") or (time.time() + 3600))
+        return _token
 
 
 def load_json(path, default):
@@ -101,30 +155,11 @@ def name_match(name, candidate):
     return name in candidate
 
 
-def get_token(force=False):
-    global _token, _token_expires
-    now = time.time()
-    if not force and _token and now < _token_expires - 60:
-        return _token
-    response = session.post(
-        TOKEN_URL,
-        params={"v": "5.291", "client_id": CLIENT_ID, "vk_platform": "vkvideo"},
-        timeout=15,
-    )
-    if response.status_code != 200:
-        print(f"  VK токен: HTTP {response.status_code}")
-        return ""
-    data = response.json().get("response") or {}
-    _token = data.get("token") or ""
-    _token_expires = float(data.get("expired_at") or (now + 3600))
-    return _token
-
-
 def search(query):
     token = get_token()
     if not token:
         return None
-    response = session.post(
+    response = get_session().post(
         SEARCH_URL,
         params={"v": "5.291", "client_id": CLIENT_ID, "vk_platform": "vkvideo"},
         data={
@@ -140,7 +175,7 @@ def search(query):
         token = get_token(force=True)
         if not token:
             return None
-        response = session.post(
+        response = get_session().post(
             SEARCH_URL,
             params={"v": "5.291", "client_id": CLIENT_ID, "vk_platform": "vkvideo"},
             data={
@@ -227,7 +262,8 @@ def candidate_score(movie, video):
 
 
 def should_skip(state, movie):
-    if movie.get("trailer_vk"):
+    # Если трейлер уже нашла другая площадка (Rutube), искать заново не нужно.
+    if movie.get("trailer_vk") or movie.get("trailer_rutube"):
         return True
     entry = (state.get("films") or {}).get(str(movie.get("id")))
     if not entry:
@@ -275,6 +311,38 @@ def restore_from_state(movies, state):
     return restored
 
 
+def process_movie(movie):
+    """Ищет трейлер одного фильма в VK.
+
+    Работает в потоках, поэтому ничего не пишет в movies.json и state:
+    результат применяет главный поток, чтобы не ловить гонки на общем JSON.
+    Возвращает (варианты по убыванию счёта, была_ли_ошибка_поиска).
+    """
+    title = movie.get("title") or ""
+    year = movie.get("year") or ""
+    original = movie.get("original_title") or ""
+    queries = [f"{title} {year} трейлер".strip()]
+    if original and norm(original) != norm(title):
+        queries.append(f"{original} {year} trailer".strip())
+
+    matches = []
+    errored = False
+    for query in queries:
+        results = search(query)
+        if results is None:
+            errored = True
+            break
+        for video in results:
+            score, reason = candidate_score(movie, video)
+            if score >= MIN_SCORE:
+                matches.append((score, video, query))
+        if matches:
+            break
+        time.sleep(DELAY)
+    matches.sort(key=lambda item: item[0], reverse=True)
+    return matches, errored
+
+
 def main():
     if LIMIT <= 0 and not RESTORE_ONLY:
         print("VK-бэкфилл выключен: VK_LIMIT=0")
@@ -305,7 +373,9 @@ def main():
     }
     candidates = [
         movie for movie in movies
-        if not movie.get("trailer_vk") and movie.get("title")
+        if not movie.get("trailer_vk")
+        and not movie.get("trailer_rutube")
+        and movie.get("title")
     ]
     candidates.sort(
         key=lambda movie: (
@@ -314,59 +384,65 @@ def main():
             movie.get("id") or 0,
         )
     )
-    print(f"VK: кандидатов {len(candidates)}, лимит {LIMIT}, dry-run={DRY_RUN}")
+    # Половина базы (чётные id) — VK, половина (нечётные) — Rutube. Сначала
+    # добираем свою половину; когда она кончилась (или лимит прогнал её всю) —
+    # переходим на чужую: та площадка уже закрыла всё, что смогла.
+    own = [m for m in candidates if (int(m.get("id") or 0) & 1) == SHARD]
+    rest = [m for m in candidates if (int(m.get("id") or 0) & 1) != SHARD]
 
-    processed = found = not_found = errors = 0
-    for movie in candidates:
-        if processed >= LIMIT:
-            break
+    queue = []
+    for movie in own + rest:
         if should_skip(state, movie):
             continue
-        processed += 1
+        queue.append(movie)
+        if len(queue) >= LIMIT:
+            break
+    print(
+        f"VK: кандидатов {len(candidates)}, в очереди {len(queue)}, "
+        f"лимит {LIMIT}, потоков {WORKERS}, shard {SHARD}, dry-run={DRY_RUN}"
+    )
 
-        title = movie.get("title") or ""
-        year = movie.get("year") or ""
-        original = movie.get("original_title") or ""
-        queries = [f"{title} {year} трейлер".strip()]
-        if original and norm(original) != norm(title):
-            queries.append(f"{original} {year} trailer".strip())
+    processed = found = not_found = errors = 0
+    batch_size = WORKERS * 2
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        for start in range(0, len(queue), batch_size):
+            batch = queue[start:start + batch_size]
+            futures = {pool.submit(process_movie, movie): movie for movie in batch}
+            for future in as_completed(futures):
+                movie = futures[future]
+                try:
+                    matches, errored = future.result()
+                except Exception as exc:
+                    print(f"  ! {movie.get('title')}: {exc}")
+                    matches, errored = [], True
+                processed += 1
 
-        match = None
-        used_query = ""
-        for query in queries:
-            results = search(query)
-            if results is None:
-                errors += 1
-                break
-            ranked = []
-            for video in results:
-                vk_id = f"{video.get('owner_id')}_{video.get('id')}"
-                if vk_id in used_ids:
-                    continue
-                score, reason = candidate_score(movie, video)
-                if score >= MIN_SCORE:
-                    ranked.append((score, video))
-            if ranked:
-                ranked.sort(key=lambda item: item[0], reverse=True)
-                match = ranked[0][1]
-                used_query = query
-                break
-            time.sleep(DELAY)
+                match = None
+                used_query = ""
+                for score, video, query in matches:
+                    vk_id = f"{video.get('owner_id')}_{video.get('id')}"
+                    if vk_id in used_ids:
+                        continue
+                    match = video
+                    used_query = query
+                    break
 
-        if match:
-            vk_id = f"{match['owner_id']}_{match['id']}"
-            movie["trailer_vk"] = vk_id
-            used_ids.add(vk_id)
-            mark(state, movie, "ok", vk_id, used_query)
-            found += 1
-            print(f"  + {title} ({year}) -> {vk_id} | {match.get('title')}")
-        elif errors:
-            mark(state, movie, "error")
-        else:
-            mark(state, movie, "not_found")
-            not_found += 1
-            print(f"  - {title} ({year}): не найдено")
-        time.sleep(DELAY)
+                title = movie.get("title") or ""
+                year = movie.get("year") or ""
+                if match:
+                    vk_id = f"{match['owner_id']}_{match['id']}"
+                    movie["trailer_vk"] = vk_id
+                    used_ids.add(vk_id)
+                    mark(state, movie, "ok", vk_id, used_query)
+                    found += 1
+                    print(f"  + {title} ({year}) -> {vk_id} | {match.get('title')}")
+                elif errored:
+                    mark(state, movie, "error")
+                    errors += 1
+                else:
+                    mark(state, movie, "not_found")
+                    not_found += 1
+                    print(f"  - {title} ({year}): не найдено")
 
     print(
         f"VK: обработано {processed}, найдено {found}, "

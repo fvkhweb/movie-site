@@ -8,6 +8,12 @@ Rutube доступен в РФ без VPN, поэтому для сайта о�
 Запуск из корня репозитория:
     RUTUBE_LIMIT=200 python scripts/backfill_rutube.py
     DRY_RUN=false RUTUBE_LIMIT=200 python scripts/backfill_rutube.py
+    DRY_RUN=false RUTUBE_LIMIT=200 RUTUBE_SHARD=1 python scripts/backfill_rutube.py
+
+VK и Rutube делят базу пополам (чётные/нечётные id): каждый скрипт сначала
+проходит свою половину, затем чужую. Внутри себя оба ищут в несколько
+потоков (RUTUBE_WORKERS), поэтому за прогон успевают проверить гораздо
+больше фильмов.
 """
 
 import datetime
@@ -16,9 +22,18 @@ import json
 import os
 import re
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import requests
+
+# Windows-консоль по умолчанию cp1251 и падает на не-русских буквах — пишем UTF-8.
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.environ.get("MOVIE_DATA_DIR", os.path.join(ROOT, "data"))
@@ -28,6 +43,10 @@ STATE_PATH = os.environ.get("RUTUBE_STATE", os.path.join(DATA_DIR, "rutube_state
 API = "https://rutube.ru/api/search/video/"
 LIMIT = int(os.environ.get("RUTUBE_LIMIT", "0"))
 DELAY = float(os.environ.get("RUTUBE_DELAY", "0.5"))
+# Сколько фильмов проверяем одновременно.
+WORKERS = max(1, int(os.environ.get("RUTUBE_WORKERS", "6")))
+# 0 — чётные id, 1 — нечётные. VK забирает чётные, Rutube — нечётные.
+SHARD = int(os.environ.get("RUTUBE_SHARD", "1")) & 1
 MIN_SCORE = int(os.environ.get("RUTUBE_MIN_SCORE", "6"))
 MAX_DURATION = int(os.environ.get("RUTUBE_MAX_DURATION", "900"))
 COOLDOWN_DAYS = {
@@ -64,8 +83,16 @@ OFFICIAL_AUTHORS = (
     "кинопересказы",
 )
 
-session = requests.Session()
-session.headers.update(HEADERS)
+# Потоки не должны делить один requests.Session — у каждого свой.
+_local = threading.local()
+
+
+def get_session():
+    if not getattr(_local, "session", None):
+        session = requests.Session()
+        session.headers.update(HEADERS)
+        _local.session = session
+    return _local.session
 
 
 def load_json(path, default):
@@ -151,7 +178,7 @@ def candidate_score(movie, candidate):
 
 def search(query):
     try:
-        response = session.get(API, params={"query": query}, timeout=20)
+        response = get_session().get(API, params={"query": query}, timeout=20)
     except Exception as exc:
         print(f"  Rutube поиск '{query}': {exc}")
         return None
@@ -215,6 +242,41 @@ def restore_from_state(movies, state):
     return restored
 
 
+def process_movie(movie):
+    """Ищет трейлер одного фильма в Rutube.
+
+    Работает в потоках, поэтому ничего не пишет в movies.json и state:
+    результат применяет главный поток, чтобы не ловить гонки на общем JSON.
+    Возвращает (варианты по убыванию счёта, была_ли_ошибка_поиска).
+    """
+    title = movie.get("title") or ""
+    year = movie.get("year") or ""
+    original = movie.get("original_title") or ""
+    queries = [f"{title} {year} трейлер".strip()]
+    if original and norm(original) != norm(title):
+        queries.append(f"{original} {year} trailer".strip())
+
+    matches = []
+    errored = False
+    for query in queries:
+        results = search(query)
+        if results is None:
+            errored = True
+            break
+        for candidate in results:
+            candidate_id = str(candidate.get("id") or "")
+            if not candidate_id:
+                continue
+            score, reason = candidate_score(movie, candidate)
+            if score >= MIN_SCORE:
+                matches.append((score, candidate, query))
+        if matches:
+            break
+        time.sleep(DELAY)
+    matches.sort(key=lambda item: item[0], reverse=True)
+    return matches, errored
+
+
 def main():
     if LIMIT <= 0 and not RESTORE_ONLY:
         print("Rutube-бэкфилл выключен: RUTUBE_LIMIT=0")
@@ -254,59 +316,63 @@ def main():
             movie.get("id") or 0,
         )
     )
-    print(f"Rutube: кандидатов {len(candidates)}, лимит {LIMIT}, dry-run={DRY_RUN}")
+    # Сначала своя половина id, затем чужая (VK уже закрыл всё, что смог).
+    own = [m for m in candidates if (int(m.get("id") or 0) & 1) == SHARD]
+    rest = [m for m in candidates if (int(m.get("id") or 0) & 1) != SHARD]
 
-    processed = found = not_found = errors = 0
-    for movie in candidates:
-        if processed >= LIMIT:
-            break
+    queue = []
+    for movie in own + rest:
         if should_skip(state, movie):
             continue
-        processed += 1
+        queue.append(movie)
+        if len(queue) >= LIMIT:
+            break
+    print(
+        f"Rutube: кандидатов {len(candidates)}, в очереди {len(queue)}, "
+        f"лимит {LIMIT}, потоков {WORKERS}, shard {SHARD}, dry-run={DRY_RUN}"
+    )
 
-        title = movie.get("title") or ""
-        year = movie.get("year") or ""
-        original = movie.get("original_title") or ""
-        queries = [f"{title} {year} трейлер".strip()]
-        if original and norm(original) != norm(title):
-            queries.append(f"{original} {year} trailer".strip())
+    processed = found = not_found = errors = 0
+    batch_size = WORKERS * 2
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        for start in range(0, len(queue), batch_size):
+            batch = queue[start:start + batch_size]
+            futures = {pool.submit(process_movie, movie): movie for movie in batch}
+            for future in as_completed(futures):
+                movie = futures[future]
+                try:
+                    matches, errored = future.result()
+                except Exception as exc:
+                    print(f"  ! {movie.get('title')}: {exc}")
+                    matches, errored = [], True
+                processed += 1
 
-        match = None
-        used_query = ""
-        for query in queries:
-            results = search(query)
-            if results is None:
-                errors += 1
-                break
-            ranked = []
-            for candidate in results:
-                candidate_id = str(candidate.get("id") or "")
-                if not candidate_id or candidate_id in used_ids:
-                    continue
-                score, reason = candidate_score(movie, candidate)
-                if score >= MIN_SCORE:
-                    ranked.append((score, candidate))
-            if ranked:
-                ranked.sort(key=lambda item: item[0], reverse=True)
-                match = ranked[0][1]
-                used_query = query
-                break
-            time.sleep(DELAY)
+                match = None
+                used_query = ""
+                for score, candidate, query in matches:
+                    candidate_id = str(candidate.get("id") or "")
+                    if not candidate_id or candidate_id in used_ids:
+                        continue
+                    match = candidate
+                    used_query = query
+                    break
 
-        if match:
-            rutube_id = str(match["id"])
-            movie["trailer_rutube"] = rutube_id
-            used_ids.add(rutube_id)
-            mark(state, movie, "ok", rutube_id, used_query)
-            found += 1
-            print(f"  + {title} ({year}) -> {rutube_id} | {match.get('title')}")
-        elif errors:
-            mark(state, movie, "error")
-        else:
-            mark(state, movie, "not_found")
-            not_found += 1
-            print(f"  - {title} ({year}): не найдено")
-        time.sleep(DELAY)
+                title = movie.get("title") or ""
+                year = movie.get("year") or ""
+                if match:
+                    rutube_id = str(match["id"])
+                    movie["trailer_rutube"] = rutube_id
+                    used_ids.add(rutube_id)
+                    mark(state, movie, "ok", rutube_id, used_query)
+                    found += 1
+                    print(f"  + {title} ({year}) -> {rutube_id} | {match.get('title')}")
+                elif errored:
+                    mark(state, movie, "error")
+                    errors += 1
+                else:
+                    mark(state, movie, "not_found")
+                    not_found += 1
+                    print(f"  - {title} ({year}): не найдено")
 
     print(
         f"Rutube: обработано {processed}, найдено {found}, "
