@@ -72,11 +72,15 @@ import ru.fvkhweb.movies.ui.components.AppDropdownMenu
 import ru.fvkhweb.movies.ui.components.AppMenuItem
 import ru.fvkhweb.movies.ui.components.CircleButton
 import ru.fvkhweb.movies.ui.components.EmptyState
+import ru.fvkhweb.movies.ui.components.PosterCollage
 import ru.fvkhweb.movies.ui.components.PrimaryButton
+import ru.fvkhweb.movies.ui.components.fullBleed
 import ru.fvkhweb.movies.ui.components.RemoteImage
 import ru.fvkhweb.movies.ui.components.SecondaryButton
 import ru.fvkhweb.movies.ui.components.SegmentedTabs
 import ru.fvkhweb.movies.ui.components.clickScale
+import ru.fvkhweb.movies.ui.components.CompactPoster
+import ru.fvkhweb.movies.ui.components.compactColumns
 import ru.fvkhweb.movies.ui.components.gridColumns
 import ru.fvkhweb.movies.ui.filmsWord
 import ru.fvkhweb.movies.ui.theme.AppText
@@ -99,6 +103,7 @@ fun UserCollectionScreen(
 ) {
     val state by viewModel.catalog.collectAsState()
     val mine by viewModel.userCollections.collectAsState()
+    val compact by viewModel.compactGrid.collectAsState()
     val collection = remember(mine, collectionId) { mine.firstOrNull { it.id == collectionId } }
 
     var editOpen by remember { mutableStateOf(false) }
@@ -180,14 +185,26 @@ fun UserCollectionScreen(
             }
         } else {
             LazyVerticalGrid(
-                columns = GridCells.Fixed(gridColumns()),
+                columns = GridCells.Fixed(if (compact) compactColumns() else gridColumns()),
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 76.dp, bottom = 28.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
+                contentPadding = PaddingValues(
+                    start = if (compact) 10.dp else 16.dp,
+                    end = if (compact) 10.dp else 16.dp,
+                    top = 0.dp,
+                    bottom = 28.dp,
+                ),
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 20.dp),
             ) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    Column {
+                    PosterCollage(
+                        modifier = Modifier.fullBleed(if (compact) 10.dp else 16.dp),
+                        posters = movies,
+                        shape = RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp),
+                    )
+                }
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Column(Modifier.padding(top = 16.dp)) {
                         CollectionHeader(
                             title = collection.title,
                             description = collection.description,
@@ -207,7 +224,14 @@ fun UserCollectionScreen(
                     }
                 }
                 items(movies, key = { it.id }) { movie ->
-                    MovieTile(movie = movie, onOpen = { onOpenMovie(movie.id) })
+                    if (compact) {
+                        CompactPoster(
+                            movie = movie,
+                            onClick = { onOpenMovie(movie.id) },
+                        )
+                    } else {
+                        MovieTile(movie = movie, onOpen = { onOpenMovie(movie.id) })
+                    }
                 }
             }
         }

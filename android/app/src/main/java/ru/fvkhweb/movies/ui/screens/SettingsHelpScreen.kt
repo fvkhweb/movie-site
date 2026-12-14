@@ -1,6 +1,7 @@
 package ru.fvkhweb.movies.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,19 +28,16 @@ import ru.fvkhweb.movies.ui.theme.White
 /** Простым языком: что зачем нужно в настройках. */
 @Composable
 fun SettingsHelpScreen(onBack: () -> Unit) {
+    Box(Modifier.fillMaxSize().background(Bg)) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(Bg)
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 64.dp, bottom = 16.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            CircleButton(Icons.AutoMirrored.Filled.ArrowBack, "Назад", onBack)
-            Spacer(Modifier.width(12.dp))
-            Text("КАК ЭТО РАБОТАЕТ", style = AppText.h2, color = White)
-        }
+        Text("РУКОВОДСТВО", style = AppText.h2, color = White)
+
 
         HelpBlock(
             "Код",
@@ -73,8 +71,25 @@ fun SettingsHelpScreen(onBack: () -> Unit) {
         )
         HelpBlock(
             "Публикация подборок",
-            "Своя подборка может остаться личной или попасть в общий раздел " +
-                "«От авторов». Опубликованную можно снять в любой момент.",
+            "Своя подборка может остаться личной или попасть в общий список " +
+                "подборок под твоим именем. Опубликованную можно снять в любой момент.",
+        )
+        HelpBlock(
+            "Модерация",
+            "Проверка не предварительная: подборки не просматриваются до публикации. " +
+                "Если в названии, описании или содержании есть оскорбления, угрозы, " +
+                "разжигание вражды, чужие персональные данные, спам или мошеннические " +
+                "ссылки, сервис вправе поправить название и описание, скрыть или удалить " +
+                "подборку и ограничить публикацию. Пожаловаться на подборку или никнейм " +
+                "можно через страницу контактов на сайте — там же обжалуется решение.",
+        )
+    }
+
+        CircleButton(
+            Icons.AutoMirrored.Filled.ArrowBack,
+            "Назад",
+            onBack,
+            modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(12.dp),
         )
     }
 }

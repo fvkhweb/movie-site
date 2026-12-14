@@ -23,11 +23,14 @@ import ru.fvkhweb.movies.data.CatalogRepository
 import ru.fvkhweb.movies.data.AccountStore
 import ru.fvkhweb.movies.data.AuthorApi
 import ru.fvkhweb.movies.data.FavoritesStore
+import ru.fvkhweb.movies.data.FollowStore
 import ru.fvkhweb.movies.analytics.Analytics
 import ru.fvkhweb.movies.data.Media
 import ru.fvkhweb.movies.data.ReminderSettingsStore
 import ru.fvkhweb.movies.data.SyncApi
 import ru.fvkhweb.movies.data.UserCollectionsStore
+import ru.fvkhweb.movies.data.TasteStore
+import ru.fvkhweb.movies.data.ViewSettingsStore
 import ru.fvkhweb.movies.data.update.AppUpdater
 import ru.fvkhweb.movies.notifications.Reminders
 import kotlinx.coroutines.CoroutineScope
@@ -51,6 +54,9 @@ class AppContainer(context: Context) {
     val account = AccountStore(context)
     val author = AuthorApi(client)
     val reminders = ReminderSettingsStore(context)
+    val viewSettings = ViewSettingsStore(context)
+    val taste = TasteStore(context)
+    val follows = FollowStore(context)
     val sync = SyncApi(client)
 
     /** Скачивание APK — отдельный клиент без HTTP-кэша. В сборке RuStore его нет. */
@@ -78,9 +84,15 @@ class MoviesApplication : Application(), ImageLoaderFactory {
         Analytics.activate(this, BuildConfig.APPMETRICA_API_KEY)
         container = AppContainer(this)
         Reminders.ensureChannel(this)
+        Reminders.ensureCollectionsChannel(this)
+        ru.fvkhweb.movies.widget.WidgetFilmUpdater.schedule(this)
+        ru.fvkhweb.movies.widget.WidgetFilmUpdater.updateNow(this)
+        ru.fvkhweb.movies.widget.WidgetFilmUpdater.refresh(this)
         scheduleCatalogRefresh()
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
-            Reminders.schedule(this@MoviesApplication, container.reminders.settings.first())
+            val reminderSettings = container.reminders.settings.first()
+            Reminders.schedule(this@MoviesApplication, reminderSettings)
+            Reminders.scheduleCollections(this@MoviesApplication, reminderSettings.collections)
         }
     }
 

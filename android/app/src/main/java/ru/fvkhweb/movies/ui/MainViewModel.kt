@@ -35,9 +35,13 @@ import ru.fvkhweb.movies.data.AccountStore
 import ru.fvkhweb.movies.data.AuthorApi
 import ru.fvkhweb.movies.data.FavoritesStore
 import ru.fvkhweb.movies.data.FeedCollection
+import ru.fvkhweb.movies.data.FollowStore
 import ru.fvkhweb.movies.data.SyncApi
 import ru.fvkhweb.movies.data.UserCollection
 import ru.fvkhweb.movies.data.UserCollectionsStore
+import ru.fvkhweb.movies.data.Taste
+import ru.fvkhweb.movies.data.TasteStore
+import ru.fvkhweb.movies.data.ViewSettingsStore
 import ru.fvkhweb.movies.data.model.Movie
 
 /** Состояние синхронизации избранного: от него зависит плашка на экране списка. */
@@ -92,9 +96,45 @@ class MainViewModel(
     private val collectionsStore: UserCollectionsStore,
     private val accountStore: AccountStore,
     private val authorApi: AuthorApi,
+    private val viewSettings: ViewSettingsStore,
+    private val tasteStore: TasteStore,
+    private val followStore: FollowStore,
 ) : ViewModel() {
 
     val catalog: StateFlow<CatalogState> = repository.state
+
+    /** Компактная сетка «только постеры» — общая настройка для всех разделов. */
+    val compactGrid: StateFlow<Boolean> = viewSettings.compact
+
+    /** Вкусы: жанры и десятилетия для блока «Для тебя». */
+    val taste: StateFlow<Taste> = tasteStore.taste
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Taste())
+
+    /** Авторы, за которыми следим. */
+    val followedAuthors: StateFlow<Set<String>> = followStore.followed
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    fun toggleFollowAuthor(name: String) {
+        viewModelScope.launch { followStore.toggle(name) }
+    }
+
+    val tastePending: StateFlow<Boolean> = tasteStore.taste
+        .map { !it.done }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun saveTaste(genres: Set<Int>, decades: Set<Int>) {
+        viewModelScope.launch { tasteStore.save(genres, decades) }
+    }
+
+    fun skipTaste() {
+        viewModelScope.launch { tasteStore.skip() }
+    }
+
+    fun editTaste() {
+        viewModelScope.launch { tasteStore.reopen() }
+    }
+
+    fun setCompactGrid(value: Boolean) = viewSettings.setCompact(value)
 
     val favorites: StateFlow<Set<Long>> = favoritesStore.ids.stateIn(
         viewModelScope,
@@ -396,6 +436,42 @@ class MainViewModel(
         }
     }
 
+    // Отложенное удаление из избранного: на экране «Избранное» фильм остаётся
+    // на месте, пока человек не уйдёт с экрана. Иначе одно неверное касание
+    // стирает фильм, и непонятно, какой именно.
+    private val _pendingFavoriteRemovals = MutableStateFlow<Set<Long>>(emptySet())
+    val pendingFavoriteRemovals: StateFlow<Set<Long>> = _pendingFavoriteRemovals.asStateFlow()
+
+    /** Сердечко в избранном: снятое — помечаем, добавленное — сразу в хранилище. */
+    fun toggleFavoriteDeferred(id: Long) {
+        val pending = _pendingFavoriteRemovals.value
+        if (id in pending) {
+            _pendingFavoriteRemovals.value = pending - id
+            return
+        }
+        if (id !in favorites.value) {
+            toggleFavorite(id)
+            return
+        }
+        _pendingFavoriteRemovals.value = pending + id
+    }
+
+    /** Применяет отложенные удаления — вызывается при выходе с экрана избранного. */
+    fun flushFavoriteRemovals() {
+        val ids = _pendingFavoriteRemovals.value
+        if (ids.isEmpty()) return
+        _pendingFavoriteRemovals.value = emptySet()
+        viewModelScope.launch {
+            ids.forEach { favoritesStore.toggle(it) }
+            scheduleSync()
+        }
+    }
+
+    /** Вернуть все снятые сердечки, пока не ушли с экрана. */
+    fun cancelFavoriteRemovals() {
+        _pendingFavoriteRemovals.value = emptySet()
+    }
+
     fun toggleWatched(id: Long) {
         viewModelScope.launch {
             favoritesStore.toggleWatched(id)
@@ -551,6 +627,9 @@ class MainViewModel(
                     container.userCollections,
                     container.account,
                     container.author,
+                    container.viewSettings,
+                    container.taste,
+                    container.follows,
                 )
             }
         }
@@ -600,7 +679,9 @@ class MainViewModel(
                     val inTitle = movie.title.contains(lower, ignoreCase = true) ||
                         movie.originalTitle?.contains(lower, ignoreCase = true) == true
                     val inActor = actorIds?.contains(movie.id) == true
-                    if (!inTitle && !inActor) return@filter false
+                    // Режиссёра ищем тем же полем: «Нолан», «Лунгин», «Гай Ричи».
+                    val inDirector = movie.director?.contains(lower, ignoreCase = true) == true
+                    if (!inTitle && !inActor && !inDirector) return@filter false
                 }
 
                 // Country filter
@@ -618,7 +699,7 @@ class MainViewModel(
 
             return when (filters.sort) {
                 SortType.POPULARITY -> result.sortedWith(compareByDescending { it.popularity ?: 0.0 })
-                SortType.RATING -> result.sortedWith(compareByDescending { it.rating ?: 0.0 })
+                SortType.RATING -> result.sortedWith(compareByDescending { it.weightedRating })
                 SortType.KP_RATING -> result.sortedWith(compareByDescending { it.kpRating ?: 0.0 })
                 SortType.YEAR_DESC -> result.sortedWith(
                     compareByDescending<Movie> { it.releaseKey }.thenByDescending { it.year.orEmpty() },

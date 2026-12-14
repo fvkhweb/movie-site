@@ -42,9 +42,14 @@ import ru.fvkhweb.movies.data.model.Movie
 import ru.fvkhweb.movies.ui.MainViewModel
 import ru.fvkhweb.movies.ui.components.CircleButton
 import ru.fvkhweb.movies.ui.components.EmptyState
+import ru.fvkhweb.movies.ui.components.PosterCollage
+import ru.fvkhweb.movies.ui.components.fullBleed
 import ru.fvkhweb.movies.ui.components.RemoteImage
 import ru.fvkhweb.movies.ui.components.clickScale
+import ru.fvkhweb.movies.ui.components.CompactPoster
+import ru.fvkhweb.movies.ui.components.compactColumns
 import ru.fvkhweb.movies.ui.components.gridColumns
+import ru.fvkhweb.movies.ui.components.staggerReveal
 import ru.fvkhweb.movies.ui.filmsWord
 import ru.fvkhweb.movies.ui.theme.AppText
 import ru.fvkhweb.movies.ui.theme.Bg
@@ -61,10 +66,12 @@ fun PublishedCollectionScreen(
     collectionId: String,
     onBack: () -> Unit,
     onOpenMovie: (Long) -> Unit,
+    onOpenAuthor: (String) -> Unit,
 ) {
     val state by viewModel.catalog.collectAsState()
     val feed by viewModel.feed.collectAsState()
     val likedIds by viewModel.likedIds.collectAsState()
+    val compact by viewModel.compactGrid.collectAsState()
     val item = remember(feed, collectionId) { feed.firstOrNull { it.id == collectionId } }
 
     LaunchedEffect(collectionId) {
@@ -80,14 +87,27 @@ fun PublishedCollectionScreen(
 
     Box(Modifier.fillMaxSize().background(Bg)) {
         LazyVerticalGrid(
-            columns = GridCells.Fixed(gridColumns()),
-            modifier = Modifier.fillMaxSize().statusBarsPadding(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 76.dp, bottom = 28.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            columns = GridCells.Fixed(if (compact) compactColumns() else gridColumns()),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = if (compact) 10.dp else 16.dp,
+                end = if (compact) 10.dp else 16.dp,
+                top = 0.dp,
+                bottom = 28.dp,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 20.dp),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Column {
+                PosterCollage(
+                    modifier = Modifier.fullBleed(if (compact) 10.dp else 16.dp),
+                    posters = movies,
+                    shape = RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp),
+                )
+            }
+
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(Modifier.padding(top = 16.dp)) {
                     Text(
                         item?.title.orEmpty().ifBlank { "Подборка" },
                         style = AppText.h1.copy(fontSize = 21.sp),
@@ -97,7 +117,11 @@ fun PublishedCollectionScreen(
                         "Автор: ${item?.authorName.orEmpty().ifBlank { "неизвестно" }}",
                         style = AppText.meta,
                         color = Blue2,
-                        modifier = Modifier.padding(top = 6.dp),
+                        modifier = Modifier
+                            .padding(top = 6.dp)
+                            .clickable {
+                                item?.authorName?.takeIf { it.isNotBlank() }?.let(onOpenAuthor)
+                            },
                     )
                     if (!item?.description.isNullOrBlank()) {
                         Text(
@@ -150,6 +174,14 @@ fun PublishedCollectionScreen(
             }
 
             items(movies, key = { it.id }) { movie ->
+                if (compact) {
+                    CompactPoster(
+                        movie = movie,
+                        onClick = { onOpenMovie(movie.id) },
+                        modifier = Modifier.staggerReveal(index = 0, offsetY = 8f),
+                    )
+                    return@items
+                }
                 Column(Modifier.clickScale(scaleDown = 0.97f) { onOpenMovie(movie.id) }) {
                     Box(
                         Modifier

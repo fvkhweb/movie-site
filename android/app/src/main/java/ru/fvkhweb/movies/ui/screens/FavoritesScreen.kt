@@ -1,6 +1,8 @@
 package ru.fvkhweb.movies.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +20,7 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Settings
@@ -37,7 +40,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import ru.fvkhweb.movies.data.model.Movie
 import ru.fvkhweb.movies.ui.MainViewModel
@@ -49,12 +55,17 @@ import ru.fvkhweb.movies.ui.components.ScrollToTop
 import ru.fvkhweb.movies.ui.components.SecondaryButton
 import ru.fvkhweb.movies.ui.components.SegmentedTabs
 import ru.fvkhweb.movies.ui.components.SyncStatus as CatalogSyncStatus
+import ru.fvkhweb.movies.ui.components.CompactPoster
+import ru.fvkhweb.movies.ui.components.compactColumns
 import ru.fvkhweb.movies.ui.components.gridColumns
 import ru.fvkhweb.movies.ui.components.staggerReveal
 import ru.fvkhweb.movies.ui.filmsWord
 import ru.fvkhweb.movies.ui.theme.AppText
 import ru.fvkhweb.movies.ui.theme.Bg
+import ru.fvkhweb.movies.ui.theme.Blue2
+import ru.fvkhweb.movies.ui.theme.Line
 import ru.fvkhweb.movies.ui.theme.Muted
+import ru.fvkhweb.movies.ui.theme.Panel
 import ru.fvkhweb.movies.ui.theme.White
 
 @Composable
@@ -66,6 +77,8 @@ fun FavoritesScreen(
     val state by viewModel.catalog.collectAsState()
     val favoriteOrder by viewModel.favoriteOrder.collectAsState()
     val watched by viewModel.watched.collectAsState()
+    val pendingRemovals by viewModel.pendingFavoriteRemovals.collectAsState()
+    val compact by viewModel.compactGrid.collectAsState()
 
     var sort by rememberSaveable { mutableStateOf(FavoriteSort.NEW) }
     var sortOpen by remember { mutableStateOf(false) }
@@ -100,12 +113,17 @@ fun FavoritesScreen(
 
             Box(Modifier.fillMaxSize()) {
             LazyVerticalGrid(
-                columns = GridCells.Fixed(gridColumns()),
+                columns = GridCells.Fixed(if (compact) compactColumns() else gridColumns()),
                 state = gridState,
                 modifier = Modifier.fillMaxSize().statusBarsPadding(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 64.dp, bottom = 28.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
+                contentPadding = PaddingValues(
+                    start = if (compact) 10.dp else 16.dp,
+                    end = if (compact) 10.dp else 16.dp,
+                    top = 64.dp,
+                    bottom = 28.dp,
+                ),
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 20.dp),
             ) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Column(
@@ -141,6 +159,12 @@ fun FavoritesScreen(
                             offline = state.offline,
                             modifier = Modifier.padding(top = 12.dp),
                         )
+                        if (pendingRemovals.isNotEmpty() && page == 0) {
+                            PendingRemovalNote(
+                                count = pendingRemovals.size,
+                                onUndo = viewModel::cancelFavoriteRemovals,
+                            )
+                        }
                     }
                 }
 
@@ -157,16 +181,31 @@ fun FavoritesScreen(
                 }
 
                 itemsIndexed(movies, key = { _, movie -> movie.id }) { index, movie: Movie ->
-                    MovieCard(
-                        movie = movie,
-                        genreName = state.genreName(movie.genres.firstOrNull() ?: 0),
-                        isFavorite = true,
-                        onClick = { onOpenMovie(movie.id) },
-                        onToggleFavorite = { viewModel.toggleFavorite(movie.id) },
-                        revealIndex = index % 10,
-                        isWatched = movie.id in watched,
-                        onToggleWatched = { viewModel.toggleWatched(movie.id) },
-                    )
+                    val pendingOut = movie.id in pendingRemovals
+                    if (compact) {
+                        Box(Modifier.graphicsLayer { alpha = if (pendingOut) 0.38f else 1f }) {
+                            CompactPoster(
+                                movie = movie,
+                                onClick = { onOpenMovie(movie.id) },
+                                modifier = Modifier.staggerReveal(index = index % 12, offsetY = 10f),
+                            )
+                        }
+                    } else {
+                        Box(
+                            Modifier.graphicsLayer { alpha = if (pendingOut) 0.38f else 1f },
+                        ) {
+                            MovieCard(
+                                movie = movie,
+                                genreName = state.genreName(movie.genres.firstOrNull() ?: 0),
+                                isFavorite = !pendingOut,
+                                onClick = { onOpenMovie(movie.id) },
+                                onToggleFavorite = { viewModel.toggleFavoriteDeferred(movie.id) },
+                                revealIndex = index % 10,
+                                isWatched = movie.id in watched,
+                                onToggleWatched = { viewModel.toggleWatched(movie.id) },
+                            )
+                        }
+                    }
                 }
             }
 
@@ -204,6 +243,38 @@ fun FavoritesScreen(
                 modifier = Modifier.size(20.dp),
             )
         }
+    }
+}
+
+/** Пояснение к отложенному удалению: ничего не пропадает, пока не выйдешь с экрана. */
+@Composable
+private fun PendingRemovalNote(count: Int, onUndo: () -> Unit) {
+    val shape = RoundedCornerShape(10.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp)
+            .clip(shape)
+            .background(Panel)
+            .border(1.dp, Line, shape)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            "$count ${filmsWord(count).lowercase()} уберём при выходе",
+            style = AppText.bodySmall,
+            color = Muted,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            "Вернуть",
+            style = AppText.meta.copy(letterSpacing = 0.6.sp),
+            color = Blue2,
+            modifier = Modifier
+                .clip(RoundedCornerShape(100.dp))
+                .clickable(onClick = onUndo)
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+        )
     }
 }
 

@@ -1,4 +1,4 @@
-﻿package ru.fvkhweb.movies.ui.screens
+package ru.fvkhweb.movies.ui.screens
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -11,12 +11,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -87,11 +87,13 @@ import ru.fvkhweb.movies.ui.buildCountryOptions
 import ru.fvkhweb.movies.ui.components.Chip
 import ru.fvkhweb.movies.ui.components.EmptyState
 import ru.fvkhweb.movies.ui.components.MovieCard
+import ru.fvkhweb.movies.ui.components.CompactPoster
 import ru.fvkhweb.movies.ui.components.PrimaryButton
 import ru.fvkhweb.movies.ui.components.ScrollToTop
 import ru.fvkhweb.movies.ui.components.SecondaryButton
 import ru.fvkhweb.movies.ui.components.SyncStatus
 import ru.fvkhweb.movies.ui.components.clickScale
+import ru.fvkhweb.movies.ui.components.compactColumns
 import ru.fvkhweb.movies.ui.components.gridColumns
 import ru.fvkhweb.movies.ui.components.staggerReveal
 import ru.fvkhweb.movies.ui.filmsWord
@@ -110,11 +112,15 @@ fun CatalogScreen(
     viewModel: MainViewModel,
     onOpenMovie: (Long) -> Unit,
     onOpenPerson: (String) -> Unit,
+    onOpenDirector: (String) -> Unit,
 ) {
     val state by viewModel.catalog.collectAsState()
     val filters by viewModel.filters.collectAsState()
     val filtered by viewModel.filtered.collectAsState()
     val favorites by viewModel.favorites.collectAsState()
+    val compactMode by viewModel.compactGrid.collectAsState()
+
+    val compact = compactMode
 
     var showSort by remember { mutableStateOf(false) }
     var showFilters by remember { mutableStateOf(false) }
@@ -139,6 +145,7 @@ fun CatalogScreen(
             state.movies
                 .asSequence()
                 .filter {
+                    // В подсказках — только то, что видно в строке: название фильма.
                     it.title.contains(searchQuery, ignoreCase = true) ||
                         it.originalTitle?.contains(searchQuery, ignoreCase = true) == true
                 }
@@ -147,19 +154,39 @@ fun CatalogScreen(
                 .toList()
         }
     }
-    // Актёры идут отдельной группой: тап открывает страницу актёра.
-    val actorSuggestions = remember(searchQuery, state.people) {
+    // Люди: актёры и режиссёры одной группой — так подсказки влезают над клавиатурой.
+    val peopleSuggestions = remember(searchQuery, state.people, state.movies) {
         if (searchQuery.length < 2) {
             emptyList()
         } else {
-            state.people
+            val actors = state.people
                 .asSequence()
                 .filter { it.name.contains(searchQuery, ignoreCase = true) }
                 .sortedWith(
                     compareByDescending<Person> { it.name.startsWith(searchQuery, ignoreCase = true) }
                         .thenByDescending { it.movies.size },
                 )
-                .take(3)
+                .map { PeopleSuggestion(it.name, director = false, films = it.movies.size) }
+            val directors = state.movies
+                .asSequence()
+                // В данных режиссёры бывают списком через запятую: «Джо Руссо, Энтони Руссо».
+                .flatMap { movie -> (movie.director ?: "").split(',').asSequence().map { it.trim() } }
+                .filter { it.isNotBlank() && it.contains(searchQuery, ignoreCase = true) }
+                .groupingBy { it }
+                .eachCount()
+                .entries
+                .sortedByDescending { it.value }
+                .map { PeopleSuggestion(it.key, director = true, films = it.value) }
+            // Одно и то же имя бывает и актёром, и режиссёром: оставляем обе
+            // строки и поднимаем наверх ту, где больше фильмов.
+            (actors + directors)
+                .distinctBy { it.name.lowercase() + "|" + it.director }
+                .sortedWith(
+                    compareByDescending<PeopleSuggestion> { it.name.equals(searchQuery, ignoreCase = true) }
+                        .thenByDescending { it.name.startsWith(searchQuery, ignoreCase = true) }
+                        .thenByDescending { it.films },
+                )
+                .take(8)
                 .toList()
         }
     }
@@ -187,15 +214,20 @@ fun CatalogScreen(
 
     Box(Modifier.fillMaxSize()) {
     LazyVerticalGrid(
-        columns = GridCells.Fixed(gridColumns()),
+        columns = GridCells.Fixed(if (compact) compactColumns() else gridColumns()),
         state = gridState,
         modifier = Modifier
             .fillMaxSize()
             .background(Bg)
             .statusBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 26.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        contentPadding = PaddingValues(
+            start = if (compact) 10.dp else 16.dp,
+            end = if (compact) 10.dp else 16.dp,
+            top = 14.dp,
+            bottom = 26.dp,
+        ),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 20.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(Modifier.staggerReveal(index = 0, duration = 220)) {
@@ -238,8 +270,9 @@ fun CatalogScreen(
                 modifier = Modifier.padding(top = 14.dp),
             )
 
-            if (filmSuggestions.isNotEmpty() || actorSuggestions.isNotEmpty()) {
-                Column(
+            val hasSuggestions = filmSuggestions.isNotEmpty() || peopleSuggestions.isNotEmpty()
+            if (hasSuggestions) {
+                Box(
                     Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp)
@@ -247,34 +280,45 @@ fun CatalogScreen(
                         .background(Color(0xFF10141B))
                         .border(1.dp, Line, RoundedCornerShape(9.dp)),
                 ) {
-                    if (filmSuggestions.isNotEmpty()) {
-                        SuggestHead("Фильмы")
-                        filmSuggestions.forEach { movie ->
-                            SuggestRow(
-                                title = highlightMatch(
-                                    movie.title.ifBlank { "Без названия" },
-                                    searchQuery,
-                                ),
-                                meta = movie.year.orEmpty(),
-                                onClick = {
-                                    viewModel.setQuery("")
-                                    onOpenMovie(movie.id)
-                                },
-                            )
+                    Column(
+                        Modifier
+                            .heightIn(max = 300.dp)
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        if (filmSuggestions.isNotEmpty()) {
+                            SuggestHead("Фильмы")
+                            filmSuggestions.forEach { movie ->
+                                SuggestRow(
+                                    title = highlightMatch(
+                                        movie.title.ifBlank { "Без названия" },
+                                        searchQuery,
+                                    ),
+                                    meta = movie.year.orEmpty(),
+                                    onClick = {
+                                        viewModel.setQuery("")
+                                        onOpenMovie(movie.id)
+                                    },
+                                )
+                            }
                         }
-                    }
-                    if (actorSuggestions.isNotEmpty()) {
-                        if (filmSuggestions.isNotEmpty()) SuggestDivider()
-                        SuggestHead("Актёры")
-                        actorSuggestions.forEach { person ->
-                            SuggestRow(
-                                title = highlightMatch(person.name, searchQuery),
-                                meta = "${person.movies.size} ${filmsWord(person.movies.size).lowercase()}",
-                                onClick = {
-                                    viewModel.setQuery("")
-                                    onOpenPerson(person.name)
-                                },
-                            )
+                        if (peopleSuggestions.isNotEmpty()) {
+                            if (filmSuggestions.isNotEmpty()) SuggestDivider()
+                            SuggestHead("Люди")
+                            peopleSuggestions.forEach { person ->
+                                SuggestRow(
+                                    title = highlightMatch(person.name, searchQuery),
+                                    meta = if (person.director) {
+                                        "режиссёр · ${person.films} ${filmsWord(person.films).lowercase()}"
+                                    } else {
+                                        "актёр · ${person.films} ${filmsWord(person.films).lowercase()}"
+                                    },
+                                    onClick = {
+                                        viewModel.setQuery("")
+                                        if (person.director) onOpenDirector(person.name)
+                                        else onOpenPerson(person.name)
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -356,14 +400,22 @@ fun CatalogScreen(
             }
 
             itemsIndexed(visible, key = { _, movie -> movie.id }) { index, movie: Movie ->
-                MovieCard(
-                    movie = movie,
-                    genreName = state.genreName(movie.genres.firstOrNull() ?: 0),
-                    isFavorite = movie.id in favorites,
-                    onClick = { onOpenMovie(movie.id) },
-                    onToggleFavorite = { viewModel.toggleFavorite(movie.id) },
-                    revealIndex = index % 10,
-                )
+                if (compact) {
+                    CompactPoster(
+                        movie = movie,
+                        onClick = { onOpenMovie(movie.id) },
+                        modifier = Modifier.staggerReveal(index = index % 12, offsetY = 10f),
+                    )
+                } else {
+                    MovieCard(
+                        movie = movie,
+                        genreName = state.genreName(movie.genres.firstOrNull() ?: 0),
+                        isFavorite = movie.id in favorites,
+                        onClick = { onOpenMovie(movie.id) },
+                        onToggleFavorite = { viewModel.toggleFavorite(movie.id) },
+                        revealIndex = index % 10,
+                    )
+                }
             }
 
             if (visible.size < filtered.size) {
@@ -676,6 +728,12 @@ private fun SuggestRow(title: AnnotatedString, meta: String, onClick: () -> Unit
 }
 
 /** Подсветка совпадения как на сайте: найденный фрагмент синий и жирный. */
+private data class PeopleSuggestion(
+    val name: String,
+    val director: Boolean,
+    val films: Int,
+)
+
 private fun highlightMatch(text: String, query: String): AnnotatedString {
     if (query.isEmpty()) return AnnotatedString(text)
     val pos = text.indexOf(query, ignoreCase = true)
@@ -694,7 +752,7 @@ private fun SearchField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "Название фильма или актёр…",
+    placeholder: String = "Фильм, актёр или режиссёр…",
 ) {
     val shape = RoundedCornerShape(9.dp)
     var focused by remember { mutableStateOf(false) }

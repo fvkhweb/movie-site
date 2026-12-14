@@ -1,5 +1,6 @@
 package ru.fvkhweb.movies.ui.screens
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,13 +26,17 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,7 +54,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -59,6 +72,7 @@ import ru.fvkhweb.movies.data.UserCollection
 import ru.fvkhweb.movies.data.model.Movie
 import ru.fvkhweb.movies.ui.MainViewModel
 import ru.fvkhweb.movies.ui.collectionWord
+import ru.fvkhweb.movies.ui.components.Chip
 import ru.fvkhweb.movies.ui.components.EmptyState
 import ru.fvkhweb.movies.ui.components.LoadingState
 import ru.fvkhweb.movies.ui.components.PrimaryButton
@@ -87,15 +101,19 @@ fun CollectionsScreen(
     onOpenCollection: (String) -> Unit,
     onOpenMyCollection: (String) -> Unit,
     onOpenPublished: (String) -> Unit,
+    onOpenAuthor: (String) -> Unit,
 ) {
     val state by viewModel.catalog.collectAsState()
     val mine by viewModel.userCollections.collectAsState()
     val feed by viewModel.feed.collectAsState()
     val likedIds by viewModel.likedIds.collectAsState()
+    val compact by viewModel.compactGrid.collectAsState()
 
     val pager = rememberPagerState(pageCount = { 2 })
     val scope = rememberCoroutineScope()
     var createOpen by remember { mutableStateOf(false) }
+    // Просмотр подборки засчитывается, как только она показалась в ленте.
+    val seenInFeed = remember { mutableSetOf<String>() }
 
     LaunchedEffect(Unit) { viewModel.refreshFeed() }
 
@@ -117,6 +135,11 @@ fun CollectionsScreen(
                     onOpenCollection = onOpenCollection,
                     refreshing = state.refreshing,
                     offline = state.offline,
+                    onCreate = { createOpen = true },
+                    onOpenMine = { scope.launch { pager.animateScrollToPage(1) } },
+                    compact = compact,
+                    onImpression = { item -> if (seenInFeed.add(item.id)) viewModel.markViewed(item) },
+                    onOpenAuthor = onOpenAuthor,
                 )
             } else {
                 MyCollections(
@@ -157,6 +180,71 @@ fun CollectionsScreen(
 }
 
 @Composable
+private fun CollectionsIntro(
+    onCreate: () -> Unit,
+    onOpenMine: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp)
+            .clip(shape)
+            .background(Panel)
+            .border(1.dp, Line, shape)
+            .padding(16.dp),
+    ) {
+        Text("ЧТО ТАКОЕ ПОДБОРКИ", style = AppText.eyebrow, color = Blue2)
+        Text(
+            "Подборка — это список фильмов на один повод: вечер с друзьями, " +
+                "для детей, «пересмотреть». Собери свою и, если захочешь, опубликуй её.",
+            style = AppText.bodySmall,
+            color = Soft,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        IntroRow("Тап по подборке — все фильмы списком")
+        IntroRow("❤ у подборки автора — лайк; счётчик видят все")
+        IntroRow("Свои подборки — на вкладке «Личные»")
+        Row(
+            Modifier.fillMaxWidth().padding(top = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PrimaryButton("Создать свою", onClick = onCreate)
+            Text(
+                "Понятно",
+                style = AppText.meta.copy(letterSpacing = 0.6.sp),
+                color = Muted,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(100.dp))
+                    .clickable(onClick = onDismiss)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+            )
+        }
+        Text(
+            "Все свои подборки",
+            style = AppText.meta,
+            color = Blue2,
+            modifier = Modifier
+                .padding(top = 4.dp)
+                .clip(RoundedCornerShape(100.dp))
+                .clickable(onClick = onOpenMine)
+                .padding(vertical = 6.dp),
+        )
+    }
+}
+
+@Composable
+private fun IntroRow(text: String) {
+    Row(Modifier.padding(top = 7.dp), verticalAlignment = Alignment.Top) {
+        Text("•", style = AppText.bodySmall, color = Blue2)
+        Spacer(Modifier.width(7.dp))
+        Text(text, style = AppText.bodySmall, color = Muted)
+    }
+}
+
+@Composable
 private fun CommonCollections(
     state: ru.fvkhweb.movies.data.CatalogState,
     feed: List<FeedCollection>,
@@ -167,7 +255,106 @@ private fun CommonCollections(
     onOpenCollection: (String) -> Unit,
     refreshing: Boolean,
     offline: Boolean,
+    onCreate: () -> Unit,
+    onOpenMine: () -> Unit,
+    compact: Boolean,
+    onImpression: (FeedCollection) -> Unit,
+    onOpenAuthor: (String) -> Unit,
 ) {
+    val context = LocalContext.current
+    val hints = remember { context.getSharedPreferences(HINTS, Context.MODE_PRIVATE) }
+    var showIntro by remember { mutableStateOf(!hints.getBoolean(KEY_INTRO, false)) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable { mutableStateOf(CollectionsFilter.ALL) }
+
+    val rows = remember(feed, state.collections, state.moviesById, query, filter) {
+        val all = buildList {
+            feed.forEach { item ->
+                add(
+                    CollectionRow(
+                        key = "feed-" + item.id,
+                        title = item.title,
+                        author = item.authorName,
+                        description = item.description,
+                        movieIds = item.movieIds,
+                        likes = item.likes,
+                        views = item.views,
+                        service = false,
+                        filmMatch = null,
+                    ),
+                )
+            }
+            state.collections.forEach { collection ->
+                add(
+                    CollectionRow(
+                        key = "base-" + collection.id,
+                        title = collection.title,
+                        author = "",
+                        description = "",
+                        movieIds = collection.items,
+                        likes = 0,
+                        views = 0,
+                        service = true,
+                        filmMatch = null,
+                    ),
+                )
+            }
+        }
+        all.mapNotNull { row ->
+            if (filter == CollectionsFilter.AUTHORS && row.service) return@mapNotNull null
+            if (filter == CollectionsFilter.SERVICE && !row.service) return@mapNotNull null
+            val text = query.trim().lowercase()
+            if (text.isEmpty()) return@mapNotNull row
+            val hit = row.movieIds.asSequence()
+                .mapNotNull { state.moviesById[it] }
+                .firstOrNull { it.title.lowercase().contains(text) }
+            val byText = row.title.lowercase().contains(text) ||
+                row.author.lowercase().contains(text) ||
+                (row.service && "сервис".startsWith(text))
+            if (!byText && hit == null) null else row.copy(filmMatch = hit?.title)
+        }
+    }
+
+    val suggestions = remember(query, feed, state.collections, state.moviesById) {
+        val text = query.trim()
+        if (text.length < 2) {
+            emptyList()
+        } else {
+            buildList {
+                // Подсказываем только фильмы, которые реально есть в подборках.
+                state.movies.asSequence()
+                    .filter { it.title.contains(text, ignoreCase = true) }
+                    .map { film ->
+                        film to (
+                            feed.count { film.id in it.movieIds } +
+                                state.collections.count { film.id in it.items }
+                        )
+                    }
+                    .filter { it.second > 0 }
+                    .sortedByDescending { it.first.popularity ?: 0.0 }
+                    .take(4)
+                    .forEach { (film, count) ->
+                        add(
+                            CollectionSuggestion(
+                                title = film.title,
+                                hint = "в $count ${collectionWord(count).lowercase()}",
+                                value = film.title,
+                            ),
+                        )
+                    }
+                (feed.map { it.title } + state.collections.map { it.title })
+                    .distinct()
+                    .filter { it.contains(text, ignoreCase = true) }
+                    .take(3)
+                    .forEach { add(CollectionSuggestion(it, "подборка", it)) }
+                feed.map { it.authorName }
+                    .distinct()
+                    .filter { it.isNotBlank() && it.contains(text, ignoreCase = true) }
+                    .take(2)
+                    .forEach { add(CollectionSuggestion(it, "автор", it)) }
+            }
+        }
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize().statusBarsPadding(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 64.dp, bottom = 28.dp),
@@ -175,7 +362,7 @@ private fun CommonCollections(
         item {
             Column(Modifier.staggerReveal(index = 0, duration = 320)) {
                 Text(
-                    "${state.collections.size} ${collectionWord(state.collections.size)}",
+                    "${rows.size} ${collectionWord(rows.size)}",
                     style = AppText.mono,
                     color = Muted,
                 )
@@ -187,161 +374,254 @@ private fun CommonCollections(
             }
         }
 
-        if (state.collections.isEmpty()) {
-            item { EmptyState("Подборки появятся после следующего обновления базы.") }
-        }
-
-        items(state.collections, key = { it.id }) { collection ->
-            val movies: List<Movie> = collection.items.mapNotNull { state.moviesById[it] }
-            if (movies.isNotEmpty()) {
-                Column(Modifier.staggerReveal(index = 1, duration = 260)) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(top = 24.dp, bottom = 12.dp)
-                            .clickScale(scaleDown = 0.985f) { onOpenCollection(collection.id) },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                text = collection.title.uppercase(),
-                                style = AppText.section,
-                                color = White,
-                            )
-                            Text(
-                                text = "${collection.total} ${filmsWord(collection.total)}",
-                                style = AppText.meta,
-                                color = Muted,
-                                modifier = Modifier.padding(top = 6.dp),
-                            )
-                        }
-                        Text(
-                            text = "ВСЕ",
-                            style = AppText.meta.copy(letterSpacing = 1.sp),
-                            color = Blue2,
-                        )
-                    }
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.blockPagerSwipe(),
-                    ) {
-                        itemsIndexed(movies, key = { _, movie -> movie.id }) { index, movie ->
-                            CollectionPoster(
-                                movie = movie,
-                                rank = index + 1,
-                                revealIndex = index % 10,
-                                onClick = { onOpenMovie(movie.id) },
-                            )
-                        }
-                    }
-                }
+        if (showIntro) {
+            item {
+                CollectionsIntro(
+                    onCreate = {
+                        showIntro = false
+                        hints.edit().putBoolean(KEY_INTRO, true).apply()
+                        onCreate()
+                    },
+                    onOpenMine = {
+                        showIntro = false
+                        hints.edit().putBoolean(KEY_INTRO, true).apply()
+                        onOpenMine()
+                    },
+                    onDismiss = {
+                        showIntro = false
+                        hints.edit().putBoolean(KEY_INTRO, true).apply()
+                    },
+                )
             }
         }
 
         item {
-            Column(Modifier.padding(top = 30.dp)) {
-                SectionHead("ОТ АВТОРОВ")
-
-                if (feed.isEmpty()) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Panel)
-                            .border(1.dp, Line, RoundedCornerShape(12.dp))
-                            .padding(16.dp),
-                    ) {
-                        Text(
-                            "Здесь появятся подборки, которые опубликуют пользователи. " +
-                                "Собери свою и отметь «Опубликовать для всех» — она попадёт в этот список.",
-                            style = AppText.bodySmall,
-                            color = Soft,
+            Column(Modifier.padding(top = 16.dp)) {
+                CollectionsSearch(value = query, onValueChange = { query = it })
+                if (suggestions.isNotEmpty()) {
+                    CollectionsSuggestions(suggestions, query) { value -> query = value }
+                }
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    CollectionsFilter.entries.forEach { option ->
+                        Chip(
+                            text = option.label,
+                            selected = filter == option,
+                            onClick = { filter = option },
                         )
-                    }
-                } else {
-                    feed.forEach { item ->
-                        val movies = item.movieIds.mapNotNull { state.moviesById[it] }
-                        Column(Modifier.padding(bottom = 22.dp)) {
-                            Column(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickScale(scaleDown = 0.99f) { onOpenFeed(item.id) },
-                            ) {
-                                Text(
-                                    item.title.uppercase(),
-                                    style = AppText.section,
-                                    color = White,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    "${item.authorName} · ${item.movieIds.size} ${filmsWord(item.movieIds.size).lowercase()}",
-                                    style = AppText.meta,
-                                    color = Blue2,
-                                    modifier = Modifier.padding(top = 4.dp),
-                                )
-                                if (item.description.isNotBlank()) {
-                                    Text(
-                                        item.description,
-                                        style = AppText.bodySmall,
-                                        color = Soft,
-                                        maxLines = 3,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(top = 6.dp),
-                                    )
-                                }
-                            }
-                            Row(
-                                Modifier.padding(top = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                val isLiked = item.id in liked
-                                Row(
-                                    Modifier
-                                        .clip(RoundedCornerShape(100.dp))
-                                        .clickable { onLike(item) }
-                                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Icon(
-                                        if (isLiked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                                        contentDescription = "Нравится",
-                                        tint = if (isLiked) Blue2 else Muted,
-                                        modifier = Modifier.size(16.dp),
-                                    )
-                                    Spacer(Modifier.width(5.dp))
-                                    Text(
-                                        "${item.likes}",
-                                        style = AppText.meta,
-                                        color = if (isLiked) Blue2 else Muted,
-                                    )
-                                }
-                                Text(
-                                    "· ${item.views} просмотров",
-                                    style = AppText.meta,
-                                    color = Muted,
-                                )
-                            }
-                            if (movies.isNotEmpty()) {
-                                LazyRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    modifier = Modifier.padding(top = 10.dp).blockPagerSwipe(),
-                                ) {
-                                    itemsIndexed(movies, key = { _, movie -> movie.id }) { index, movie ->
-                                        CollectionPoster(
-                                            movie = movie,
-                                            rank = index + 1,
-                                            revealIndex = index % 10,
-                                            onClick = { onOpenMovie(movie.id) },
-                                        )
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
             }
         }
+
+        if (rows.isEmpty()) {
+            item {
+                EmptyState(
+                    if (query.isNotBlank()) {
+                        "Ничего не нашлось. Попробуй название подборки, автора или фильм."
+                    } else {
+                        "Подборки появятся после следующего обновления базы."
+                    },
+                )
+            }
+        }
+
+        items(rows, key = { it.key }) { row ->
+            if (!row.service) {
+                val feedItem = feed.firstOrNull { it.id == row.key.removePrefix("feed-") }
+                if (feedItem != null) {
+                    LaunchedEffect(feedItem.id) { onImpression(feedItem) }
+                }
+            }
+            CollectionRowView(
+                row = row,
+                moviesById = state.moviesById,
+                liked = row.key.removePrefix("feed-") in liked,
+                onLike = { feed.firstOrNull { it.id == row.key.removePrefix("feed-") }?.let(onLike) },
+                onOpen = {
+                    if (row.service) onOpenCollection(row.key.removePrefix("base-"))
+                    else onOpenFeed(row.key.removePrefix("feed-"))
+                },
+                onOpenMovie = onOpenMovie,
+                compact = compact,
+                onAuthor = { onOpenAuthor(row.author) },
+            )
+        }
+
+    }
+}
+
+@Composable
+private fun CollectionsSearch(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(10.dp)
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        textStyle = AppText.body.copy(color = White),
+        cursorBrush = SolidColor(Blue2),
+        modifier = modifier.fillMaxWidth(),
+        decorationBox = { inner ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(46.dp)
+                    .clip(shape)
+                    .background(Color(0xFF10141B))
+                    .border(1.dp, Line, shape)
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    Icons.Filled.Search,
+                    contentDescription = null,
+                    tint = Muted,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (value.isEmpty()) {
+                        Text(
+                            "Подборка, автор или фильм",
+                            style = AppText.body,
+                            color = Color(0xFF667080),
+                        )
+                    }
+                    inner()
+                }
+                if (value.isNotEmpty()) {
+                    Box(
+                        Modifier
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(100.dp))
+                            .clickable { onValueChange("") },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Filled.Close,
+                            contentDescription = "Очистить",
+                            tint = Muted,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun CollectionRowView(
+    row: CollectionRow,
+    moviesById: Map<Long, Movie>,
+    liked: Boolean,
+    onLike: () -> Unit,
+    onOpen: () -> Unit,
+    onOpenMovie: (Long) -> Unit,
+    compact: Boolean,
+    onAuthor: () -> Unit,
+) {
+    val movies = row.movieIds.mapNotNull { moviesById[it] }
+    Column(Modifier.staggerReveal(index = 1, duration = 260)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 22.dp)
+                .clickScale(scaleDown = 0.99f, onClick = onOpen),
+        ) {
+            Text(
+                row.title.uppercase(),
+                style = AppText.section,
+                color = White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                if (row.service) {
+                    "Подборка сервиса · ${row.movieIds.size} ${filmsWord(row.movieIds.size).lowercase()}"
+                } else {
+                    "${row.author} · ${row.movieIds.size} ${filmsWord(row.movieIds.size).lowercase()}"
+                },
+                style = AppText.meta,
+                color = if (row.service) Muted else Blue2,
+                modifier = Modifier
+                    .padding(top = 4.dp)
+                    .then(if (row.service) Modifier else Modifier.clickable(onClick = onAuthor)),
+            )
+            if (row.description.isNotBlank()) {
+                Text(
+                    row.description,
+                    style = AppText.bodySmall,
+                    color = Soft,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+            row.filmMatch?.let { title ->
+                Text(
+                    "Есть фильм «$title»",
+                    style = AppText.meta,
+                    color = Blue2,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+        }
+        if (!row.service) {
+            Row(
+                Modifier.padding(top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(100.dp))
+                        .clickable(onClick = onLike)
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                        contentDescription = "Нравится",
+                        tint = if (liked) Blue2 else Muted,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        "${row.likes}",
+                        style = AppText.meta,
+                        color = if (liked) Blue2 else Muted,
+                    )
+                }
+                Text(
+                    "· ${row.views} просмотров",
+                    style = AppText.meta,
+                    color = Muted,
+                )
+            }
+        }
+        if (movies.isNotEmpty()) {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
+                modifier = Modifier.padding(top = 10.dp).blockPagerSwipe(),
+            ) {
+                itemsIndexed(movies, key = { _, movie -> movie.id }) { index, movie ->
+                    CollectionPoster(
+                        movie = movie,
+                        rank = index + 1,
+                        revealIndex = index % 10,
+                        width = if (compact) 72.dp else 96.dp,
+                        onClick = { onOpenMovie(movie.id) },
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
     }
 }
 
@@ -551,10 +831,16 @@ fun NameDialog(
 }
 
 @Composable
-private fun CollectionPoster(movie: Movie, rank: Int, revealIndex: Int, onClick: () -> Unit) {
+private fun CollectionPoster(
+    movie: Movie,
+    rank: Int,
+    revealIndex: Int,
+    width: Dp = 96.dp,
+    onClick: () -> Unit,
+) {
     Box(
         Modifier
-            .width(96.dp)
+            .width(width)
             .staggerReveal(index = revealIndex, offsetY = 14f),
     ) {
         Box(
@@ -583,3 +869,95 @@ private fun CollectionPoster(movie: Movie, rank: Int, revealIndex: Int, onClick:
         }
     }
 }
+
+private enum class CollectionsFilter(val label: String) {
+    ALL("Все"),
+    AUTHORS("Авторы"),
+    SERVICE("Сервис"),
+}
+
+private data class CollectionRow(
+    val key: String,
+    val title: String,
+    val author: String,
+    val description: String,
+    val movieIds: List<Long>,
+    val likes: Int,
+    val views: Int,
+    val service: Boolean,
+    val filmMatch: String?,
+)
+
+/** Подсвечивает совпавшие с запросом символы в подсказке. */
+private fun highlightMatch(text: String, query: String): AnnotatedString {
+    val needle = query.trim()
+    if (needle.isEmpty()) return AnnotatedString(text)
+    return buildAnnotatedString {
+        val lowerText = text.lowercase()
+        val lowerNeedle = needle.lowercase()
+        var index = 0
+        while (index < text.length) {
+            val hit = lowerText.indexOf(lowerNeedle, index)
+            if (hit < 0) {
+                append(text.substring(index))
+                break
+            }
+            append(text.substring(index, hit))
+            withStyle(SpanStyle(color = Blue2)) {
+                append(text.substring(hit, hit + needle.length))
+            }
+            index = hit + needle.length
+        }
+    }
+}
+private data class CollectionSuggestion(
+    val title: String,
+    val hint: String,
+    val value: String,
+)
+
+/** Подсказки под полем поиска: фильм, подборка или автор. */
+@Composable
+private fun CollectionsSuggestions(
+    items: List<CollectionSuggestion>,
+    query: String,
+    onPick: (String) -> Unit,
+) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .clip(RoundedCornerShape(9.dp))
+            .background(Color(0xFF10141B))
+            .border(1.dp, Line, RoundedCornerShape(9.dp)),
+    ) {
+        Column(
+            Modifier
+                .heightIn(max = 260.dp)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            items.forEach { item ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { onPick(item.value) }
+                        .padding(horizontal = 12.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        highlightMatch(item.title, query),
+                        style = AppText.body,
+                        color = White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(item.hint, style = AppText.meta, color = Muted)
+                }
+            }
+        }
+    }
+}
+private const val HINTS = "ui_hints"
+private const val KEY_INTRO = "collections_intro_v1"

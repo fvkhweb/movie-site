@@ -81,7 +81,9 @@ import ru.fvkhweb.movies.AppContainer
 import ru.fvkhweb.movies.analytics.Analytics
 import ru.fvkhweb.movies.ui.MainViewModel
 import ru.fvkhweb.movies.ui.screens.CatalogScreen
+import ru.fvkhweb.movies.ui.screens.AuthorScreen
 import ru.fvkhweb.movies.ui.screens.CollectionDetailScreen
+import ru.fvkhweb.movies.ui.screens.DirectorScreen
 import ru.fvkhweb.movies.ui.screens.CollectionsScreen
 import ru.fvkhweb.movies.ui.screens.FavoritesScreen
 import ru.fvkhweb.movies.ui.screens.GenresScreen
@@ -92,6 +94,7 @@ import ru.fvkhweb.movies.ui.screens.PublishedCollectionScreen
 import ru.fvkhweb.movies.ui.screens.RailScreen
 import ru.fvkhweb.movies.ui.screens.SettingsScreen
 import ru.fvkhweb.movies.ui.screens.SettingsHelpScreen
+import ru.fvkhweb.movies.ui.screens.SettingsNotificationsScreen
 import ru.fvkhweb.movies.ui.screens.UserCollectionScreen
 import ru.fvkhweb.movies.ui.theme.AppText
 import ru.fvkhweb.movies.ui.theme.Bg
@@ -108,8 +111,11 @@ object Routes {
     const val FAVORITES = "favorites"
     const val SETTINGS = "settings"
     const val SETTINGS_HELP = "settings/help"
+    const val SETTINGS_NOTIFICATIONS = "settings/notifications"
     const val MOVIE = "movie/{movieId}"
     const val PERSON = "person/{name}"
+    const val DIRECTOR = "director/{name}"
+    const val AUTHOR = "author/{name}"
     const val COLLECTION = "collection/{collectionId}"
     const val MY_COLLECTION = "mycollection/{collectionId}"
     const val PUBLISHED = "published/{collectionId}"
@@ -117,6 +123,8 @@ object Routes {
 
     fun movie(id: Long) = "movie/$id"
     fun person(name: String) = "person/${Uri.encode(name)}"
+    fun director(name: String) = "director/${Uri.encode(name)}"
+    fun author(name: String) = "author/${Uri.encode(name)}"
     fun collection(id: String) = "collection/${Uri.encode(id)}"
     fun myCollection(id: String) = "mycollection/${Uri.encode(id)}"
     fun published(id: String) = "published/${Uri.encode(id)}"
@@ -134,6 +142,18 @@ private val tabs = listOf(
 )
 
 private val tabRoutes = tabs.map { it.route }.toSet()
+
+/** Экраны-детали: уход в них не считается выходом из раздела. */
+private val detailRoutes = setOf(
+    Routes.MOVIE,
+    Routes.PERSON,
+    Routes.DIRECTOR,
+    Routes.AUTHOR,
+    Routes.COLLECTION,
+    Routes.MY_COLLECTION,
+    Routes.PUBLISHED,
+    Routes.RAIL,
+)
 private val tabInactive = Color(0xFF8B95A6)
 private val dockShape = RoundedCornerShape(26.dp)
 private val pillShape = RoundedCornerShape(20.dp)
@@ -175,6 +195,17 @@ fun MoviesApp(viewModel: MainViewModel, container: AppContainer, movieEvents: Fl
                 else -> currentRoute
             },
         )
+    }
+
+    // Избранное: снятые сердечки применяются, когда человек уходит с раздела.
+    // Переход в карточку фильма — не выход: вернувшись, он увидит тот же список.
+    var previousRoute by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(currentRoute) {
+        val leftFavorites = previousRoute == Routes.FAVORITES &&
+            currentRoute != Routes.FAVORITES &&
+            currentRoute !in detailRoutes
+        if (leftFavorites) viewModel.flushFavoriteRemovals()
+        previousRoute = currentRoute
     }
 
     Scaffold(
@@ -234,6 +265,7 @@ fun MoviesApp(viewModel: MainViewModel, container: AppContainer, movieEvents: Fl
                     viewModel = viewModel,
                     onOpenMovie = { navController.navigate(Routes.movie(it)) },
                     onOpenPerson = { navController.navigate(Routes.person(it)) },
+                    onOpenDirector = { navController.navigate(Routes.director(it)) },
                 )
             }
             composable(Routes.GENRES) {
@@ -246,6 +278,7 @@ fun MoviesApp(viewModel: MainViewModel, container: AppContainer, movieEvents: Fl
                     onOpenCollection = { navController.navigate(Routes.collection(it)) },
                     onOpenMyCollection = { navController.navigate(Routes.myCollection(it)) },
                     onOpenPublished = { navController.navigate(Routes.published(it)) },
+                    onOpenAuthor = { navController.navigate(Routes.author(it)) },
                 )
             }
             composable(Routes.FAVORITES) {
@@ -260,10 +293,14 @@ fun MoviesApp(viewModel: MainViewModel, container: AppContainer, movieEvents: Fl
                     viewModel = viewModel,
                     onBack = { navController.popBackStack() },
                     onOpenHelp = { navController.navigate(Routes.SETTINGS_HELP) },
+                    onOpenNotifications = { navController.navigate(Routes.SETTINGS_NOTIFICATIONS) },
                 )
             }
             composable(Routes.SETTINGS_HELP) {
                 SettingsHelpScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.SETTINGS_NOTIFICATIONS) {
+                SettingsNotificationsScreen(onBack = { navController.popBackStack() })
             }
             composable(
                 route = Routes.COLLECTION,
@@ -314,6 +351,7 @@ fun MoviesApp(viewModel: MainViewModel, container: AppContainer, movieEvents: Fl
                     collectionId = entry.arguments?.getString("collectionId").orEmpty(),
                     onBack = { navController.popBackStack() },
                     onOpenMovie = { navController.navigate(Routes.movie(it)) },
+                    onOpenAuthor = { navController.navigate(Routes.author(it)) },
                 )
             }
             composable(
@@ -349,6 +387,25 @@ fun MoviesApp(viewModel: MainViewModel, container: AppContainer, movieEvents: Fl
                     onBack = { navController.popBackStack() },
                     onOpenMovie = { navController.navigate(Routes.movie(it)) },
                     onOpenPerson = { navController.navigate(Routes.person(it)) },
+                    onOpenDirector = { navController.navigate(Routes.director(it)) },
+                )
+            }
+
+            composable(
+                route = Routes.AUTHOR,
+                arguments = listOf(navArgument("name") { type = NavType.StringType }),
+                enterTransition = {
+                    slideInHorizontally(animationSpec = tween(320)) { it } + fadeIn(tween(220))
+                },
+                popExitTransition = {
+                    slideOutHorizontally(animationSpec = tween(300)) { it } + fadeOut(tween(220))
+                },
+            ) { entry ->
+                AuthorScreen(
+                    viewModel = viewModel,
+                    authorName = entry.arguments?.getString("name").orEmpty(),
+                    onBack = { navController.popBackStack() },
+                    onOpenPublished = { navController.navigate(Routes.published(it)) },
                 )
             }
             composable(
@@ -364,6 +421,24 @@ fun MoviesApp(viewModel: MainViewModel, container: AppContainer, movieEvents: Fl
                 PersonScreen(
                     viewModel = viewModel,
                     personName = entry.arguments?.getString("name").orEmpty(),
+                    onBack = { navController.popBackStack() },
+                    onOpenMovie = { navController.navigate(Routes.movie(it)) },
+                    onOpenDirector = { navController.navigate(Routes.director(it)) },
+                )
+            }
+            composable(
+                route = Routes.DIRECTOR,
+                arguments = listOf(navArgument("name") { type = NavType.StringType }),
+                enterTransition = {
+                    slideInHorizontally(animationSpec = tween(320)) { it } + fadeIn(tween(220))
+                },
+                popExitTransition = {
+                    slideOutHorizontally(animationSpec = tween(300)) { it } + fadeOut(tween(220))
+                },
+            ) { entry ->
+                DirectorScreen(
+                    viewModel = viewModel,
+                    directorName = entry.arguments?.getString("name").orEmpty(),
                     onBack = { navController.popBackStack() },
                     onOpenMovie = { navController.navigate(Routes.movie(it)) },
                 )

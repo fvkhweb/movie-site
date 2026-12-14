@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -18,6 +19,8 @@ data class ReminderSettings(
     val enabled: Boolean = true,
     val days: Int = 3,
     val hour: Int = 15,
+    /** Уведомления о новых подборках авторов. */
+    val collections: Boolean = true,
 )
 
 class ReminderSettingsStore(private val context: Context) {
@@ -27,6 +30,7 @@ class ReminderSettingsStore(private val context: Context) {
             enabled = prefs[enabledKey] ?: true,
             days = prefs[daysKey] ?: 3,
             hour = prefs[hourKey] ?: 15,
+            collections = prefs[collectionsKey] ?: true,
         )
     }
 
@@ -35,6 +39,7 @@ class ReminderSettingsStore(private val context: Context) {
             prefs[enabledKey] = settings.enabled
             prefs[daysKey] = settings.days.coerceIn(1, 60)
             prefs[hourKey] = settings.hour.coerceIn(0, 23)
+            prefs[collectionsKey] = settings.collections
         }
     }
 
@@ -64,6 +69,20 @@ class ReminderSettingsStore(private val context: Context) {
         return value
     }
 
+    /** id подборок, о которых уже уведомляли: повторно не пишем. */
+    suspend fun seenCollections(): Set<String> =
+        context.remindersDataStore.data.first()[seenCollectionsKey]
+            ?.split(',')
+            ?.filter { it.isNotBlank() }
+            ?.toSet()
+            ?: emptySet()
+
+    suspend fun markSeenCollections(ids: Set<String>) {
+        context.remindersDataStore.edit { prefs ->
+            prefs[seenCollectionsKey] = ids.toList().takeLast(200).joinToString(",")
+        }
+    }
+
     private companion object {
         val enabledKey = booleanPreferencesKey("enabled")
         val daysKey = intPreferencesKey("days")
@@ -71,5 +90,7 @@ class ReminderSettingsStore(private val context: Context) {
         val lastSentKey = longPreferencesKey("last_sent")
         val askedKey = booleanPreferencesKey("asked")
         val variantKey = intPreferencesKey("variant")
+        val collectionsKey = booleanPreferencesKey("collections")
+        val seenCollectionsKey = stringPreferencesKey("seen_collections")
     }
 }

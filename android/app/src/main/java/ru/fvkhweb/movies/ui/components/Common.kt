@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -67,14 +68,17 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -83,6 +87,7 @@ import ru.fvkhweb.movies.data.Media
 import ru.fvkhweb.movies.data.model.Movie
 import ru.fvkhweb.movies.ui.formatDateRu
 import ru.fvkhweb.movies.ui.theme.AppText
+import ru.fvkhweb.movies.ui.theme.Bg
 import ru.fvkhweb.movies.ui.theme.Bad
 import ru.fvkhweb.movies.ui.theme.Blue
 import ru.fvkhweb.movies.ui.theme.Blue2
@@ -120,6 +125,87 @@ fun RemoteImage(
     }
 }
 
+/**
+ * Шапка-мозаика из постеров: все постеры без зазоров, скруглённые углы,
+ * затемнение сверху и мягкий переход в фон страницы снизу.
+ */
+@Composable
+fun PosterCollage(
+    posters: List<Movie>,
+    modifier: Modifier = Modifier,
+    height: Dp = 190.dp,
+    shape: Shape = RoundedCornerShape(18.dp),
+) {
+    val items = posters.distinctBy { it.id }
+    val rows = when {
+        items.size <= 4 -> 1
+        items.size <= 12 -> 2
+        else -> 3
+    }
+    val perRow = if (rows == 0) 0 else (items.size + rows - 1) / rows
+
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(shape),
+    ) {
+        if (items.isEmpty()) {
+            Box(Modifier.fillMaxSize().background(Panel))
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                items.chunked(perRow.coerceAtLeast(1)).take(rows).forEach { row ->
+                    Row(Modifier.weight(1f).fillMaxWidth()) {
+                        row.forEach { movie ->
+                            RemoteImage(
+                                urls = Media.posterUrls(movie),
+                                contentDescription = null,
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        Box(
+            Modifier
+                .matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Bg.copy(alpha = 0.72f),
+                        0.22f to Bg.copy(alpha = 0.18f),
+                        0.55f to Color.Transparent,
+                        1f to Bg,
+                    ),
+                ),
+        )
+        Box(
+            Modifier
+                .matchParentSize()
+                .background(
+                    Brush.horizontalGradient(
+                        0f to Bg.copy(alpha = 0.45f),
+                        0.12f to Color.Transparent,
+                        0.88f to Color.Transparent,
+                        1f to Bg.copy(alpha = 0.45f),
+                    ),
+                ),
+        )
+    }
+}
+
+/** Выводит элемент за горизонтальные отступы списка: шапка во всю ширину экрана. */
+fun Modifier.fullBleed(horizontal: Dp = 16.dp): Modifier = this.layout { measurable, constraints ->
+    val extra = horizontal.roundToPx()
+    val width = constraints.maxWidth + extra * 2
+    val placeable = measurable.measure(
+        constraints.copy(minWidth = width, maxWidth = width),
+    )
+    layout(constraints.maxWidth, placeable.height) {
+        placeable.place(-extra, 0)
+    }
+}
+
 /** Число колонок как на сайте: телефон — 2, планшет — 4, широкий экран — 5. */
 @Composable
 fun gridColumns(): Int {
@@ -128,6 +214,40 @@ fun gridColumns(): Int {
         width < 600 -> 2
         width < 900 -> 4
         else -> 5
+    }
+}
+
+/** Плотная сетка «только постеры»: телефон — 3, планшет — 5, широкий экран — 6. */
+@Composable
+fun compactColumns(): Int {
+    val width = LocalConfiguration.current.screenWidthDp
+    return when {
+        width < 600 -> 3
+        width < 900 -> 5
+        else -> 6
+    }
+}
+
+/** Постер без подписи и плашек — для компактного вида каталога. */
+@Composable
+fun CompactPoster(
+    movie: Movie,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .aspectRatio(2f / 3f)
+            .clip(RoundedCornerShape(6.dp))
+            .background(Panel)
+            .clickScale(scaleDown = 0.93f, onClick = onClick),
+    ) {
+        RemoteImage(
+            urls = Media.posterUrls(movie),
+            contentDescription = movie.title,
+            modifier = Modifier.fillMaxSize(),
+        )
     }
 }
 
@@ -397,7 +517,7 @@ fun MovieCard(
                         ),
                     ),
             )
-            movie.rating?.takeIf { it > 0 }?.let {
+            movie.displayRating?.let {
                 RatingBadge(it, Modifier.align(Alignment.TopStart).padding(6.dp))
             }
             HeartButton(
@@ -496,7 +616,7 @@ fun RailCard(
             modifier = Modifier.padding(top = 7.dp),
         )
         val sub = subtitle ?: when {
-            (movie.rating ?: 0.0) > 0 -> "★ " + String.format(Locale.US, "%.1f", movie.rating)
+            movie.displayRating != null -> "★ " + String.format(Locale.US, "%.1f", movie.displayRating)
             else -> movie.year.orEmpty()
         }
         if (sub.isNotBlank()) {

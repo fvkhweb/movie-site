@@ -24,6 +24,7 @@ import ru.fvkhweb.movies.data.ReminderSettingsStore
 import ru.fvkhweb.movies.notifications.Reminders
 import ru.fvkhweb.movies.ui.MainViewModel
 import ru.fvkhweb.movies.ui.OnboardingHost
+import ru.fvkhweb.movies.ui.TasteHost
 import ru.fvkhweb.movies.ui.UpdateHost
 import ru.fvkhweb.movies.ui.navigation.MoviesApp
 import ru.fvkhweb.movies.ui.theme.Bg
@@ -59,6 +60,7 @@ class MainActivity : ComponentActivity() {
 
         val container = (application as MoviesApplication).container
         intent?.movieIdOrNull()?.let { movieEvents.tryEmit(it) }
+        intent?.linkedMovieIdOrNull()?.let { movieEvents.tryEmit(it) }
         askNotificationsOnce()
 
         setContent {
@@ -71,11 +73,20 @@ class MainActivity : ComponentActivity() {
                         MoviesApp(viewModel, container, movieEvents)
                         UpdateHost(container, Modifier.fillMaxSize())
                         OnboardingHost(viewModel)
+                        TasteHost(viewModel)
                     }
                 }
             }
         }
     }
+
+    /** Ссылка вида whattowatch://film/123 — из сайта «Открыть в приложении». */
+    private fun Intent.linkedMovieIdOrNull(): Long? {
+        if (action != Intent.ACTION_VIEW) return null
+        if (scheme != "whattowatch" || data?.host != "film") return null
+        return data?.lastPathSegment?.toLongOrNull()
+    }
+
 
     private fun askNotificationsOnce() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
@@ -96,6 +107,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         intent.movieIdOrNull()?.let { movieEvents.tryEmit(it) }
+        intent.linkedMovieIdOrNull()?.let { movieEvents.tryEmit(it) }
     }
 
     private fun Intent.movieIdOrNull(): Long? =

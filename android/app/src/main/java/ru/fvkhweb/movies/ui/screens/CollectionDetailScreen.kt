@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -31,8 +32,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import ru.fvkhweb.movies.ui.components.CircleButton
 import ru.fvkhweb.movies.ui.components.EmptyState
+import ru.fvkhweb.movies.ui.components.PosterCollage
+import ru.fvkhweb.movies.ui.components.fullBleed
 import ru.fvkhweb.movies.ui.components.LoadingState
+import ru.fvkhweb.movies.ui.components.CompactPoster
 import ru.fvkhweb.movies.ui.components.MovieCard
+import ru.fvkhweb.movies.ui.components.compactColumns
 import ru.fvkhweb.movies.ui.components.SyncStatus
 import ru.fvkhweb.movies.ui.components.gridColumns
 import ru.fvkhweb.movies.ui.components.staggerReveal
@@ -52,6 +57,7 @@ fun CollectionDetailScreen(
 ) {
     val state by viewModel.catalog.collectAsState()
     val favorites by viewModel.favorites.collectAsState()
+    val compact by viewModel.compactGrid.collectAsState()
     val collection = remember(state.collections, collectionId) {
         state.collections.firstOrNull { it.id == collectionId }
     }
@@ -79,19 +85,32 @@ fun CollectionDetailScreen(
 
     Box(Modifier.fillMaxSize()) {
     LazyVerticalGrid(
-        columns = GridCells.Fixed(gridColumns()),
+        columns = GridCells.Fixed(if (compact) compactColumns() else gridColumns()),
         modifier = Modifier
             .fillMaxSize()
-            .background(Bg)
-            .statusBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 64.dp, bottom = 30.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+            .background(Bg),
+        contentPadding = PaddingValues(
+            start = if (compact) 10.dp else 16.dp,
+            end = if (compact) 10.dp else 16.dp,
+            top = 0.dp,
+            bottom = 30.dp,
+        ),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 20.dp),
     ) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            PosterCollage(
+                modifier = Modifier.fullBleed(if (compact) 10.dp else 16.dp),
+                posters = movies,
+                shape = RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp),
+            )
+        }
+
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(
                 Modifier
                     .fillMaxWidth()
+                    .padding(top = 16.dp)
                     .staggerReveal(index = 0, duration = 260),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -138,14 +157,22 @@ fun CollectionDetailScreen(
         }
 
         itemsIndexed(movies, key = { _, movie -> movie.id }) { index, movie ->
-            MovieCard(
-                movie = movie,
-                genreName = state.genreName(movie.genres.firstOrNull() ?: 0),
-                isFavorite = movie.id in favorites,
-                onClick = { onOpenMovie(movie.id) },
-                onToggleFavorite = { viewModel.toggleFavorite(movie.id) },
-                revealIndex = index % 8,
-            )
+            if (compact) {
+                CompactPoster(
+                    movie = movie,
+                    onClick = { onOpenMovie(movie.id) },
+                    modifier = Modifier.staggerReveal(index = index % 12, offsetY = 10f),
+                )
+            } else {
+                MovieCard(
+                    movie = movie,
+                    genreName = state.genreName(movie.genres.firstOrNull() ?: 0),
+                    isFavorite = movie.id in favorites,
+                    onClick = { onOpenMovie(movie.id) },
+                    onToggleFavorite = { viewModel.toggleFavorite(movie.id) },
+                    revealIndex = index % 8,
+                )
+            }
         }
     }
 

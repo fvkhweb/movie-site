@@ -8,10 +8,12 @@ import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,10 +21,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -59,6 +64,7 @@ import com.yandex.authsdk.YandexAuthLoginOptions
 import com.yandex.authsdk.YandexAuthOptions
 import com.yandex.authsdk.YandexAuthResult
 import com.yandex.authsdk.YandexAuthSdk
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ru.fvkhweb.movies.data.ReminderSettings
 import ru.fvkhweb.movies.data.ReminderSettingsStore
@@ -80,11 +86,13 @@ import ru.fvkhweb.movies.ui.theme.Muted
 import ru.fvkhweb.movies.ui.theme.Panel
 import ru.fvkhweb.movies.ui.theme.White
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SettingsScreen(
     viewModel: MainViewModel,
     onBack: () -> Unit,
     onOpenHelp: () -> Unit,
+    onOpenNotifications: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -94,6 +102,7 @@ fun SettingsScreen(
 
     val syncCode by viewModel.syncCode.collectAsState()
     val syncStatus by viewModel.syncStatus.collectAsState()
+    val compactGrid by viewModel.compactGrid.collectAsState()
 
     val permission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -106,80 +115,93 @@ fun SettingsScreen(
         }
     }
 
+    Box(Modifier.fillMaxSize().background(Bg)) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(Bg)
             .statusBarsPadding()
+            .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 64.dp, bottom = 16.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            CircleButton(Icons.AutoMirrored.Filled.ArrowBack, "Назад", onBack)
-            Spacer(Modifier.width(12.dp))
-            Text("НАСТРОЙКИ", style = AppText.h2, color = White)
+        Text("НАСТРОЙКИ", style = AppText.h2, color = White)
+
+
+        SettingsLabel("АККАУНТ", help = onOpenHelp, first = true)
+        AccountSection(viewModel = viewModel, onNote = { note = it })
+
+        SettingsLabel("СИНХРОНИЗАЦИЯ С САЙТОМ", help = onOpenHelp)
+        // Поле кода поднимается над клавиатурой: она перекрывала его, и
+        // человек не видел, что печатает.
+        val syncRequester = remember { BringIntoViewRequester() }
+        Box(Modifier.bringIntoViewRequester(syncRequester)) {
+            SyncSection(
+                status = syncStatus,
+                code = syncCode,
+                onConnect = viewModel::connectSync,
+                onCreate = viewModel::createSyncCode,
+                onDisconnect = viewModel::disconnectSync,
+                onSyncNow = viewModel::syncNow,
+                onFieldFocus = {
+                    scope.launch {
+                        delay(150)
+                        syncRequester.bringIntoView()
+                    }
+                },
+            )
         }
 
-        SettingsLabel("УВЕДОМЛЕНИЯ", first = true)
-
+        SettingsLabel("УВЕДОМЛЕНИЯ")
         SettingsCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onOpenNotifications),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Напоминания", style = AppText.bodyBold, color = White)
+                    Text("Напоминания и подборки", style = AppText.bodyBold, color = White)
                     Text(
-                        "Раз в три дня днём — про случайный фильм из избранного",
+                        "Когда напоминать о фильмах и новых подборках",
                         style = AppText.bodySmall,
                         color = Muted,
                         modifier = Modifier.padding(top = 2.dp),
                     )
                 }
-                Switch(
-                    checked = settings.enabled,
-                    onCheckedChange = { on ->
-                        note = null
-                        when {
-                            !on -> scope.launch {
-                                val next = settings.copy(enabled = false)
-                                store.update(next)
-                                Reminders.schedule(context, next)
-                            }
-                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                                ContextCompat.checkSelfPermission(
-                                    context,
-                                    Manifest.permission.POST_NOTIFICATIONS,
-                                ) != PackageManager.PERMISSION_GRANTED ->
-                                permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            else -> scope.launch {
-                                val next = settings.copy(enabled = true)
-                                store.update(next)
-                                Reminders.schedule(context, next)
-                            }
-                        }
-                    },
-                )
-            }
-            note?.let {
-                Text(
-                    it,
-                    style = AppText.bodySmall,
-                    color = Muted,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
+                Text("Настроить", style = AppText.meta, color = Blue2)
             }
         }
 
-        SettingsLabel("АККАУНТ", help = onOpenHelp)
-        AccountSection(viewModel = viewModel, onNote = { note = it })
-
-        SettingsLabel("СИНХРОНИЗАЦИЯ С САЙТОМ", help = onOpenHelp)
-        SyncSection(
-            status = syncStatus,
-            code = syncCode,
-            onConnect = viewModel::connectSync,
-            onCreate = viewModel::createSyncCode,
-            onDisconnect = viewModel::disconnectSync,
-            onSyncNow = viewModel::syncNow,
-        )
+        SettingsLabel("ВИД")
+        SettingsCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Компактная сетка",
+                    style = AppText.bodyBold,
+                    color = White,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(
+                    checked = compactGrid,
+                    onCheckedChange = viewModel::setCompactGrid,
+                )
+            }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 14.dp)
+                    .clickable { viewModel.editTaste() },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "Вкусы для «Для тебя»",
+                    style = AppText.bodyBold,
+                    color = White,
+                    modifier = Modifier.weight(1f),
+                )
+                Text("Изменить", style = AppText.meta, color = Blue2)
+            }
+        }
 
         SettingsLabel("ДОКУМЕНТЫ")
         Column(Modifier.padding(top = 2.dp)) {
@@ -188,6 +210,13 @@ fun SettingsScreen(
         }
     }
 
+        CircleButton(
+            Icons.AutoMirrored.Filled.ArrowBack,
+            "Назад",
+            onBack,
+            modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(12.dp),
+        )
+    }
 }
 
 @Composable
@@ -330,6 +359,7 @@ private fun SyncSection(
     onCreate: () -> String,
     onDisconnect: () -> Unit,
     onSyncNow: () -> Unit,
+    onFieldFocus: () -> Unit = {},
 ) {
     var input by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
@@ -361,7 +391,9 @@ private fun SyncSection(
                     input = normalizeSyncCode(it).take(10)
                     error = ""
                 },
-                modifier = Modifier.padding(top = 12.dp),
+                modifier = Modifier
+                    .padding(top = 12.dp)
+                    .onFocusChanged { if (it.isFocused) onFieldFocus() },
             )
             if (error.isNotEmpty()) {
                 Text(

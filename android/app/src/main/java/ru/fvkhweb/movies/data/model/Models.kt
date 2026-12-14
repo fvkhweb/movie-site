@@ -12,6 +12,7 @@ data class Movie(
     @SerialName("release_date") val releaseDate: String? = null,
     val director: String? = null,
     val rating: Double? = null,
+    @SerialName("vote_count") val voteCount: Int? = null,
     val popularity: Double? = null,
     val runtime: Int? = null,
     val genres: List<Int> = emptyList(),
@@ -35,10 +36,25 @@ data class Movie(
     val descriptionText: String
         get() = description?.takeIf { it.isNotBlank() } ?: descriptionEn.orEmpty()
 
+    /** Рейтинг для показа: у фильмов без голосов его нет. */
+    val displayRating: Double?
+        get() = rating?.takeIf { it > 0 && (voteCount ?: 0) >= MIN_VOTES_DISPLAY }
+
+    /** Взвешенный рейтинг как на сайте: редкие оценки не выталкивают фильм наверх. */
+    val weightedRating: Double
+        get() {
+            val value = rating ?: return 0.0
+            val votes = (voteCount ?: 0).toDouble()
+            return (votes * value + MIN_VOTES_WEIGHT * PRIOR_RATING) / (votes + MIN_VOTES_WEIGHT)
+        }
+
     val releaseKey: String
         get() = releaseDate?.take(10) ?: year?.let { "$it-01-01" } ?: ""
 
     companion object {
+        const val MIN_VOTES_DISPLAY = 100
+        private const val MIN_VOTES_WEIGHT = 1000.0
+        private const val PRIOR_RATING = 7.0
         private const val SOON_DAYS = 7
         private const val DAY_MS = 86400000L
 

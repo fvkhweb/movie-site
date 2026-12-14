@@ -1,9 +1,10 @@
 package ru.fvkhweb.movies.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -36,13 +37,16 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import ru.fvkhweb.movies.ui.components.CircleButton
 import ru.fvkhweb.movies.ui.components.EmptyState
 import ru.fvkhweb.movies.ui.components.LoadingState
+import ru.fvkhweb.movies.ui.components.CompactPoster
 import ru.fvkhweb.movies.ui.components.MovieCard
+import ru.fvkhweb.movies.ui.components.compactColumns
 import ru.fvkhweb.movies.ui.components.RemoteImage
 import ru.fvkhweb.movies.ui.components.gridColumns
 import ru.fvkhweb.movies.ui.components.staggerReveal
 import ru.fvkhweb.movies.ui.filmsWord
 import ru.fvkhweb.movies.ui.theme.AppText
 import ru.fvkhweb.movies.ui.theme.Bg
+import ru.fvkhweb.movies.ui.theme.Blue2
 import ru.fvkhweb.movies.ui.theme.Line
 import ru.fvkhweb.movies.ui.theme.Muted
 import ru.fvkhweb.movies.ui.theme.Panel
@@ -54,9 +58,11 @@ fun PersonScreen(
     personName: String,
     onBack: () -> Unit,
     onOpenMovie: (Long) -> Unit,
+    onOpenDirector: (String) -> Unit,
 ) {
     val state by viewModel.catalog.collectAsState()
     val favorites by viewModel.favorites.collectAsState()
+    val compact by viewModel.compactGrid.collectAsState()
     val person = remember(state.people, personName) { state.personByName(personName) }
 
     if (person == null && state.loading) {
@@ -68,12 +74,27 @@ fun PersonScreen(
         person?.movies?.mapNotNull { state.moviesById[it] }.orEmpty()
     }
 
+    // То же имя может быть режиссёром: тогда ведём на его страницу — там больше фильмов.
+    val asDirector = remember(state.movies, personName) {
+        state.movies.count { movie ->
+            movie.director
+                ?.split(',')
+                ?.any { it.trim().equals(personName.trim(), ignoreCase = true) } == true
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(Bg)) {
     LazyVerticalGrid(
-        columns = GridCells.Fixed(gridColumns()),
-        modifier = Modifier.fillMaxSize().background(Bg).statusBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        columns = GridCells.Fixed(if (compact) compactColumns() else gridColumns()),
+        modifier = Modifier.fillMaxSize().statusBarsPadding(),
+        contentPadding = PaddingValues(
+            start = if (compact) 10.dp else 16.dp,
+            end = if (compact) 10.dp else 16.dp,
+            top = 76.dp,
+            bottom = 28.dp,
+        ),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 20.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(
@@ -81,7 +102,6 @@ fun PersonScreen(
                     .fillMaxWidth()
                     .staggerReveal(index = 0, duration = 380),
             ) {
-                CircleButton(Icons.AutoMirrored.Filled.ArrowBack, "Назад", onBack)
                 if (person == null) {
                     EmptyState("Актёр не найден в базе.")
                 } else {
@@ -111,6 +131,16 @@ fun PersonScreen(
                                 color = Muted,
                                 modifier = Modifier.padding(top = 6.dp),
                             )
+                            if (asDirector > 0) {
+                                Text(
+                                    "Режиссёр · $asDirector ${filmsWord(asDirector).lowercase()} →",
+                                    style = AppText.meta,
+                                    color = Blue2,
+                                    modifier = Modifier
+                                        .padding(top = 8.dp)
+                                        .clickable { onOpenDirector(personName) },
+                                )
+                            }
                         }
                     }
                 }
@@ -118,14 +148,30 @@ fun PersonScreen(
         }
 
         itemsIndexed(movies, key = { _, movie -> movie.id }) { index, movie ->
-            MovieCard(
-                movie = movie,
-                genreName = state.genreName(movie.genres.firstOrNull() ?: 0),
-                isFavorite = movie.id in favorites,
-                onClick = { onOpenMovie(movie.id) },
-                onToggleFavorite = { viewModel.toggleFavorite(movie.id) },
-                revealIndex = index % 10,
-            )
+            if (compact) {
+                CompactPoster(
+                    movie = movie,
+                    onClick = { onOpenMovie(movie.id) },
+                    modifier = Modifier.staggerReveal(index = index % 12, offsetY = 10f),
+                )
+            } else {
+                MovieCard(
+                    movie = movie,
+                    genreName = state.genreName(movie.genres.firstOrNull() ?: 0),
+                    isFavorite = movie.id in favorites,
+                    onClick = { onOpenMovie(movie.id) },
+                    onToggleFavorite = { viewModel.toggleFavorite(movie.id) },
+                    revealIndex = index % 10,
+                )
+            }
         }
+    }
+
+        CircleButton(
+            Icons.AutoMirrored.Filled.ArrowBack,
+            "Назад",
+            onBack,
+            modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(12.dp),
+        )
     }
 }

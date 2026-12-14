@@ -113,6 +113,7 @@ fun MovieDetailScreen(
     onBack: () -> Unit,
     onOpenMovie: (Long) -> Unit,
     onOpenPerson: (String) -> Unit,
+    onOpenDirector: (String) -> Unit,
 ) {
     val state by viewModel.catalog.collectAsState()
     val favorites by viewModel.favorites.collectAsState()
@@ -157,7 +158,7 @@ fun MovieDetailScreen(
         val text = buildString {
             append(movie.title)
             movie.year?.takeIf { it.isNotBlank() }?.let { append(" ($it)") }
-            append("\n").append(Media.SITE)
+            append("\n").append(Media.SITE).append("/film/").append(movie.id).append("/")
         }
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
@@ -263,9 +264,14 @@ fun MovieDetailScreen(
                         )
                     }
                     movie.director?.takeIf { it.isNotBlank() }?.let {
-                        Row(Modifier.padding(top = 6.dp)) {
+                        Row(
+                            Modifier
+                                .padding(top = 6.dp)
+                                .clip(RoundedCornerShape(100.dp))
+                                .clickable { onOpenDirector(it) },
+                        ) {
                             Text("Режиссёр: ", style = AppText.bodySmall, color = Muted)
-                            Text(it, style = AppText.bodySmall, color = White)
+                            Text(it, style = AppText.bodySmall, color = Blue2)
                         }
                     }
                 }
@@ -278,7 +284,7 @@ fun MovieDetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(7.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
-                movie.rating?.takeIf { it > 0 }?.let {
+                movie.displayRating?.let {
                     RatingPill(null, "★ " + String.format(Locale.US, "%.1f", it), tone = it)
                 }
                 movie.kpRating?.takeIf { it > 0 }?.let {
@@ -670,10 +676,11 @@ private fun SeriesCard(
 @Composable
 private fun CastCard(member: CastMember, onClick: () -> Unit) {
     // Фиксированная высота карточки: имена и роли разной длины не дёргают блок ниже.
+    // Роль даём в две строки — длинные персонажи раньше обрезались.
     Column(
         Modifier
-            .width(104.dp)
-            .height(162.dp)
+            .width(112.dp)
+            .height(184.dp)
             .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -705,7 +712,8 @@ private fun CastCard(member: CastMember, onClick: () -> Unit) {
                 it,
                 style = AppText.meta.copy(fontSize = 9.sp, lineHeight = 12.sp),
                 color = Muted,
-                maxLines = 1,
+                maxLines = 2,
+                minLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 2.dp, start = 2.dp, end = 2.dp),
             )
