@@ -34,13 +34,24 @@
   function injectMarquee() {
     const catalog = document.getElementById("catalog");
     const feature = document.getElementById("feature");
-    const anchor = catalog || feature;
-    if (!anchor || $(".eff-marquee")) return;
+    const onCatalog = document.body.dataset.view === "catalog" && catalog;
+    if (!catalog && !feature) return;
+    if ($(".eff-marquee")) return;
     const node = document.createElement("div");
     node.className = "eff-marquee";
     node.setAttribute("aria-hidden", "true");
     node.innerHTML = `<div class="eff-marquee-track">${marqueeGroup()}${marqueeGroup()}${marqueeGroup()}</div>`;
-    anchor.parentNode.insertBefore(node, anchor);
+    if (onCatalog) {
+      // В каталоге бегущая полоса над строкой поиска и сортировки.
+      const tools = $(".catalog-tools");
+      if (tools) tools.parentNode.insertBefore(node, tools);
+      else catalog.parentNode.insertBefore(node, catalog);
+    } else if (feature) {
+      // На главной — под блоком «Выбор редакции».
+      feature.insertAdjacentElement("afterend", node);
+    } else {
+      catalog.parentNode.insertBefore(node, catalog);
+    }
     marqueeTrack = $(".eff-marquee-track", node);
     measureMarquee();
   }

@@ -799,13 +799,10 @@ async function loadData() {
   const directId = currentMovieId() ?? filmFromQuery();
   if (directId !== null) renderMoviePage(directId);
   if (document.body.dataset.view === "rails") renderRailsPage();
-  // /catalog/ и /nowplaying/: до отрисовки контента прокручивать было некуда,
+  // /nowplaying/: до отрисовки контента прокручивать было некуда,
   // поэтому доезжаем до секции уже с готовой сеткой.
-  const sectionAnchor = currentPath() === PATHS.catalog
-    ? "catalog"
-    : currentPath() === PATHS.nowPlaying
-      ? "nowPlaying"
-      : "";
+  // /catalog/ — отдельная страница со своим экраном, прокрутка с начала.
+  const sectionAnchor = currentPath() === PATHS.nowPlaying ? "nowPlaying" : "";
   if (sectionAnchor) {
     const node = document.getElementById(sectionAnchor);
     if (node) jumpTo(node);
@@ -2388,6 +2385,9 @@ function toggleFavorite(id) {
   const map = favMap();
   if (i === -1) {
     state.favorites.push(id);
+    try {
+      if (typeof window.ym === "function") window.ym(114238596, "reachGoal", "add_to_favorites");
+    } catch {}
   } else {
     state.favorites.splice(i, 1);
     // Убранный из избранного фильм не должен оставаться в «Просмотрено».
@@ -2826,7 +2826,9 @@ function updateNavFromScroll() {
   // и лезет под шапку. В этот момент её лучше убрать, а не показывать
   // обрезанной поверх логотипа.
   const drawer = document.getElementById("filterDrawer");
-  if (drawer && window.matchMedia("(min-width: 1840px)").matches) {
+  // Панель фильтров есть только в каталоге: на главной она скрыта, и её
+  // нулевой прямоугольник не должен включать класс .is-out.
+  if (drawer && drawer.getClientRects().length && window.matchMedia("(min-width: 1840px)").matches) {
     const out = drawer.getBoundingClientRect().top < headerH + 16;
     drawer.classList.toggle("is-out", out);
     if (out) {
@@ -2838,7 +2840,8 @@ function updateNavFromScroll() {
   let section = "home";
   [["filters", "catalog"], ["nowPlaying", "nowPlaying"], ["upcoming", "nowPlaying"]].forEach(([id, name]) => {
     const node = document.getElementById(id);
-    if (!node) return;
+    // Скрытый блок (например, каталог на главной) не должен перехватывать подсветку.
+    if (!node || !node.getClientRects().length) return;
     const top = node.getBoundingClientRect().top + window.scrollY;
     if (top <= line) section = name;
   });
@@ -2942,6 +2945,17 @@ function navDirection(from, to) {
 let routeStarted = false;
 let routeApplying = false;
 let routePrevPath = currentPath();
+let pendingSearchFocus = false;
+
+function openCatalogSearch() {
+  if (currentPath() !== PATHS.catalog) {
+    pendingSearchFocus = true;
+    goPath(`${PATHS.catalog}?focus=search`);
+    return;
+  }
+  el("search")?.focus();
+  scrollTop(true);
+}
 
 /* Роутер: /film/{id}/ — страница фильма, /collections/ — список подборок,
    /collections/{id}/ — одна подборка, /catalog/ и /nowplaying/ — главная,
@@ -2976,6 +2990,7 @@ function applyRoute() {
   // Любая навигация роутера отменяет незавершённую плавную прокрутку.
   scrollToken++;
   const path = currentPath();
+  if (path !== PATHS.catalog) pendingSearchFocus = false;
   // /?film=123 — ссылка «поделиться»: фильм открываем прямо на главной.
   const id = currentMovieId() ?? filmFromQuery();
   const view = document.body.dataset.view;
@@ -3066,20 +3081,31 @@ function applyRoute() {
     if (returning) restoreViewScroll();
     return;
   }
-  // возврат на главную
+  // возврат на главную или в каталог
   if (wasMovie) exitMoviePage();
   if (wasColl) hideCollectionsPage();
   if (wasRails) hideRailsPage();
   if (wasSaved) hideSavedPage();
   if (wasActor) hideActorPage();
+  // /catalog/ — отдельный экран: на главной блоки каталога скрыты, здесь
+  // скрыты блоки главной (см. style.css). Остальные пути — обычная главная.
+  document.body.dataset.view = path === PATHS.catalog ? "catalog" : "";
+  if (path === PATHS.catalog) {
+    // На главной скрытая панель фильтров могла получить .is-out при прокрутке —
+    // в каталоге её нужно вернуть, иначе фильтры остаются невидимыми до перезагрузки.
+    document.getElementById("filterDrawer")?.classList.remove("is-out");
+  }
+  document.title = path === PATHS.catalog
+    ? "Каталог фильмов — Что посмотреть?"
+    : "Что посмотреть? — каталог фильмов и подборки на вечер";
   if (wasAny) {
     updateNavActive();
     render();
   } else {
     updateNavActive();
   }
-  // /catalog/ и /nowplaying/ — тот же главный экран, просто с прокруткой к секции.
-  const anchorId = path === PATHS.catalog ? "catalog" : path === PATHS.nowPlaying ? "nowPlaying" : "";
+  // /nowplaying/ — главная с прокруткой к ленте «На слуху».
+  const anchorId = path === PATHS.nowPlaying ? "nowPlaying" : "";
   if (anchorId) {
     const target = document.getElementById(anchorId);
     if (target) {
@@ -3098,6 +3124,12 @@ function applyRoute() {
     window.scrollTo({ top: 0, behavior: "instant" });
   }
   updateNavFromScroll();
+  if (pendingSearchFocus && path === PATHS.catalog) {
+    pendingSearchFocus = false;
+    el("search")?.focus();
+    el("search")?.scrollIntoView({ block: "center" });
+    if (location.search) history.replaceState(history.state, "", PATHS.catalog);
+  }
 }
 
 /* Кнопка «Назад» на отдельных страницах: один шаг истории.
@@ -3290,7 +3322,69 @@ function startSearchHint() {
   typeSearchHint();
 }
 
+/* ── Ленты «На слуху» и «Скоро в кино»: перетаскивание мышью ── */
+function bindRailDrag() {
+  let drag = null;
+  let suppressClick = false;
+
+  const stopDrag = () => {
+    if (!drag) return;
+    if (drag.active) {
+      drag.rail.classList.remove("is-dragging");
+      suppressClick = true;
+      setTimeout(() => {
+        suppressClick = false;
+      }, 0);
+    }
+    drag = null;
+  };
+
+  document.addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+    const rail = e.target.closest(".rail");
+    if (!rail) return;
+    drag = {
+      rail,
+      startX: e.clientX,
+      startLeft: rail.scrollLeft,
+      active: false,
+    };
+    e.preventDefault();
+  });
+
+  window.addEventListener("mousemove", (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.startX;
+    if (!drag.active && Math.abs(dx) > 5) {
+      drag.active = true;
+      drag.rail.classList.add("is-dragging");
+    }
+    if (!drag.active) return;
+    e.preventDefault();
+    drag.rail.scrollLeft = drag.startLeft - dx;
+  });
+
+  window.addEventListener("mouseup", stopDrag);
+  window.addEventListener("blur", stopDrag);
+
+  // После перетаскивания клик по карточке не должен открывать фильм.
+  document.addEventListener(
+    "click",
+    (e) => {
+      if (!suppressClick || !e.target.closest(".rail")) return;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+    true
+  );
+
+  document.addEventListener("dragstart", (e) => {
+    if (e.target.closest(".rail")) e.preventDefault();
+  });
+}
+
 function bindEvents() {
+  bindRailDrag();
   bindImageFallbacks(el("grid"));
   bindImageFallbacks(el("savedGrid"));
   bindImageFallbacks(el("feature"));
@@ -3551,17 +3645,20 @@ function bindEvents() {
   el("resetBtn").addEventListener("click", resetAllFilters);
   el("toolbarReset").addEventListener("click", resetAllFilters);
 
-  el("topSearch").addEventListener("click", () => {
-    el("search").focus();
-    scrollTop(true);
-  });
+  el("topSearch").addEventListener("click", openCatalogSearch);
+  el("homeSearch")?.addEventListener("click", openCatalogSearch);
 
-  // Поиск из шапки статической страницы ведёт на /?focus=search: ставим
-  // курсор в поле и убираем параметр, чтобы он не мешал при перезагрузке.
+  // Поиск из шапки ведёт на /catalog/?focus=search: ставим курсор в поле
+  // и убираем параметр, чтобы он не мешал при перезагрузке.
   if (new URLSearchParams(location.search).get("focus") === "search") {
-    el("search").focus();
-    el("search").scrollIntoView({ block: "center" });
-    history.replaceState(history.state, "", location.pathname);
+    if (currentPath() !== PATHS.catalog) {
+      pendingSearchFocus = true;
+      goPath(`${PATHS.catalog}?focus=search`, { replace: true });
+    } else {
+      el("search").focus();
+      el("search").scrollIntoView({ block: "center" });
+      history.replaceState(history.state, "", location.pathname);
+    }
   }
 
   // Плавные переходы по верхнему меню и нижнему таббару. Если открыт
@@ -3715,7 +3812,7 @@ document.addEventListener("DOMContentLoaded", () => {
 (() => {
   if (document.querySelector("script[data-app-promo]")) return;
   const script = document.createElement("script");
-  script.src = "/promo.js?v=1";
+  script.src = "/promo.js?v=3";
   script.defer = true;
   script.dataset.appPromo = "";
   document.head.appendChild(script);

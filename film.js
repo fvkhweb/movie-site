@@ -86,8 +86,14 @@
     button.addEventListener("click", () => {
       const ids = readIds();
       const index = ids.indexOf(id);
-      if (index === -1) ids.push(id);
-      else ids.splice(index, 1);
+      if (index === -1) {
+        ids.push(id);
+        try {
+          if (typeof window.ym === "function") window.ym(114238596, "reachGoal", "add_to_favorites");
+        } catch {}
+      } else {
+        ids.splice(index, 1);
+      }
       writeIds(ids);
       paint();
       paintCount();
@@ -184,7 +190,7 @@
 (() => {
   if (document.querySelector("script[data-app-promo]")) return;
   const script = document.createElement("script");
-  script.src = "/promo.js?v=1";
+  script.src = "/promo.js?v=3";
   script.defer = true;
   script.dataset.appPromo = "";
   document.head.appendChild(script);

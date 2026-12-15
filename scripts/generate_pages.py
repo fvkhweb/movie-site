@@ -1,4 +1,4 @@
-"""Статические страницы фильмов и sitemap.xml, оболочки активных подборок.
+﻿"""Статические страницы фильмов и sitemap.xml, оболочки активных подборок.
 
 Нужны поисковикам: hash-маршрут #movie/123 не индексируется как отдельная
 страница. Для каждого фильма создаётся film/<id>/index.html с title,
@@ -76,7 +76,6 @@ def site_header(active=""):
     links = (
         ("Главная", "/", "home"),
         ("Каталог", "/catalog/", "catalog"),
-        ("Обзор", "/nowplaying/", "nowplaying"),
         ("Подборки", "/collections/", "collections"),
         ("Избранное", "/saved/", "saved"),
     )
@@ -87,7 +86,7 @@ def site_header(active=""):
       <nav class="navlinks">{nav}</nav>
       <div class="navright">
         <span class="favcount" id="favCount">0 В ИЗБРАННОМ</span>
-        <a class="iconbtn" href="/?focus=search" aria-label="Поиск" title="Поиск">{SEARCH_ICON}</a>
+        <a class="iconbtn" href="/catalog/?focus=search" aria-label="Поиск" title="Поиск">{SEARCH_ICON}</a>
       </div>
     </div>
   </header>"""
@@ -343,7 +342,7 @@ def page_shell(page_title, description, url, body, assets=None, analytics_src="/
 
   <script src="/effects.js?v={effects_js_v}" defer></script>
   <script src="/newyear.js?v={newyear_js_v}" defer></script>
-  <script src="/film.js" defer></script>
+  <script src="/film.js?v=4" defer></script>
   <script src="/navfx.js?v={navfx_js_v}" defer></script>
   <script src="{analytics_src}" defer></script>
 </body>
@@ -433,16 +432,10 @@ def inject_home_static(movies, movies_by_id, genre_names, lists):
         ]
     upcoming = upcoming[:8]
 
-    genre_links = "".join(
-        f'<a href="/genre/{GENRE_SLUGS[name]}/">{text(name)}</a>'
-        for name in sorted(genre_names.values())
-        if name in GENRE_SLUGS
-    )
     blocks = {
         "GRID": "".join(movie_card(movie, genre_names, "/") for movie in picks),
         "NOW": "".join(home_rail_card(movie) for movie in now),
         "SOON": "".join(home_rail_card(movie, upcoming=True) for movie in upcoming),
-        "GENRE_LINKS": genre_links,
     }
     for name, value in blocks.items():
         start = f"<!-- SEO_HOME_{name}_START -->"
@@ -473,7 +466,7 @@ def app_shell(template, page_title, description, url, view, hidden_html="", sche
     """
     page = template
     # Статическая выдача главной не должна дублироваться на страницах подборок.
-    for name in ("GRID", "NOW", "SOON", "GENRE_LINKS"):
+    for name in ("GRID", "NOW", "SOON"):
         page = re.sub(
             rf"(<!-- SEO_HOME_{name}_START -->).*?(<!-- SEO_HOME_{name}_END -->)",
             r"\1\2",
@@ -1038,7 +1031,7 @@ def render(movie, genre_names, movies_by_id, series_items, movie_collections=(),
 
   <script src="/effects.js?v={effects_js_v}" defer></script>
   <script src="/newyear.js?v={newyear_js_v}" defer></script>
-  <script src="/film.js" defer></script>
+  <script src="/film.js?v=4" defer></script>
   <script src="/navfx.js?v={navfx_js_v}" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>
@@ -1248,13 +1241,48 @@ def write_atomic(path, content):
 SHELL_ROUTES = ("catalog", "nowplaying", "saved", "trending", "soon", "actor")
 
 
+def render_catalog_shell(source):
+    """Отдельная страница каталога /catalog/: виден только каталог, без блоков главной."""
+    page = source.replace("<body>", '<body data-view="catalog">', 1)
+    page_title = "Каталог фильмов — Что посмотреть?"
+    description = (
+        "Каталог фильмов с поиском и фильтрами: жанр, страна, год, рейтинг и статус выхода. "
+        "Отбирайте фильмы по вкусу и добавляйте лучшие в избранное."
+    )
+    page = re.sub(r"<title>.*?</title>", f"<title>{text(page_title)}</title>", page, count=1, flags=re.S)
+    page = re.sub(
+        r'<meta name="description" content="[^"]*">',
+        f'<meta name="description" content="{text(description)}">',
+        page,
+        count=1,
+    )
+    page = re.sub(
+        r'<link rel="canonical" href="[^"]*">',
+        f'<link rel="canonical" href="{BASE}/catalog/">',
+        page,
+        count=1,
+    )
+    for prop, value in (
+        ("og:title", page_title),
+        ("og:description", description),
+        ("og:url", f"{BASE}/catalog/"),
+    ):
+        page = re.sub(
+            rf'(<meta property="{prop}" content=")[^"]*(">)',
+            lambda match, v=value: f"{match.group(1)}{text(v)}{match.group(2)}",
+            page,
+            count=1,
+        )
+    return page
+
+
 def write_shells():
     """Разделы живут по своим адресам: /catalog/, /nowplaying/, /saved/ и т.д.
 
     GitHub Pages не переписывает пути, поэтому в каждом каталоге лежит копия
     оболочки приложения. Адрес открывается с кодом 200, а нужный экран
-    рисует роутер по пути. Для поисковика это дубль главной — закрываем
-    его noindex, чтобы не плодить одинаковые страницы.
+    рисует роутер по пути. Каталог — самостоятельная страница; остальные
+    разделы дублируют главную, поэтому закрыты noindex.
     """
     index_path = os.path.join(ROOT, "index.html")
     with open(index_path, "rb") as f:
@@ -1264,7 +1292,8 @@ def write_shells():
         '<meta name="robots" content="noindex, follow">',
     )
     for name in SHELL_ROUTES:
-        write_atomic(os.path.join(ROOT, name, "index.html"), shell)
+        content = render_catalog_shell(source) if name == "catalog" else shell
+        write_atomic(os.path.join(ROOT, name, "index.html"), content)
     return len(SHELL_ROUTES)
 
 
@@ -1418,7 +1447,7 @@ def main():
             removed_collections += 1
 
     urls = (
-        [f"{BASE}/", f"{BASE}/privacy.html", f"{BASE}/terms.html", f"{BASE}/contacts.html", f"{BASE}/download/", COLLECTIONS_URL]
+        [f"{BASE}/", f"{BASE}/catalog/", f"{BASE}/privacy.html", f"{BASE}/terms.html", f"{BASE}/contacts.html", f"{BASE}/download/", COLLECTIONS_URL]
         + [f"{BASE}/collections/{collection['id']}/" for collection, _items in collection_pages]
         + [f"{BASE}/genre/{slug}/" for _genre, _items, slug in genre_pages]
         + [f"{BASE}/film/{mid}/" for mid in sorted(ids)]

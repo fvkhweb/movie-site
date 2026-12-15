@@ -12,7 +12,7 @@
   const KEY = "appPromoSeen";
   const DELAY = 30000;
   const STYLE_ID = "appPromoStyle";
-  const CSS_HREF = "/promo.css?v=1";
+  const CSS_HREF = "/promo.css?v=3";
 
   if (window.__appPromoLoaded) return;
   window.__appPromoLoaded = true;
@@ -58,43 +58,23 @@
   let shown = false;
   let box = null;
 
-  // Баннер cookie живёт там же внизу экрана: пока его не закрыли, окно не
-  // показываем, иначе одно перекрывает другое (и кнопку «Принять» не нажать).
-  // Элемент ищем каждый раз: promo.js может выполниться раньше, чем браузер
-  // дочитает страницу до баннера.
-  const consentBox = () => document.getElementById("consent");
-  const consentOpen = () => {
-    const node = consentBox();
-    return !!node && !node.hidden;
-  };
-
   const hide = () => {
     if (!box) return;
     const node = box;
     box = null;
     node.classList.remove("is-open");
     document.removeEventListener("keydown", onKey);
-    setTimeout(() => node.remove(), 260);
+    setTimeout(() => node.remove(), 420);
   };
 
   const onKey = (event) => {
     if (event.key === "Escape") hide();
   };
 
-  const onConsent = () => {
-    if (consentOpen()) return;
-    consentBox().removeEventListener("click", onConsent);
-    show();
-  };
-
   const show = () => {
     if (shown) return;
     if (document.hidden) {
       document.addEventListener("visibilitychange", onVisible);
-      return;
-    }
-    if (consentOpen()) {
-      consentBox().addEventListener("click", onConsent);
       return;
     }
     shown = true;
