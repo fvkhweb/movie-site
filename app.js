@@ -339,6 +339,7 @@ const state = {
   cast: null,   // { movieId: [{id, name, character, photo}] }
   people: null, // [{ id, name, photo, movies: [] }]
   collections: [], // пользовательские подборки (data/collections.json)
+  collectionsLoaded: false,
   collId: null, // открытая подборка (#collections/<id>)
   trailerOpenId: null, // id фильма с открытым трейлером (переживает перерисовку)
   genre: "",    // активный жанр (чипсы)
@@ -712,6 +713,8 @@ async function fetchJSON(url, attempts = 2, timeoutMs = 15000) {
 }
 
 function showLoadError() {
+  const feature = el("feature");
+  if (feature) feature.hidden = true;
   el("grid").innerHTML =
     "<p style='color:#aaa; grid-column: 1/-1;'>Не удалось загрузить каталог. " +
     "Проверьте соединение и попробуйте ещё раз. " +
@@ -724,6 +727,25 @@ function showLoadError() {
 
 let castPromise = null;
 let peoplePromise = null;
+let collectionsPromise = null;
+
+function ensureCollections() {
+  if (state.collectionsLoaded) return Promise.resolve(state.collections);
+  if (!collectionsPromise) {
+    collectionsPromise = fetch(`data/collections.json?v=${DATA_VERSION}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data && Array.isArray(data.collections)) state.collections = data.collections;
+        state.collectionsLoaded = true;
+        return state.collections;
+      })
+      .catch(() => {
+        state.collectionsLoaded = true;
+        return state.collections;
+      });
+  }
+  return collectionsPromise;
+}
 
 // Тяжёлые справочники грузим только когда они реально нужны:
 // cast — на странице фильма, people — при поиске актёра и на его странице.
@@ -790,21 +812,11 @@ async function loadData() {
   }
 
   // Подборки грузим отдельно; актёры и люди — по требованию.
-  fetch(`data/collections.json${v}`)
-    .then((r) => (r.ok ? r.json() : null))
-    .then((collections) => {
-      if (!collections?.collections) return;
-      state.collections = collections.collections;
-      const view = document.body.dataset.view;
-      if (view === "collections") renderCollectionsPage();
-      else if (view === "collection") renderCollectionPage();
-      // На странице фильма появился блок «В подборках» — перерисовываем её.
-      else if (view === "movie") {
-        const mid = currentMovieId() ?? filmFromQuery();
-        if (mid !== null) renderMoviePage(mid);
-      }
-    })
-    .catch(() => {});
+  ensureCollections().then(() => {
+    const view = document.body.dataset.view;
+    if (view === "collections") renderCollectionsPage();
+    else if (view === "collection") renderCollectionPage();
+  });
 }
 
 function fillControls() {
@@ -1791,7 +1803,10 @@ function renderFeature() {
   const pool = withFrame.length
     ? withFrame
     : films.filter((m) => movieDescription(m) && m.rating);
-  if (!pool.length) return;
+  if (!pool.length) {
+    feature.hidden = true;
+    return;
+  }
   const m = pool.sort((a, b) => (b.popularity || 0) - (a.popularity || 0))[0];
 
   const { local, fallback } = posterSources(m);
@@ -1821,6 +1836,7 @@ function renderFeature() {
       </div>
     </div>`;
   feature.hidden = false;
+  feature.removeAttribute("aria-busy");
 }
 
 /* ── Подборки (#collections — список, #collections/<id> — одна подборка) ── */
@@ -1828,6 +1844,16 @@ function renderFeature() {
 function renderCollectionsPage() {
   const wrap = el("collectionsList");
   if (!wrap) return;
+  if (!state.collectionsLoaded) {
+    const skel =
+      '<div class="coll-tile" aria-hidden="true">' +
+      '<div class="skeleton" style="aspect-ratio:16/10;width:100%;border-radius:12px"></div>' +
+      '<div class="skeleton" style="aspect-ratio:auto;height:16px;width:80%;margin-top:12px;border-radius:4px"></div>' +
+      '<div class="skeleton" style="aspect-ratio:auto;height:11px;width:45%;margin-top:8px;border-radius:4px"></div>' +
+      "</div>";
+    wrap.innerHTML = Array.from({ length: 9 }, () => skel).join("");
+    return;
+  }
   if (!state.collections.length) {
     wrap.innerHTML = '<div class="empty">Подборки появятся после следующего обновления базы.</div>';
     return;
@@ -1857,6 +1883,16 @@ function renderCollectionsPage() {
 function renderCollectionPage() {
   const grid = el("collGrid");
   if (!grid) return;
+  if (!state.collectionsLoaded) {
+    const skel =
+      '<article class="movie" aria-hidden="true">' +
+      '<div class="skeleton"></div>' +
+      '<div class="skeleton" style="aspect-ratio:auto;height:12px;width:85%;margin-top:8px;border-radius:4px"></div>' +
+      '<div class="skeleton" style="aspect-ratio:auto;height:10px;width:55%;margin-top:6px;border-radius:4px"></div>' +
+      "</article>";
+    grid.innerHTML = Array.from({ length: 12 }, () => skel).join("");
+    return;
+  }
   const c = state.collections.find((x) => x.id === state.collId);
   if (!c) {
     grid.innerHTML = '<div class="empty">Подборка не найдена.</div>';
@@ -1975,11 +2011,27 @@ function renderActorPage() {
   const page = el("actorPage");
   const name = state.actorName || "";
   if (!state.people) {
+    const skel =
+      '<article class="movie" aria-hidden="true">' +
+      '<div class="skeleton"></div>' +
+      '<div class="skeleton" style="aspect-ratio:auto;height:12px;width:85%;margin-top:8px;border-radius:4px"></div>' +
+      '<div class="skeleton" style="aspect-ratio:auto;height:10px;width:55%;margin-top:6px;border-radius:4px"></div>' +
+      "</article>";
+    page.innerHTML = `
+    <div class="wrap coll-page-head">
+      <button class="movie-back" id="actorBack" title="Назад">← Назад</button>
+      <div class="section-head">
+        <div class="section-title">${escapeHtml(name)}</div>
+        <div class="section-meta">АКТЁР</div>
+      </div>
+    </div>
+    <div class="wrap"><div class="grid">${Array.from({ length: 12 }, () => skel).join("")}</div></div>`;
     ensurePeople().then(() => {
       if (document.body.dataset.view === "actor" && state.actorName === name) {
         renderActorPage();
       }
     });
+    return;
   }
   const rank = popularityRank();
   const list = actorMovies(name).sort(
@@ -2643,28 +2695,82 @@ function moviePageHtml(m) {
   </div>`;
 }
 
+function moviePageSkeletonHtml() {
+  const castCard =
+    '<div class="cast-card">' +
+    '<div class="skeleton" style="aspect-ratio:1;width:132px;border-radius:50%"></div>' +
+    '<div class="skeleton" style="aspect-ratio:auto;height:12px;width:90px;margin-top:8px;border-radius:4px"></div>' +
+    "</div>";
+  return `
+  <button class="movie-back" id="movieBack" title="Назад">← Назад</button>
+  <div class="movie-hero"><div class="skeleton" style="position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0"></div></div>
+  <div class="movie-head">
+    <div class="hero-thumb skeleton" style="border-radius:12px"></div>
+    <div class="hero-text">
+      <div class="skeleton" style="aspect-ratio:auto;height:16px;width:110px;border-radius:4px"></div>
+      <div class="skeleton" style="aspect-ratio:auto;height:40px;width:72%;margin:16px 0 12px;border-radius:8px"></div>
+      <div class="skeleton" style="aspect-ratio:auto;height:14px;width:48%;border-radius:4px"></div>
+      <div class="skeleton" style="aspect-ratio:auto;height:34px;width:70%;margin-top:18px;border-radius:8px"></div>
+      <div class="skeleton" style="aspect-ratio:auto;height:42px;width:240px;margin-top:20px;border-radius:10px"></div>
+    </div>
+  </div>
+  <div class="wrap movie-page-body">
+    <div class="overview-block">
+      <div class="skeleton" style="aspect-ratio:auto;height:14px;width:100%;border-radius:4px"></div>
+      <div class="skeleton" style="aspect-ratio:auto;height:14px;width:94%;margin-top:10px;border-radius:4px"></div>
+      <div class="skeleton" style="aspect-ratio:auto;height:14px;width:76%;margin-top:10px;border-radius:4px"></div>
+    </div>
+    <div class="cast-section">
+      <h3>Актёры</h3>
+      <div class="cast-row">${Array.from({ length: 8 }, () => castCard).join("")}</div>
+    </div>
+  </div>`;
+}
+
 function renderMoviePage(id) {
+  const page = el("moviePage");
   const m = movieById(id);
   if (!m) {
     // Фильма нет в базе — уходим на главную, не плодя записей в истории.
-    if (state.movies.length && currentPath() !== PATHS.home) goPath(PATHS.home, { replace: true });
+    if (state.movies.length && currentPath() !== PATHS.home) {
+      goPath(PATHS.home, { replace: true });
+      return;
+    }
+    if (!state.movies.length && page && (document.body.dataset.view !== "movie" || page.dataset.movieId !== "__loading")) {
+      document.body.dataset.view = "movie";
+      page.dataset.movieId = "__loading";
+      page.innerHTML = moviePageSkeletonHtml();
+      page.hidden = false;
+      document.title = "Загрузка фильма — Что посмотреть?";
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
     return; // данные ещё не догрузились — роутер вызовется снова после загрузки
   }
-  const page = el("moviePage");
-  const same = document.body.dataset.view === "movie" && page.dataset.movieId === String(id);
+  if (!state.cast || !state.collectionsLoaded) {
+    const key = String(id);
+    if (document.body.dataset.view !== "movie" || page.dataset.movieId !== key) {
+      document.body.dataset.view = "movie";
+      page.dataset.movieId = key;
+      page.innerHTML = moviePageSkeletonHtml();
+      page.hidden = false;
+      document.title = `${m.title || "Фильм"} — Что посмотреть?`;
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+    const still = () => document.body.dataset.view === "movie" && el("moviePage").dataset.movieId === key;
+    if (!state.cast) ensureCast().then(() => { if (still()) renderMoviePage(id); });
+    if (!state.collectionsLoaded) ensureCollections().then(() => { if (still()) renderMoviePage(id); });
+    return;
+  }
+  const key = String(id);
+  if (document.body.dataset.view === "movie" && page.dataset.renderedId === key) return;
+  const same = document.body.dataset.view === "movie" && page.dataset.movieId === key;
   // Трейлер мог быть открыт до того, как догрузился cast.json:
   // renderMoviePage ниже перерисует страницу и без этого потеряет плеер.
   if (state.trailerOpenId !== null && state.trailerOpenId !== id) state.trailerOpenId = null;
-  if (!state.cast) {
-    ensureCast().then(() => {
-      if (document.body.dataset.view === "movie" && el("moviePage").dataset.movieId === String(id)) {
-        renderMoviePage(id);
-      }
-    });
-  }
   document.body.dataset.view = "movie";
   page.innerHTML = moviePageHtml(m);
-  page.dataset.movieId = String(id);
+  page.dataset.movieId = key;
+  page.dataset.renderedId = key;
   page.hidden = false;
   if (state.trailerOpenId === id) {
     const btn = page.querySelector(".trailer-btn");
@@ -2679,8 +2785,11 @@ function renderMoviePage(id) {
 function exitMoviePage() {
   document.body.dataset.view = "";
   state.trailerOpenId = null;
-  el("moviePage").hidden = true;
-  el("moviePage").innerHTML = "";
+  const page = el("moviePage");
+  page.hidden = true;
+  page.innerHTML = "";
+  delete page.dataset.renderedId;
+  delete page.dataset.movieId;
   document.title = "Что посмотреть?";
 }
 
@@ -2916,7 +3025,7 @@ function applyRoute() {
     if (wasRails) hideRailsPage();
     if (wasSaved) hideSavedPage();
     if (wasActor) hideActorPage();
-    if (view !== "collections") showCollectionsPage();
+    if (view !== "collections" || !el("collectionsList")) showCollectionsPage();
     if (returning) restoreViewScroll();
     return;
   }

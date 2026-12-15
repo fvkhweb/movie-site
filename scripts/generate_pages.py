@@ -1,12 +1,13 @@
-"""Статические страницы фильмов, подборок и sitemap.xml.
+"""Статические страницы фильмов и sitemap.xml, оболочки активных подборок.
 
 Нужны поисковикам: hash-маршрут #movie/123 не индексируется как отдельная
 страница. Для каждого фильма создаётся film/<id>/index.html с title,
 description, canonical, OG и JSON-LD, а также ссылка в SPA.
 
-Подборки из data/collections.json получают collections/index.html со списком
-и collections/<id>/index.html с фильмами: те же метаданные, хлебные крошки
-и ссылки на постоянные страницы фильмов.
+Подборки из data/collections.json остаются активными SPA-страницами:
+collections/index.html и collections/<id>/index.html — оболочки с app.js,
+уникальными метаданными и скрытым для глаз описанием подборки из старых
+статических страниц.
 
 Запуск из корня репозитория: python scripts/generate_pages.py
 """
@@ -454,9 +455,81 @@ def inject_home_static(movies, movies_by_id, genre_names, lists):
     write_atomic(index_path, page)
 
 
-def render_collections_index(collections, assets=None, genre_names=None):
-    """Страница списка подборок: collections/index.html."""
-    genre_names = genre_names or {}
+def load_collection_intros():
+    """Редакционные вступления к подборкам — отдельно от данных каталога."""
+    path = os.path.join(ROOT, "scripts", "collection_intros.json")
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    return {str(key): str(value) for key, value in data.items() if value}
+
+
+def app_shell(template, page_title, description, url, view, hidden_html="", schema="", image=""):
+    """Оболочка SPA-раздела на основе index.html с уникальными метаданными.
+
+    Активные подборки рисует app.js, но поисковик получает правильные
+    title/description/canonical, JSON-LD и скрытое описание страницы.
+    """
+    page = template
+    # Статическая выдача главной не должна дублироваться на страницах подборок.
+    for name in ("GRID", "NOW", "SOON", "GENRE_LINKS"):
+        page = re.sub(
+            rf"(<!-- SEO_HOME_{name}_START -->).*?(<!-- SEO_HOME_{name}_END -->)",
+            r"\1\2",
+            page,
+            count=1,
+            flags=re.S,
+        )
+    page = re.sub(r"<title>.*?</title>", f"<title>{text(page_title)}</title>", page, count=1, flags=re.S)
+    page = re.sub(
+        r'<meta name="description" content="[^"]*">',
+        f'<meta name="description" content="{text(description)}">',
+        page,
+        count=1,
+    )
+    page = re.sub(
+        r'<link rel="canonical" href="[^"]*">',
+        f'<link rel="canonical" href="{text(url)}">',
+        page,
+        count=1,
+    )
+    for prop, value in (
+        ("og:title", page_title),
+        ("og:description", description),
+        ("og:url", url),
+        ("og:image", image),
+    ):
+        if not value:
+            continue
+        page = re.sub(
+            rf'(<meta property="{prop}" content=")[^"]*(">)',
+            lambda match, v=value: f"{match.group(1)}{text(v)}{match.group(2)}",
+            page,
+            count=1,
+        )
+    if image:
+        page = re.sub(
+            r'(<meta name="twitter:card" content=")[^"]*(">)',
+            r"\1summary_large_image\2",
+            page,
+            count=1,
+        )
+    page = page.replace("<body>", f'<body data-view="{view}">', 1)
+    if hidden_html:
+        page = page.replace(
+            f'<body data-view="{view}">',
+            f'<body data-view="{view}">\n  {hidden_html}',
+            1,
+        )
+    if schema:
+        schema_tag = f'  <script type="application/ld+json">{schema}</script>\n'
+        page = page.replace("</head>", schema_tag + "</head>", 1)
+    return page
+
+
+def render_collections_shell(collections, template):
+    """Активная страница списка подборок: collections/index.html."""
     url = COLLECTIONS_URL
     page_title = "Подборки фильмов — Что посмотреть?"
     description = (
@@ -468,25 +541,6 @@ def render_collections_index(collections, assets=None, genre_names=None):
     if collections:
         first_collection, first_items = collections[0]
         image = collection_image(first_collection, first_items)
-
-    tiles = []
-    for collection, items in collections:
-        cid = collection["id"]
-        cover = collection_cover(collection)
-        if cover:
-            tile_image = f"../{cover}"
-        elif items:
-            tile_image = relative_poster(items[0]).replace("../../", "../", 1)
-        else:
-            tile_image = "../favicon.png"
-        tiles.append(
-            f'<a class="coll-tile" href="{text(cid)}/">'
-            f'<div class="coll-cover coll-cover-1"><img alt="" loading="lazy" src="{text(tile_image)}">'
-            f'<span class="coll-cover-count">{len(items)}</span></div>'
-            f'<div class="coll-tile-title">{text(collection.get("title") or "Подборка")}</div>'
-            f'<div class="coll-tile-meta">{text(films_count(len(items)))}</div>'
-            "</a>"
-        )
 
     schema = {
         "@context": "https://schema.org",
@@ -514,39 +568,33 @@ def render_collections_index(collections, assets=None, genre_names=None):
         schema["image"] = image
     schema_json = json.dumps(schema, ensure_ascii=False).replace("</", "<\\/")
 
-    body = f"""<main>
-    <div class="wrap coll-page-head">
-      <div class="section-head"><h1 class="section-title">Подборки фильмов</h1></div>
-      <p class="coll-desc">{text(description)}</p>
-    </div>
-    <div class="wrap"><div class="coll-tiles">{"".join(tiles)}</div></div>
-  </main>"""
-
-    return page_shell(
+    links = "".join(
+        f'<li><a href="/collections/{text(collection["id"])}/">'
+        f'{text(collection.get("title") or "Подборка")}</a> — '
+        f'{text(collection.get("description") or "")}</li>'
+        for collection, _items in collections
+    )
+    hidden_html = (
+        '<div class="sr-only" data-seo="collections">'
+        "<h1>Подборки фильмов</h1>"
+        f"<p>{text(description)}</p>"
+        f"<ul>{links}</ul>"
+        "</div>"
+    )
+    return app_shell(
+        template,
         page_title=page_title,
         description=description,
         url=url,
-        body=body,
-        assets=assets,
-        analytics_src="../analytics.js",
+        view="collections",
+        hidden_html=hidden_html,
         schema=schema_json,
         image=image,
     )
 
 
-def load_collection_intros():
-    """Редакционные вступления к подборкам — отдельно от данных каталога."""
-    path = os.path.join(ROOT, "scripts", "collection_intros.json")
-    if not os.path.exists(path):
-        return {}
-    with open(path, encoding="utf-8") as f:
-        data = json.load(f)
-    return {str(key): str(value) for key, value in data.items() if value}
-
-
-def render_collection(collection, items, genre_names=None, assets=None, intro="", related=()):
-    """Страница одной подборки: collections/<id>/index.html."""
-    genre_names = genre_names or {}
+def render_collection_shell(collection, items, template, intro=""):
+    """Активная страница одной подборки: collections/<id>/index.html."""
     cid = collection["id"]
     title = collection.get("title") or "Подборка"
     description = collection.get("description") or ""
@@ -554,41 +602,22 @@ def render_collection(collection, items, genre_names=None, assets=None, intro=""
     page_title = f"{title} — Что посмотреть?"
     meta_description = short(description) or f"Подборка фильмов «{title}»."
     image = collection_image(collection, items)
-
-    cards = "".join(movie_card(movie, genre_names) for movie in items)
-    share_url = f"{READABLE_BASE}/collections/{cid}/"
-    intro_html = f'<p class="coll-intro">{text(intro)}</p>' if intro else ""
-    related_html = ""
-    if related:
-        links = "".join(
-            f'<a href="../{text(other_id)}/">{text(other_title)}</a>'
-            for other_id, other_title in related
-        )
-        related_html = (
-            '<div class="related-collections"><h2>Смотрите также</h2>'
-            f'<div class="related-row">{links}</div></div>'
-        )
-
-    body = f"""<main>
-    <div class="wrap coll-page-head">
-      <a class="film-back" href="/collections/">← Все подборки</a>
-      <div class="section-head"><h1 class="section-title">{text(title)}</h1><div class="section-meta">{text(films_count(len(items)))}</div></div>
-      <p class="coll-desc">{text(description) or "Описание подборки отсутствует."}</p>
-      {intro_html}
-      <div class="movie-actions">
-        <button class="movie-action" type="button" data-share-link="{text(share_url)}">Поделиться</button>
-      </div>
-    </div>
-    <div class="wrap"><div class="grid">{cards}</div>{related_html}</div>
-  </main>"""
-
-    return page_shell(
+    intro_html = f"<p>{text(intro)}</p>" if intro else ""
+    hidden_html = (
+        '<div class="sr-only" data-seo="collection">'
+        f"<h1>{text(title)}</h1>"
+        f"<p>{text(description) or 'Описание подборки отсутствует.'}</p>"
+        f"<p>{text(films_count(len(items)))}</p>"
+        f"{intro_html}"
+        "</div>"
+    )
+    return app_shell(
+        template,
         page_title=page_title,
         description=meta_description,
         url=url,
-        body=body,
-        assets=assets,
-        analytics_src="../../analytics.js",
+        view="collection",
+        hidden_html=hidden_html,
         schema=collection_schema(collection, items),
         image=image,
     )
@@ -1336,39 +1365,9 @@ def main():
         if missing:
             skipped[cid] = missing
         items = [movies_by_id[item] for item in raw_items if item in movies_by_id]
-        collection_pages.append((collection, items))
-
-    collection_sets = {
-        collection["id"]: {movie["id"] for movie in items}
-        for collection, items in collection_pages
-    }
-    intros = load_collection_intros()
-    for collection, items in collection_pages:
-        cid = collection["id"]
-        related = []
-        for other, _other_items in collection_pages:
-            other_id = other["id"]
-            if other_id == cid:
-                continue
-            overlap = len(collection_sets[cid] & collection_sets[other_id])
-            related.append((other_id, other.get("title") or "Подборка", overlap))
-        related.sort(key=lambda item: (-item[2], item[1]))
-        write_atomic(
-            os.path.join(COLLECTIONS_DIR, cid, "index.html"),
-            render_collection(
-                collection,
-                items,
-                genre_names,
-                assets,
-                intro=intros.get(cid, ""),
-                related=[(other_id, title) for other_id, title, _overlap in related[:3]],
-            ),
-        )
-
-    write_atomic(
-        os.path.join(COLLECTIONS_DIR, "index.html"),
-        render_collections_index(collection_pages, assets, genre_names),
-    )
+        # Оставляем только активные подборки — те, у которых есть фильмы в каталоге.
+        if items:
+            collection_pages.append((collection, items))
 
     os.makedirs(GENRE_DIR, exist_ok=True)
     genre_pages = []
@@ -1407,7 +1406,7 @@ def main():
             release = json.load(f)
     write_atomic(
         os.path.join(ROOT, "download", "index.html"),
-        render_download(assets, release, len(movies), len(collections)),
+        render_download(assets, release, len(movies), len(collection_pages)),
     )
 
     removed_collections = 0
@@ -1432,6 +1431,21 @@ def main():
     )
     write_atomic(os.path.join(ROOT, "sitemap.xml"), sitemap)
     inject_home_static(movies, movies_by_id, genre_names, lists)
+
+    # Активные подборки: оболочка SPA + скрытое описание из старых статических страниц.
+    with open(os.path.join(ROOT, "index.html"), encoding="utf-8") as f:
+        template = f.read()
+    intros = load_collection_intros()
+    for collection, items in collection_pages:
+        cid = collection["id"]
+        write_atomic(
+            os.path.join(COLLECTIONS_DIR, cid, "index.html"),
+            render_collection_shell(collection, items, template, intro=intros.get(cid, "")),
+        )
+    write_atomic(
+        os.path.join(COLLECTIONS_DIR, "index.html"),
+        render_collections_shell(collection_pages, template),
+    )
     shells = write_shells()
 
     print(

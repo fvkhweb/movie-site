@@ -1,6 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /data/
 Disallow: /app/
 
 Sitemap: https://xn----7sbmqbckshk.xn--p1ai/sitemap.xml
