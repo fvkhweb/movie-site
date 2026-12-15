@@ -54,6 +54,15 @@ KPU_PREMIUM_LOGGED = set()
 # серии, хотя части у них есть. 0 — не дозаполнять.
 SERIES_BACKFILL_LIMIT = int(os.environ.get("SERIES_BACKFILL_LIMIT", "0"))
 
+# Добор серий по связям Кинопоиска (сиквелы/приквелы). TMDB держит часть
+# франшиз разбитой на несколько коллекций или не собрал их вовсе («Форсаж»
+# 1–6, «Парк юрского периода» 2–3, «Бетховен» 3–5), а Кинопоиск связывает
+# части напрямую. 0 — не дозаполнять.
+SERIES_KP_LIMIT = int(os.environ.get("SERIES_KP_LIMIT", "0"))
+# Кэш связей: один фильм отдаёт всю франшизу, поэтому повторно его не
+# запрашиваем. Пустой список = «связей нет» (ответ получен).
+SERIES_KP_STATE_FILE = "data/series_kp_state.json"
+
 # ── Импорт каталога из Кинопоиска ──────────────────────────────
 # 0 — импорт выключен. Для теста запускать workflow вручную с import_limit=1000.
 KP_IMPORT_LIMIT = int(os.environ.get("KP_IMPORT_LIMIT", "0"))
@@ -487,11 +496,19 @@ def backfill_series(movies, limit):
     todo.sort(key=lambda m: (-(m.get("popularity") or 0), m["id"]))
     todo = todo[:limit]
     found = 0
+    failed = 0
     with ThreadPoolExecutor(max_workers=API_WORKERS) as ex:
         futures = {ex.submit(tmdb_get, f"/movie/{m['id']}"): m for m in todo}
         for future in as_completed(futures):
             movie = futures[future]
-            details = future.result() or {}
+            details = future.result()
+            if details is None:
+                # TMDB не ответил (сеть, лимит, 5xx). Помечать карточку
+                # «коллекции нет» в этом случае нельзя: series_checked
+                # навсегда убирает её из добора, и серия не появится уже
+                # никогда. Оставляем на следующий прогон.
+                failed += 1
+                continue
             collection = details.get("belongs_to_collection") or {}
             if collection.get("id"):
                 movie["series"] = {
@@ -502,7 +519,357 @@ def backfill_series(movies, limit):
                 found += 1
             else:
                 movie["series_checked"] = True
-    print(f"серии: коллекция нашлась у {found} из {len(todo)} карточек")
+    tail = f", без ответа TMDB — {failed}" if failed else ""
+    print(f"серии: коллекция нашлась у {found} из {len(todo)} карточек{tail}")
+
+
+# ── Серии по связям Кинопоиска ─────────────────────────────────
+
+# Сиквел и приквел — это части одной истории. Ремейк и UNKNOWN не берём:
+# «Кэрри» 1976 и 2013 — разные фильмы, а не части серии.
+SERIES_RELATION_TYPES = {"SEQUEL", "PREQUEL"}
+
+
+def series_title_key(title):
+    """Ключ «похоже на франшизу» по названию.
+
+    «Форсаж 4», «Форсаж 5» и «Форсаж: Хоббс и Шоу» дают «форсаж». Нужен
+    только для порядка проверки: сначала фильмы, у которых в каталоге есть
+    однофамильцы, — там серия почти наверняка есть, и один запрос закрывает
+    сразу несколько карточек.
+    """
+    t = (title or "").lower().replace("ё", "е")
+    t = re.sub(r"\(.*?\)", " ", t)
+    t = t.split(":")[0]
+    t = re.sub(r"\b(часть|part|фильм|глава|chapter)\b.*$", " ", t)
+    t = re.sub(r"[^0-9a-zа-я]+", " ", t).strip()
+    t = re.sub(r"\s+\d+$", "", t)
+    t = re.sub(r"^(the|a|an)\s+", "", t)
+    return t.strip()
+
+
+def kp_series_relations(kp_id):
+    """Сиквелы и приквелы фильма по id Кинопоиска: {filmId: [nameRu, nameEn]}.
+
+    Пустой словарь — ответ получен, связей нет. None — сеть или лимит:
+    карточку не помечаем, запросим в другой раз. Названия нужны, чтобы
+    привязать к франшизе карточки, у которых своего kp_id ещё нет
+    («Форсаж 6», «Бетховен 3»).
+    """
+    if not kp_id or not KPU_API_KEYS:
+        return None
+    r = kpu_get(f"v2.1/films/{kp_id}/sequels_and_prequels")
+    if r is None:
+        return None
+    if r.status_code == 404:
+        return {}
+    if r.status_code != 200:
+        return None
+    try:
+        items = r.json()
+    except ValueError:
+        return None
+    if not isinstance(items, list):
+        return None
+    related = {}
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        if (item.get("relationType") or "").upper() not in SERIES_RELATION_TYPES:
+            continue
+        fid = item.get("filmId")
+        if not isinstance(fid, int) or fid <= 0 or fid == kp_id:
+            continue
+        related.setdefault(fid, [item.get("nameRu") or "", item.get("nameEn") or ""])
+    return related
+
+
+def load_series_kp_state():
+    """(relations, names) из кэша связей.
+
+    relations — {kp_id: [соседние kp_id]}, names — {kp_id: [nameRu, nameEn]}.
+    """
+    relations, names = {}, {}
+    try:
+        with open(SERIES_KP_STATE_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception:
+        return relations, names
+    if not isinstance(data, dict):
+        return relations, names
+    stored = data.get("relations")
+    if isinstance(stored, dict):
+        for key, values in stored.items():
+            try:
+                kp_id = int(key)
+            except (TypeError, ValueError):
+                continue
+            if not isinstance(values, list):
+                continue
+            related = []
+            for value in values:
+                try:
+                    related.append(int(value))
+                except (TypeError, ValueError):
+                    continue
+            relations[kp_id] = related
+    stored = data.get("names")
+    if isinstance(stored, dict):
+        for key, values in stored.items():
+            try:
+                kp_id = int(key)
+            except (TypeError, ValueError):
+                continue
+            if isinstance(values, list) and values:
+                names[kp_id] = [str(v or "") for v in values[:2]]
+    return relations, names
+
+
+def save_series_kp_state(relations, names):
+    save("series_kp_state", {
+        "version": 1,
+        "updated": datetime.date.today().isoformat(),
+        "relations": {str(k): sorted(set(v)) for k, v in sorted(relations.items())},
+        "names": {str(k): list(names[k]) for k in sorted(names) if names[k]},
+    })
+
+
+def series_of(movie):
+    return (movie.get("series") or {}).get("id") or 0
+
+
+def match_title_key(title):
+    """Ключ для точного совпадения названий: «Форсаж 6» == «Форсаж 6»."""
+    return re.sub(r"[^0-9a-zа-я]+", "", (title or "").lower().replace("ё", "е"))
+
+
+def series_refs(movies, relations, names):
+    """id Кинопоиска для каждой карточки: свой или однозначно выведенный.
+
+    У архивных карточек kp_id часто нет («Форсаж 6», «Бетховен 3»), но
+    Кинопоиск в связях отдаёт названия. Привязываем карточку к связи только
+    если такое название в каталоге ровно у одного фильма без kp_id: спорные
+    имена («Кэрри» 1976 и 2013) не трогаем.
+    """
+    by_title = {}
+    for movie in movies:
+        if movie.get("kp_id"):
+            continue
+        for field in ("title", "original_title"):
+            key = match_title_key(movie.get(field))
+            if key:
+                by_title.setdefault(key, []).append(movie)
+    # Тёзки в каталоге: «Кэрри» 1976 и 2013. Название неоднозначно, по нему
+    # не привязываем, даже если kp_id нет только у одной из карточек.
+    title_years = {}
+    for movie in movies:
+        key = match_title_key(movie.get("title"))
+        if key:
+            title_years.setdefault(key, set()).add(movie.get("year") or "")
+
+    claims = {}
+    for neighbors in relations.values():
+        for kp_id in neighbors:
+            found = {}
+            years = set()
+            for name in names.get(kp_id) or ():
+                key = match_title_key(name)
+                if not key:
+                    continue
+                years |= title_years.get(key) or set()
+                for movie in by_title.get(key, []):
+                    found[movie["id"]] = movie
+            if len(years) == 1 and len(found) == 1:
+                claims.setdefault(next(iter(found)), set()).add(kp_id)
+
+    refs = {}
+    for movie in movies:
+        kp_id = movie.get("kp_id")
+        if kp_id:
+            refs[movie["id"]] = kp_id
+            continue
+        claimed = claims.get(movie["id"]) or ()
+        if len(claimed) == 1:
+            refs[movie["id"]] = next(iter(claimed))
+    return refs
+
+
+def apply_series_relations(movies, relations, names=None):
+    """Раскладывает серии по связям Кинопоиска.
+
+    relations — {kp_id: [соседние kp_id]}, только успешные ответы. Связи
+    задают компоненты (франшизы), и внутри компоненты:
+
+    * если у части карточек уже есть коллекция TMDB и она одна — раздаём её
+      остальным: «Форсаж» 1–6 подтягивается к коллекции частей 7–10;
+    * если коллекций несколько (TMDB разбил франшизу) — не угадываем;
+    * если коллекций нет — заводим свою с отрицательным id: id TMDB всегда
+      положительные, а сайт и приложение сравнивают только id. Название —
+      по самому раннему фильму серии.
+
+    Возвращает число карточек, которым серия проставлена.
+    """
+    if not relations:
+        return 0
+    names = names or {}
+    parent = {}
+
+    def find(x):
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a, b):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[rb] = ra
+
+    for kp_id, neighbors in relations.items():
+        find(kp_id)
+        for other in neighbors:
+            union(kp_id, other)
+
+    refs = series_refs(movies, relations, names)
+    groups = {}
+    for movie in movies:
+        kp_id = refs.get(movie["id"])
+        if kp_id and kp_id in parent:
+            groups.setdefault(find(kp_id), []).append(movie)
+
+    assigned = 0
+    for group in groups.values():
+        if len(group) < 2:
+            continue
+        collections = {}
+        for movie in group:
+            sid = series_of(movie)
+            if sid and sid not in collections:
+                collections[sid] = movie.get("series") or {}
+        # Коллекция TMDB главнее: она даёт франшизе осмысленное название.
+        tmdb = {sid: meta for sid, meta in collections.items() if sid > 0}
+        if len(tmdb) > 1:
+            continue
+        if tmdb:
+            target = next(iter(tmdb.values()))
+            replace_local = True
+        elif collections:
+            target = next(iter(collections.values()))
+            replace_local = False
+        else:
+            first = min(group, key=lambda m: (
+                m.get("release_date") or f"{m.get('year') or '9999'}-99-99",
+                m["id"],
+            ))
+            base = re.split(r"\s*[:(]", first.get("title") or "")[0].strip()
+            name = re.sub(r"\s+\d+$", "", base).strip() or base or "Серия"
+            root_kp = min(refs.get(m["id"]) or 0 for m in group) or 1
+            target = {"id": -root_kp, "name": name}
+            replace_local = False
+
+        for movie in group:
+            sid = series_of(movie)
+            if sid == target["id"]:
+                continue
+            # Своя (отрицательная) серия уступает коллекции TMDB
+            if sid and not (replace_local and sid < 0):
+                continue
+            movie["series"] = {"id": target["id"], "name": target.get("name") or ""}
+            movie.pop("series_checked", None)
+            assigned += 1
+    return assigned
+
+
+def backfill_series_kp(movies, limit):
+    """Дозаполняет серии по связям Кинопоиска.
+
+    Один запрос отдаёт всю франшизу, поэтому порядок проверки такой: сначала
+    карточки, у которых в каталоге есть однофамильцы по названию (не больше
+    двух на франшизу — остальные уже накрыты), потом фильмы без серии, потом
+    уже с серией на уточнение состава. Успешные ответы кэшируются в
+    data/series_kp_state.json и больше не запрашиваются.
+    """
+    relations, names = load_series_kp_state()
+    assigned = apply_series_relations(movies, relations, names)
+    if limit <= 0 or not KPU_API_KEYS:
+        if assigned:
+            print(f"серии КП: проставлено {assigned} карточкам (из кэша связей)")
+        return
+
+    # Сколько карточек в «однофамильной» группе ещё без серии: запрос одной
+    # части закрывает всю группу, поэтому начинаем с самых больших.
+    title_counts, title_missing = {}, {}
+    for movie in movies:
+        key = series_title_key(movie.get("title"))
+        if not key:
+            continue
+        title_counts[key] = title_counts.get(key, 0) + 1
+        if not series_of(movie):
+            title_missing[key] = title_missing.get(key, 0) + 1
+
+    todo = []
+    for movie in movies:
+        kp_id = movie.get("kp_id")
+        if not kp_id or kp_id in relations:
+            continue
+        key = series_title_key(movie.get("title"))
+        if key and title_counts.get(key, 0) > 1 and title_missing.get(key):
+            priority = 0
+            weight = -title_missing.get(key, 0)
+        elif not series_of(movie):
+            priority = 1
+            weight = 0
+        else:
+            priority = 2
+            weight = 0
+        todo.append((priority, weight, -(movie.get("popularity") or 0), movie["id"], movie))
+    todo.sort(key=lambda item: item[:4])
+
+    picked = []
+    per_title = {}
+    for priority, _, _, _, movie in todo:
+        if priority == 0:
+            key = series_title_key(movie.get("title"))
+            per_title[key] = per_title.get(key, 0) + 1
+            if per_title[key] > 2:
+                continue
+        picked.append(movie)
+        if len(picked) >= limit:
+            break
+
+    checked = 0
+    errors = 0
+    was_empty = {m["id"]: not series_of(m) for m in picked}
+    for movie in picked:
+        if not KPU_POOL.available():
+            print("  КП-Unofficial: бюджет запросов исчерпан, серии отложены")
+            break
+        # Сосед по франшизе уже отдал связи, и серия у карточки появилась —
+        # второй запрос по ней ничего не добавит
+        if was_empty.get(movie["id"]) and series_of(movie):
+            continue
+        related = kp_series_relations(movie["kp_id"])
+        if related is None:
+            errors += 1
+            if errors >= 5:
+                print("  КП-Unofficial: связи сиквелов не отдаются — серии отложены")
+                break
+            continue
+        errors = 0
+        relations[movie["kp_id"]] = sorted(related)
+        for fid, pair in related.items():
+            names.setdefault(fid, pair)
+        checked += 1
+        # Связи одной части накрывают соседние: раскладываем по ходу, чтобы
+        # не тратить запросы на карточки, которым серия уже досталась
+        if checked % 20 == 0:
+            assigned += apply_series_relations(movies, relations, names)
+            print(f"серии КП: проверено {checked}, серий проставлено {assigned}")
+
+    assigned += apply_series_relations(movies, relations, names)
+    save_series_kp_state(relations, names)
+    print(f"серии КП: проверено {checked} карточек, серия проставлена {assigned}")
 
 
 def get_kp_unofficial(title, year, original_title="", director="", imdb_id=""):
@@ -1509,6 +1876,15 @@ def build_catalog():
         for k in ("trailer_vk", "trailer_rutube"):
             if o.get(k) and not m.get(k):
                 m[k] = o[k]
+        # Серия приходит только из деталей TMDB, а для карточек, которые уже
+        # в каталоге, детали повторно не запрашиваются. Без переноса серия
+        # и отметка «коллекции нет» терялись при каждой пересборке — из-за
+        # этого один и тот же популярный фильм каждый прогон занимал место
+        # в доборе серий, а архив до проверки не доходил.
+        if not series_of(m) and series_of(o):
+            m["series"] = o["series"]
+        if not series_of(m) and o.get("series_checked"):
+            m["series_checked"] = True
 
     # Архив: фильмы из вчерашней базы, которые больше не входят в списки TMDB
     current_ids = {m["id"] for m in movies_raw}
@@ -1568,6 +1944,10 @@ def build_catalog():
         else:
             kp_mark(kp_state, m, "not_found")
         time.sleep(0.3)
+
+    # Серии по связям Кинопоиска — раньше фактов и кадров: блок «Серия»
+    # виден на странице фильма, а факт и кадр — украшение, их добор подождёт.
+    backfill_series_kp(movies_raw, SERIES_KP_LIMIT)
 
     # Факты и резервные данные: если id Кинопоиска уже известен,
     # не тратим запрос на поиск.
