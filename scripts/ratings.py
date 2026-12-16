@@ -1,8 +1,9 @@
 """Достоверность оценок: сырому vote_average TMDB без голосов не верим.
 
 Сайт и приложение скрывают оценку при rating <= 0, поэтому недостоверную
-оценку достаточно погасить нулём — формат данных не меняется. Оценки
-Кинопоиска и IMDb проверяются своими правилами и не пересчитываются.
+оценку достаточно погасить нулём — формат данных не меняется. ★ — это
+только рейтинг TMDB, оценка Кинопоиска проверяется своими правилами
+(по подтверждённому kp_id) и не пересчитывается.
 """
 
 from datetime import date
@@ -12,7 +13,6 @@ MIN_VOTES = 50
 
 # Источники, которые не трогаем: у них своя шкала и свои проверки
 PROTECTED_SOURCES = ("kp",)
-PROTECTED_RATING_SOURCES = ("imdb",)
 
 
 def movie_year(movie):
@@ -35,8 +35,6 @@ def rating_trusted(movie, current_year=None):
     if not movie.get("rating"):
         return True
     if movie.get("source") in PROTECTED_SOURCES:
-        return True
-    if movie.get("rating_source") in PROTECTED_RATING_SOURCES:
         return True
     votes = movie.get("vote_count")
     if votes is None:

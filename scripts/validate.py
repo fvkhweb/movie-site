@@ -95,6 +95,11 @@ def check_movie(movie, ids, current_year):
         elif not (low <= value <= high):
             error(f"{mid}: {field}={value} вне {low}..{high}")
 
+    if movie.get("kp_rating") and not movie.get("kp_id"):
+        warn(f"{mid}: KP-рейтинг без kp_id — неподтверждённый")
+    if movie.get("rating_source") == "imdb":
+        warn(f"{mid}: ★ с рейтингом IMDb — должен быть только TMDB")
+
     popularity = movie.get("popularity")
     if popularity is not None and (not isinstance(popularity, (int, float)) or popularity < 0):
         error(f"{mid}: popularity={popularity!r}")

@@ -60,7 +60,7 @@ fun formatSyncCode(code: String): String =
 
 enum class SortType(val label: String) {
     POPULARITY("Популярные"),
-    RATING("Рейтинг TMDB"),
+    RATING("По рейтингу"),
     KP_RATING("Рейтинг КП"),
     YEAR_DESC("Новые"),
     YEAR_ASC("Старые"),

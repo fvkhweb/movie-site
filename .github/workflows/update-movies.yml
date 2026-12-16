@@ -72,7 +72,10 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           POISKKINO_API_KEY: ${{ secrets.POISKKINO_API_KEY }}
           KP_UNOFFICIAL_API_KEY: ${{ secrets.KP_UNOFFICIAL_API_KEY }}
-          KP_AUDIT_LIMIT: ${{ inputs.audit_limit || '100' }}
+          KP_AUDIT_LIMIT: ${{ inputs.audit_limit || '120' }}
+          # Архивные карточки с подменой ★ на IMDb: переводим на рейтинг TMDB
+          # (vote_average + vote_count) по id фильма, без сторонних API.
+          TMDB_RATING_BACKFILL_LIMIT: "1500"
           # Дозаполняем series у архивных карточек, у которых коллекция TMDB
           # появилась позже первого импорта («Мальчишник 2», «Мачо и ботан 2»).
           # Проверка идёт по популярности, 1200 карточек за прогон: ~5 ночей на

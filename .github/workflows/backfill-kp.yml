@@ -1,0 +1,59 @@
+name: Backfill KP ratings
+
+# Отдельный контур: постепенно добавляет рейтинги Кинопоиска карточкам,
+# у которых их нет, и ищет подтверждённый kp_id для фильмов без него.
+# Ежедневный update-movies.yml не трогает.
+
+on:
+  schedule:
+    # 18:30 МСК — после дневного окна недоступности Kinopoisk Unofficial.
+    - cron: "30 15 * * *"
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Сколько карточек обработать за прогон"
+        required: false
+        default: "120"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-update
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r scripts/requirements.txt
+      - name: Backfill KP
+        run: python scripts/backfill_kp.py
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          POISKKINO_API_KEY: ${{ secrets.POISKKINO_API_KEY }}
+          KP_UNOFFICIAL_API_KEY: ${{ secrets.KP_UNOFFICIAL_API_KEY }}
+          KP_BACKFILL_LIMIT: ${{ inputs.limit || '120' }}
+      - name: Validate data
+        run: python scripts/validate.py
+      - run: python scripts/bump_assets.py
+      - name: Generate film pages
+        run: python scripts/generate_pages.py
+      - name: Commit KP backfill
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add -A
+          git commit -m "backfill kp ratings" || exit 0
+          for attempt in 1 2 3; do
+            if git pull --rebase origin "${GITHUB_REF_NAME:-main}" && git push; then
+              exit 0
+            fi
+            echo "push не прошёл (попытка $attempt), повтор через 5 с"
+            sleep 5
+          done
+          exit 1

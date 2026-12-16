@@ -62,6 +62,11 @@ KPU_RATE_TIMES = []
 # серии, хотя части у них есть. 0 — не дозаполнять.
 SERIES_BACKFILL_LIMIT = int(os.environ.get("SERIES_BACKFILL_LIMIT", "0"))
 
+# Сколько архивных карточек за прогон перевести со старой оценки IMDb на TMDB.
+# Импорт по десятилетиям раньше подменял rating на IMDb из OMDb — теперь ★
+# должен быть только из TMDB. 0 — не дозаполнять.
+TMDB_RATING_BACKFILL_LIMIT = int(os.environ.get("TMDB_RATING_BACKFILL_LIMIT", "0"))
+
 # Добор серий по связям Кинопоиска (сиквелы/приквелы). TMDB держит часть
 # франшиз разбитой на несколько коллекций или не собрал их вовсе («Форсаж»
 # 1–6, «Парк юрского периода» 2–3, «Бетховен» 3–5), а Кинопоиск связывает
@@ -472,6 +477,7 @@ def enrich_movie(m):
         "release_date": release,
         "director": director,
         "rating": round(details.get("vote_average") or 0, 1),
+        "rating_source": "tmdb",
         "vote_count": details.get("vote_count") or 0,
         "series": (
             {"id": collection.get("id"), "name": collection.get("name") or ""}
@@ -534,6 +540,39 @@ def backfill_series(movies, limit):
                 movie["series_checked"] = True
     tail = f", без ответа TMDB — {failed}" if failed else ""
     print(f"серии: коллекция нашлась у {found} из {len(todo)} карточек{tail}")
+
+
+def backfill_tmdb_ratings(movies, limit):
+    """Переводит ★-рейтинг архивных карточек с IMDb на TMDB.
+
+    Импорт по десятилетиям раньше подменял rating на оценку IMDb из OMDb.
+    Теперь ★ — только TMDB, поэтому для таких карточек заново берём
+    vote_average и vote_count из деталей TMDB. imdb_rating остаётся в данных.
+    """
+    if limit <= 0:
+        return
+    todo = [m for m in movies if m.get("rating_source") == "imdb"]
+    if not todo:
+        return
+    todo.sort(key=lambda m: (-(m.get("popularity") or 0), m["id"]))
+    todo = todo[:limit]
+    updated = 0
+    failed = 0
+    with ThreadPoolExecutor(max_workers=API_WORKERS) as ex:
+        futures = {ex.submit(tmdb_get, f"/movie/{m['id']}"): m for m in todo}
+        for future in as_completed(futures):
+            movie = futures[future]
+            details = future.result()
+            if details is None:
+                # Сеть/лимит TMDB — оставляем карточку на следующий прогон.
+                failed += 1
+                continue
+            movie["rating"] = round(details.get("vote_average") or 0, 1)
+            movie["vote_count"] = details.get("vote_count") or 0
+            movie["rating_source"] = "tmdb"
+            updated += 1
+    tail = f", без ответа TMDB — {failed}" if failed else ""
+    print(f"рейтинги TMDB: обновлено {updated} из {len(todo)} карточек{tail}")
 
 
 # ── Серии по связям Кинопоиска ─────────────────────────────────
@@ -1402,8 +1441,14 @@ def audit_kp_matches(movies, state, limit):
     if limit <= 0 or not KPU_POOL.available():
         return
     candidates = [m for m in movies if any(m.get(f) for f in KP_CLEAR_FIELDS)]
-    # Сначала записи с id: их проверка дешевле и надёжнее.
-    candidates.sort(key=lambda m: (0 if m.get("kp_id") else 1, -(m.get("popularity") or 0)))
+    # Сначала неподтверждённые оценки (kp_rating без kp_id) — именно они могут
+    # врать; затем записи с id: их проверка дешевле и надёжнее.
+    candidates.sort(
+        key=lambda m: (
+            0 if (m.get("kp_rating") and not m.get("kp_id")) else 1 if m.get("kp_id") else 2,
+            -(m.get("popularity") or 0),
+        )
+    )
     checked = kept = cleared = 0
     for m in candidates:
         if checked >= limit or not KPU_POOL.available():
@@ -2417,6 +2462,8 @@ def build_catalog():
 
     # «Похожее» ссылается только на фильмы каталога, иначе блок пустует
     backfill_series(movies, SERIES_BACKFILL_LIMIT)
+    # ★ — только рейтинг TMDB: архивные карточки с подменой на IMDb переводим
+    backfill_tmdb_ratings(movies, TMDB_RATING_BACKFILL_LIMIT)
     # cast ещё внутри карточек (в cast.json он разложится ниже) — общие актёры
     # помогают «Похожему» не превращаться в случайный топ жанра.
     repair_similar(movies, {m["id"]: m.get("cast") for m in movies})

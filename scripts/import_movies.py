@@ -409,9 +409,8 @@ def apply_omdb(movies, budget):
         rating = data.get("imdbRating")
         if rating and rating != "N/A":
             try:
+                # IMDb храним отдельно: ★ на сайте — только рейтинг TMDB.
                 movie["imdb_rating"] = round(float(rating), 1)
-                movie["rating"] = movie["imdb_rating"]
-                movie["rating_source"] = "imdb"
             except (TypeError, ValueError):
                 pass
         if not movie.get("description_en"):
