@@ -33,6 +33,10 @@
    только из `app/`, проверяет его и копирует в `Downloads`. Путь
    `android/app/build/outputs/apk/...` — это временные файлы Gradle, а не раздача:
    оттуда ничего не отдаём и никому не называем.
+10. **После любого изменения Android-приложения обязательно запусти эмулятор
+    с окном** (без `-no-window`), установи туда свежую debug-сборку и оставь
+    эмулятор открытым — человек проверяет приложение сам. Не отчитывайся о
+    готовности, пока эмулятор с обновлённым приложением не запущен.
 
 ## Карта репозитория
 
@@ -189,9 +193,13 @@ Debug-сборка имеет `versionName` с суффиксом `-debug` и п
 
 ```powershell
 $sdk = "$env:LOCALAPPDATA\Android\Sdk"
-& "$sdk\emulator\emulator.exe" -avd "Medium_Phone_API_37.0" -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+& "$sdk\emulator\emulator.exe" -avd "Medium_Phone_API_37.0" -no-audio -no-boot-anim -gpu swiftshader_indirect
 & "$sdk\platform-tools\adb.exe" install -r app\build\outputs\apk\debug\app-debug.apk
 ```
+
+Для проверки человеком эмулятор запускается **с окном** (без `-no-window`) и
+остаётся открытым. `-no-window` допустим только для служебных прогонов, когда
+человек явно попросил не показывать окно.
 
 Координаты для тапов брать из `adb shell uiautomator dump` (реальные пиксели 1080×2400),
 а не из скриншотов — они масштабируются.

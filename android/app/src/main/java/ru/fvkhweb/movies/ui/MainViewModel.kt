@@ -60,7 +60,7 @@ fun formatSyncCode(code: String): String =
 
 enum class SortType(val label: String) {
     POPULARITY("Популярные"),
-    RATING("По рейтингу"),
+    RATING("Рейтинг"),
     KP_RATING("Рейтинг КП"),
     YEAR_DESC("Новые"),
     YEAR_ASC("Старые"),
@@ -144,6 +144,13 @@ class MainViewModel(
 
     /** Избранное в порядке добавления: свежие сверху. */
     val favoriteOrder: StateFlow<List<Long>> = favoritesStore.order.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        emptyList(),
+    )
+
+    /** Просмотренное в порядке отметки: свежие сверху. */
+    val watchedOrder: StateFlow<List<Long>> = favoritesStore.watchedOrder.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000),
         emptyList(),
@@ -417,6 +424,7 @@ class MainViewModel(
             // Сначала порядок старых избранных, потом синхронизация: иначе обмен
             // отправит нулевые метки и перезапишет только что проставленные.
             favoritesStore.backfillLegacyOrder()
+            favoritesStore.backfillWatchedOrder()
             val saved = favoritesStore.code.first()
             _syncCode.value = saved
             _syncStatus.value = if (saved == null) SyncStatus.OFF else SyncStatus.IDLE

@@ -11,8 +11,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -24,6 +27,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -73,6 +78,7 @@ fun HomeScreen(
     viewModel: MainViewModel,
     onOpenMovie: (Long) -> Unit,
     onOpenCatalog: () -> Unit,
+    onOpenSearch: () -> Unit,
     onOpenRail: (String) -> Unit,
 ) {
     val state by viewModel.catalog.collectAsState()
@@ -171,6 +177,10 @@ fun HomeScreen(
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             HomeHeader(refreshing = state.refreshing, offline = state.offline)
+        }
+
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            HomeSearchBar(onClick = onOpenSearch)
         }
 
         if (featured != null) {
@@ -287,6 +297,26 @@ private fun HomeHeader(refreshing: Boolean, offline: Boolean) {
             color = White,
             modifier = Modifier.padding(top = 10.dp),
         )
+    }
+}
+
+@Composable
+private fun HomeSearchBar(onClick: () -> Unit) {
+    val shape = RoundedCornerShape(9.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .clip(shape)
+            .background(Color(0xFF10141B))
+            .border(1.dp, Line, shape)
+            .clickScale(scaleDown = 0.98f, onClick = onClick)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.Search, contentDescription = null, tint = Muted, modifier = Modifier.size(17.dp))
+        Spacer(Modifier.width(10.dp))
+        Text("Поиск фильмов и сериалов…", style = AppText.body, color = Color(0xFF667080))
     }
 }
 

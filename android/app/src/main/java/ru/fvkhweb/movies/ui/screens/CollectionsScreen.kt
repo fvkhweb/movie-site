@@ -101,7 +101,6 @@ fun CollectionsScreen(
     onOpenCollection: (String) -> Unit,
     onOpenMyCollection: (String) -> Unit,
     onOpenPublished: (String) -> Unit,
-    onOpenAuthor: (String) -> Unit,
 ) {
     val state by viewModel.catalog.collectAsState()
     val mine by viewModel.userCollections.collectAsState()
@@ -139,7 +138,6 @@ fun CollectionsScreen(
                     onOpenMine = { scope.launch { pager.animateScrollToPage(1) } },
                     compact = compact,
                     onImpression = { item -> if (seenInFeed.add(item.id)) viewModel.markViewed(item) },
-                    onOpenAuthor = onOpenAuthor,
                 )
             } else {
                 MyCollections(
@@ -259,7 +257,6 @@ private fun CommonCollections(
     onOpenMine: () -> Unit,
     compact: Boolean,
     onImpression: (FeedCollection) -> Unit,
-    onOpenAuthor: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val hints = remember { context.getSharedPreferences(HINTS, Context.MODE_PRIVATE) }
@@ -446,7 +443,6 @@ private fun CommonCollections(
                 },
                 onOpenMovie = onOpenMovie,
                 compact = compact,
-                onAuthor = { onOpenAuthor(row.author) },
             )
         }
 
@@ -525,7 +521,6 @@ private fun CollectionRowView(
     onOpen: () -> Unit,
     onOpenMovie: (Long) -> Unit,
     compact: Boolean,
-    onAuthor: () -> Unit,
 ) {
     val movies = row.movieIds.mapNotNull { moviesById[it] }
     Column(Modifier.staggerReveal(index = 1, duration = 260)) {
@@ -550,9 +545,7 @@ private fun CollectionRowView(
                 },
                 style = AppText.meta,
                 color = if (row.service) Muted else Blue2,
-                modifier = Modifier
-                    .padding(top = 4.dp)
-                    .then(if (row.service) Modifier else Modifier.clickable(onClick = onAuthor)),
+                modifier = Modifier.padding(top = 4.dp),
             )
             if (row.description.isNotBlank()) {
                 Text(

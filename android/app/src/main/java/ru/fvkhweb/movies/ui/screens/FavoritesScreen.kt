@@ -76,6 +76,7 @@ fun FavoritesScreen(
 ) {
     val state by viewModel.catalog.collectAsState()
     val favoriteOrder by viewModel.favoriteOrder.collectAsState()
+    val watchedOrder by viewModel.watchedOrder.collectAsState()
     val watched by viewModel.watched.collectAsState()
     val pendingRemovals by viewModel.pendingFavoriteRemovals.collectAsState()
     val compact by viewModel.compactGrid.collectAsState()
@@ -93,8 +94,8 @@ fun FavoritesScreen(
     val want = remember(favoriteOrder, watched, state.moviesById) {
         favoriteOrder.filter { it !in watched }.mapNotNull { state.moviesById[it] }
     }
-    val seen = remember(favoriteOrder, watched, state.moviesById) {
-        favoriteOrder.filter { it in watched }.mapNotNull { state.moviesById[it] }
+    val seen = remember(watchedOrder, watched, state.moviesById) {
+        watchedOrder.filter { it in watched }.mapNotNull { state.moviesById[it] }
     }
 
     Box(Modifier.fillMaxSize().background(Bg)) {
@@ -278,17 +279,17 @@ private fun PendingRemovalNote(count: Int, onUndo: () -> Unit) {
     }
 }
 
-/** Сортировка списка избранного. «Новые/Старые» — по дате добавления в избранное. */
+/**
+ * Сортировка списков «Избранное» и «Просмотрено» — как на сайте:
+ * «Сначала новые» / «Сначала старые» по дате добавления (для просмотренного —
+ * по дате отметки «просмотрено»). Исходный порядок задаёт хранилище.
+ */
 private enum class FavoriteSort(val label: String) {
-    NEW("Новые"),
-    OLD("Старые"),
-    YEAR("По году"),
-    RATING("По рейтингу");
+    NEW("Сначала новые"),
+    OLD("Сначала старые");
 
     fun apply(items: List<Movie>): List<Movie> = when (this) {
         NEW -> items
         OLD -> items.reversed()
-        YEAR -> items.sortedByDescending { it.year?.toIntOrNull() ?: 0 }
-        RATING -> items.sortedByDescending { it.rating ?: 0.0 }
     }
 }

@@ -71,6 +71,24 @@ class FavoritesStore(private val context: Context) {
             .map { it.first }
     }
 
+    /** Порядок просмотренного: последние отмеченные — первыми, как на сайте. */
+    val watchedOrder: Flow<List<Long>> = data.map { prefs ->
+        val map = readMap(prefs)
+        val keys = map.keys()
+        val items = ArrayList<Pair<Long, Long>>()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            if (!key.startsWith(WATCHED_PREFIX)) continue
+            val value = map.optJSONArray(key) ?: continue
+            if (value.optInt(1) != 1) continue
+            val id = key.removePrefix(WATCHED_PREFIX).toLongOrNull() ?: continue
+            items.add(id to value.optLong(0, 0L))
+        }
+        items
+            .sortedWith(compareByDescending<Pair<Long, Long>> { it.second }.thenByDescending { it.first })
+            .map { it.first }
+    }
+
     /** Отметки «просмотрено»: подмножество избранного, как на сайте. */
     val watched: Flow<Set<Long>> = data.map { prefs ->
         val map = readMap(prefs)
@@ -116,6 +134,34 @@ class FavoritesStore(private val context: Context) {
                 prefs[mapKey] = JSONObject().put("v", 1).put("m", map).toString()
             }
             prefs[backfilledKey] = true
+        }
+    }
+
+    /**
+     * Старые отметки «просмотрено» без метки времени (пришли из синхронизации
+     * или старых версий) получают синтетический порядок, чтобы сортировка
+     * «Просмотрено» не сваливала их в кучу — как на сайте.
+     */
+    suspend fun backfillWatchedOrder() {
+        context.favoritesDataStore.edit { prefs ->
+            val map = readMap(prefs)
+            val keys = map.keys()
+            var changed = false
+            var index = 0
+            while (keys.hasNext()) {
+                val key = keys.next()
+                if (!key.startsWith(WATCHED_PREFIX)) continue
+                val value = map.optJSONArray(key) ?: continue
+                if (value.optInt(1) != 1) continue
+                if (value.optLong(0, 0L) <= 0L) {
+                    map.put(key, JSONArray().put(LEGACY_ORDER_BASE + index).put(1))
+                    changed = true
+                }
+                index++
+            }
+            if (changed) {
+                prefs[mapKey] = JSONObject().put("v", 1).put("m", map).toString()
+            }
         }
     }
 

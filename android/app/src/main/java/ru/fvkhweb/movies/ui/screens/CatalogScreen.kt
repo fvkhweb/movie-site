@@ -59,11 +59,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -106,19 +110,31 @@ import ru.fvkhweb.movies.ui.theme.Panel
 import ru.fvkhweb.movies.ui.theme.Soft
 import ru.fvkhweb.movies.ui.theme.White
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
 fun CatalogScreen(
     viewModel: MainViewModel,
     onOpenMovie: (Long) -> Unit,
     onOpenPerson: (String) -> Unit,
     onOpenDirector: (String) -> Unit,
+    focusSearch: Boolean = false,
+    onSearchFocused: () -> Unit = {},
 ) {
     val state by viewModel.catalog.collectAsState()
     val filters by viewModel.filters.collectAsState()
     val filtered by viewModel.filtered.collectAsState()
     val favorites by viewModel.favorites.collectAsState()
     val compactMode by viewModel.compactGrid.collectAsState()
+
+    val keyboard = LocalSoftwareKeyboardController.current
+    val searchFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(focusSearch) {
+        if (focusSearch) {
+            searchFocusRequester.requestFocus()
+            keyboard?.show()
+            onSearchFocused()
+        }
+    }
 
     val compact = compactMode
 
@@ -267,6 +283,7 @@ fun CatalogScreen(
             SearchField(
                 value = filters.query,
                 onValueChange = viewModel::setQuery,
+                focusRequester = searchFocusRequester,
                 modifier = Modifier.padding(top = 14.dp),
             )
 
@@ -753,6 +770,7 @@ private fun SearchField(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     placeholder: String = "Фильм, актёр или режиссёр…",
+    focusRequester: FocusRequester? = null,
 ) {
     val shape = RoundedCornerShape(9.dp)
     var focused by remember { mutableStateOf(false) }
@@ -770,6 +788,7 @@ private fun SearchField(
         modifier = modifier
             .fillMaxWidth()
             .height(48.dp)
+            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { focused = it.isFocused },
         decorationBox = { inner ->
             Row(

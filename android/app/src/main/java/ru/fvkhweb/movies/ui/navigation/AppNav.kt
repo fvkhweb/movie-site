@@ -199,6 +199,7 @@ fun MoviesApp(viewModel: MainViewModel, container: AppContainer, movieEvents: Fl
 
     // Избранное: снятые сердечки применяются, когда человек уходит с раздела.
     // Переход в карточку фильма — не выход: вернувшись, он увидит тот же список.
+    var focusCatalogSearch by remember { mutableStateOf(false) }
     var previousRoute by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(currentRoute) {
         val leftFavorites = previousRoute == Routes.FAVORITES &&
@@ -257,6 +258,10 @@ fun MoviesApp(viewModel: MainViewModel, container: AppContainer, movieEvents: Fl
                     viewModel = viewModel,
                     onOpenMovie = { navController.navigate(Routes.movie(it)) },
                     onOpenCatalog = { navController.navigateTab(Routes.CATALOG) },
+                    onOpenSearch = {
+                        focusCatalogSearch = true
+                        navController.navigateTab(Routes.CATALOG)
+                    },
                     onOpenRail = { type -> navController.navigate(Routes.rail(type)) },
                 )
             }
@@ -266,6 +271,8 @@ fun MoviesApp(viewModel: MainViewModel, container: AppContainer, movieEvents: Fl
                     onOpenMovie = { navController.navigate(Routes.movie(it)) },
                     onOpenPerson = { navController.navigate(Routes.person(it)) },
                     onOpenDirector = { navController.navigate(Routes.director(it)) },
+                    focusSearch = focusCatalogSearch,
+                    onSearchFocused = { focusCatalogSearch = false },
                 )
             }
             composable(Routes.GENRES) {
@@ -278,7 +285,6 @@ fun MoviesApp(viewModel: MainViewModel, container: AppContainer, movieEvents: Fl
                     onOpenCollection = { navController.navigate(Routes.collection(it)) },
                     onOpenMyCollection = { navController.navigate(Routes.myCollection(it)) },
                     onOpenPublished = { navController.navigate(Routes.published(it)) },
-                    onOpenAuthor = { navController.navigate(Routes.author(it)) },
                 )
             }
             composable(Routes.FAVORITES) {
