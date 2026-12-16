@@ -126,6 +126,30 @@
   );
 })();
 
+/* Кнопка «Информация» на статической странице фильма: бюджет, сборы, награды. */
+(() => {
+  const button = document.querySelector("[data-info-open]");
+  const modal = document.getElementById("movieInfoModal");
+  if (!button || !modal) return;
+
+  const close = () => {
+    modal.hidden = true;
+    document.removeEventListener("keydown", onKey);
+  };
+  const onKey = (event) => {
+    if (event.key === "Escape") close();
+  };
+  button.addEventListener("click", () => {
+    modal.hidden = false;
+    document.addEventListener("keydown", onKey);
+    modal.querySelector(".info-close")?.focus();
+  });
+  modal.addEventListener("click", (event) => {
+    if (event.target === modal) close();
+  });
+  modal.querySelector(".info-close")?.addEventListener("click", close);
+})();
+
 /* Трейлер на статической странице фильма: в каталоге он открывается поверх
    кадра, поэтому здесь повторяем то же поведение. Ссылка остаётся рабочей
    без JS — тогда ролик откроется на внешнем сайте. */

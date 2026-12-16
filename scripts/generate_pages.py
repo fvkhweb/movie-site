@@ -342,7 +342,7 @@ def page_shell(page_title, description, url, body, assets=None, analytics_src="/
 
   <script src="/effects.js?v={effects_js_v}" defer></script>
   <script src="/newyear.js?v={newyear_js_v}" defer></script>
-  <script src="/film.js?v=4" defer></script>
+  <script src="/film.js?v=5" defer></script>
   <script src="/navfx.js?v={navfx_js_v}" defer></script>
   <script src="{analytics_src}" defer></script>
 </body>
@@ -740,6 +740,90 @@ def runtime_label(minutes):
     return f"{hours} ч" if hours else f"{rest} мин"
 
 
+def format_money(value, currency):
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return ""
+    if number <= 0:
+        return ""
+    signs = {"USD": "$", "EUR": "€", "RUB": "₽", "GBP": "£", "UAH": "₴", "KZT": "₸"}
+    code = str(currency or "").strip().upper()
+    digits = f"{int(round(number)):,}".replace(",", " ")
+    if code in signs:
+        return f"{digits} {signs[code]}"
+    return f"{digits} {text(code)}" if code else digits
+
+
+def movie_info_modal_html(movie):
+    """Кнопка и модалка «Информация»: бюджет, сборы, награды."""
+    box = movie.get("box_office") or {}
+    rows = []
+    for label, key in (
+        ("Бюджет", "budget"),
+        ("Сборы в мире", "world"),
+        ("Сборы в США", "usa"),
+        ("Сборы в России", "russia"),
+    ):
+        amount = format_money(box.get(key), box.get(f"{key}_currency"))
+        if amount:
+            rows.append(
+                f'<div class="info-row"><span>{label}</span><b>{amount}</b></div>'
+            )
+    awards = [a for a in (movie.get("awards") or []) if isinstance(a, dict) and a.get("name")]
+    wins = sum(1 for a in awards if a.get("win"))
+    nominations = len(awards) - wins
+    awards_html = ""
+    if awards:
+        items = []
+        for award in awards:
+            cls = "is-win" if award.get("win") else ""
+            mark = "★" if award.get("win") else "☆"
+            nomination = (
+                f'<span class="info-award-nom"> — {text(award["nomination"])}</span>'
+                if award.get("nomination") else ""
+            )
+            year = (
+                f'<span class="info-award-year">{text(str(award["year"]))}</span>'
+                if award.get("year") else ""
+            )
+            items.append(
+                f'<li class="{cls}"><span class="info-award-mark" aria-hidden="true">{mark}</span>'
+                f'<div><b>{text(award["name"])}</b>{nomination}{year}</div></li>'
+            )
+        meta_parts = []
+        if wins:
+            meta_parts.append(f"Побед: {wins}")
+        if nominations:
+            meta_parts.append(f"Номинаций: {nominations}")
+        awards_html = (
+            '<h3>Награды и номинации</h3>'
+            f'<div class="info-awards-meta">{text(" · ".join(meta_parts))}</div>'
+            f'<ul class="info-awards">{"".join(items)}</ul>'
+        )
+    if not rows and not awards_html:
+        return "", ""
+    body = '<div class="info-body">'
+    if rows:
+        body += f'<h3>Бюджет и сборы</h3><div class="info-rows">{"".join(rows)}</div>'
+    body += awards_html + "</div>"
+    button = (
+        f'<button class="movie-action info-btn" type="button" data-info-open="1">Информация</button>'
+    )
+    title = text((movie.get("title") or "").strip())
+    year = movie.get("year") or ""
+    year_html = f' <span>({text(str(year))})</span>' if year else ""
+    modal = (
+        '<div class="info-modal" id="movieInfoModal" hidden>'
+        '<div class="info-dialog" role="dialog" aria-modal="true" aria-labelledby="movieInfoTitle">'
+        '<button type="button" class="info-close" aria-label="Закрыть информацию" title="Закрыть">✕</button>'
+        '<h2 id="movieInfoTitle">Информация о фильме</h2>'
+        f'<div class="info-film-title">{title}{year_html}</div>'
+        f'{body}</div></div>'
+    )
+    return button, modal
+
+
 def render(movie, genre_names, movies_by_id, series_items, movie_collections=(), cast=(), assets=None):
     """Страница фильма в оформлении сайта: шапка, постер, метаданные, актёры.
 
@@ -809,6 +893,7 @@ def render(movie, genre_names, movies_by_id, series_items, movie_collections=(),
         if trailer_url
         else ""
     )
+    info_button_html, info_modal_html = movie_info_modal_html(movie)
 
     cast_cards = []
     for person in list(cast)[:12]:
@@ -993,6 +1078,7 @@ def render(movie, genre_names, movies_by_id, series_items, movie_collections=(),
         <div class="movie-actions">
           <button class="fav-btn" data-fav="{mid}" type="button" title="В избранное" aria-label="В избранное" aria-pressed="false">{HEART_SVG}<span>В избранное</span></button>
           {trailer_html}
+          {info_button_html}
           <button class="movie-action" type="button" data-share-link="{text(share_url)}">Поделиться</button>
         </div>
       </div>
@@ -1021,6 +1107,8 @@ def render(movie, genre_names, movies_by_id, series_items, movie_collections=(),
     </div>
   </footer>
 
+  {info_modal_html}
+
   <nav class="tabbar" aria-label="Навигация">
     <a href="/"><span>⌂</span>Главная</a>
     <a href="/catalog/"><span>▤</span>Каталог</a>
@@ -1031,7 +1119,7 @@ def render(movie, genre_names, movies_by_id, series_items, movie_collections=(),
 
   <script src="/effects.js?v={effects_js_v}" defer></script>
   <script src="/newyear.js?v={newyear_js_v}" defer></script>
-  <script src="/film.js?v=4" defer></script>
+  <script src="/film.js?v=5" defer></script>
   <script src="/navfx.js?v={navfx_js_v}" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>

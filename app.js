@@ -2553,6 +2553,112 @@ function collectionCover(c) {
   return { src: `posters/collections/${c.id}.webp`, fallback };
 }
 
+function formatMoney(value, currency) {
+  const num = Number(value);
+  if (!Number.isFinite(num) || num <= 0) return "";
+  const signs = { USD: "$", EUR: "€", RUB: "₽", GBP: "£", UAH: "₴", KZT: "₸" };
+  const code = String(currency || "").trim().toUpperCase();
+  const digits = String(Math.round(num)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  if (signs[code]) return `${digits} ${signs[code]}`;
+  return code ? `${digits} ${escapeHtml(code)}` : digits;
+}
+
+function movieHasInfo(m) {
+  const box = m.box_office || {};
+  return Boolean(
+    Object.keys(box).some((k) => !k.endsWith("_currency") && Number(box[k]) > 0) ||
+      (Array.isArray(m.awards) && m.awards.length)
+  );
+}
+
+function movieInfoBodyHtml(m) {
+  const box = m.box_office || {};
+  const rows = [
+    ["Бюджет", box.budget, box.budget_currency],
+    ["Сборы в мире", box.world, box.world_currency],
+    ["Сборы в США", box.usa, box.usa_currency],
+    ["Сборы в России", box.russia, box.russia_currency],
+  ]
+    .map(([label, value, currency]) => {
+      const text = formatMoney(value, currency);
+      return text
+        ? `<div class="info-row"><span>${label}</span><b>${text}</b></div>`
+        : "";
+    })
+    .join("");
+  const awards = Array.isArray(m.awards) ? m.awards : [];
+  const wins = awards.filter((a) => a && a.win).length;
+  const nominations = awards.length - wins;
+  const awardsHtml = awards.length
+    ? `<h3>Награды и номинации</h3>` +
+      `<div class="info-awards-meta">` +
+      [
+        wins ? `Побед: ${wins}` : "",
+        nominations ? `Номинаций: ${nominations}` : "",
+      ]
+        .filter(Boolean)
+        .join(" · ") +
+      `</div>` +
+      `<ul class="info-awards">` +
+      awards
+        .map(
+          (a) =>
+            `<li class="${a.win ? "is-win" : ""}">` +
+            `<span class="info-award-mark" aria-hidden="true">${a.win ? "★" : "☆"}</span>` +
+            `<div><b>${escapeHtml(a.name || "")}</b>` +
+            (a.nomination ? `<span class="info-award-nom"> — ${escapeHtml(a.nomination)}</span>` : "") +
+            (a.year ? `<span class="info-award-year">${escapeHtml(String(a.year))}</span>` : "") +
+            `</div></li>`
+        )
+        .join("") +
+      `</ul>`
+    : "";
+  if (!rows && !awardsHtml) return "";
+  return `<div class="info-body">${rows ? `<h3>Бюджет и сборы</h3><div class="info-rows">${rows}</div>` : ""}${awardsHtml}</div>`;
+}
+
+let closeInfoModalHandler = null;
+
+function closeMovieInfo() {
+  if (closeInfoModalHandler) {
+    closeInfoModalHandler();
+    closeInfoModalHandler = null;
+  }
+  document.querySelectorAll(".info-modal").forEach((node) => node.remove());
+}
+
+function openMovieInfo(id) {
+  const m = movieById(id);
+  if (!m || !movieHasInfo(m)) return;
+  closeMovieInfo();
+  const wrap = document.createElement("div");
+  wrap.className = "info-modal";
+  wrap.id = "movieInfoModal";
+  wrap.innerHTML =
+    `<div class="info-dialog" role="dialog" aria-modal="true" aria-labelledby="infoTitle">` +
+    `<button type="button" class="info-close" aria-label="Закрыть информацию" title="Закрыть">✕</button>` +
+    `<h2 id="infoTitle">Информация о фильме</h2>` +
+    `<div class="info-film-title">${escapeHtml(m.title || "")}${m.year ? ` <span>(${escapeHtml(String(m.year))})</span>` : ""}</div>` +
+    movieInfoBodyHtml(m) +
+    `</div>`;
+  document.body.appendChild(wrap);
+  const onKey = (e) => {
+    if (e.key === "Escape") closeMovieInfo();
+  };
+  const close = () => {
+    document.removeEventListener("keydown", onKey);
+    wrap.remove();
+    closeInfoModalHandler = null;
+  };
+  closeInfoModalHandler = close;
+  document.addEventListener("keydown", onKey);
+  wrap.addEventListener("click", (e) => {
+    if (e.target === wrap) closeMovieInfo();
+  });
+  wrap.querySelector(".info-close")?.addEventListener("click", closeMovieInfo);
+  wrap.querySelector(".info-close")?.focus();
+}
+
 function moviePageHtml(m) {
   const { local, fallback } = posterSources(m);
   const isFav = state.favorites.includes(m.id);
@@ -2681,6 +2787,7 @@ function moviePageHtml(m) {
       <div class="movie-actions">
         <button class="fav-btn ${isFav ? "active" : ""}" data-id="${m.id}" title="${isFav ? "Убрать из избранного" : "В избранное"}" aria-label="${isFav ? "Убрать из избранного" : "В избранное"}" aria-pressed="${isFav}">${HEART_SVG}<span>${isFav ? "В избранном" : "В избранное"}</span></button>
         ${hasTrailer ? `<button class="primary trailer-btn" data-trailer="${escapeAttr(trailerYoutube)}" data-trailer-rutube="${escapeAttr(trailerRutube)}" data-trailer-vk="${escapeAttr(trailerVk)}">▶ Трейлер</button>` : ""}
+        ${movieHasInfo(m) ? `<button class="movie-action info-btn" type="button" data-info="${m.id}">Информация</button>` : ""}
         <button class="movie-action share-btn" data-share="${m.id}" title="Скопировать постоянную ссылку на фильм">Поделиться</button>
       </div>
     </div>
@@ -2763,6 +2870,7 @@ function renderMoviePage(id) {
   }
   const key = String(id);
   if (document.body.dataset.view === "movie" && page.dataset.renderedId === key) return;
+  closeMovieInfo();
   const same = document.body.dataset.view === "movie" && page.dataset.movieId === key;
   // Трейлер мог быть открыт до того, как догрузился cast.json:
   // renderMoviePage ниже перерисует страницу и без этого потеряет плеер.
@@ -2783,6 +2891,7 @@ function renderMoviePage(id) {
 }
 
 function exitMoviePage() {
+  closeMovieInfo();
   document.body.dataset.view = "";
   state.trailerOpenId = null;
   const page = el("moviePage");
@@ -3168,6 +3277,11 @@ function bindMovieBodyActions(root) {
     const share = e.target.closest("[data-share]");
     if (share) {
       shareMovie(Number(share.dataset.share), share);
+      return;
+    }
+    const infoBtn = e.target.closest(".info-btn");
+    if (infoBtn) {
+      openMovieInfo(Number(infoBtn.dataset.info));
       return;
     }
     const trailer = e.target.closest(".trailer-btn");

@@ -1,5 +1,5 @@
 import html as html_mod
-import os, json, time, re, datetime, random, requests
+import os, json, time, re, datetime, random, requests, threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.parse import quote
 
@@ -44,10 +44,18 @@ UNOFFICIAL_MAX_MOVIES = int(os.environ.get("UNOFFICIAL_MAX_MOVIES", str(120 * ma
 # Фильмовые бюджеты выше остаются, но запросы останавливаются раньше.
 KP_DEV_MAX_REQUESTS = int(os.environ.get("KP_DEV_MAX_REQUESTS", "150"))
 KPU_MAX_REQUESTS = int(os.environ.get("KP_UNOFFICIAL_MAX_REQUESTS", "400"))
+# Лимит kinopoiskapiunofficial.tech — 25 запросов в секунду на пользователя.
+KPU_MAX_RPS = max(1.0, min(25.0, float(os.environ.get("KP_UNOFFICIAL_MAX_RPS", "25"))))
+# Бюджеты обогащения KPU (сколько фильмов пробуем за прогон).
+KPU_TRANSLATE_LIMIT = int(os.environ.get("KPU_TRANSLATE_LIMIT", "0"))
+KPU_INFO_LIMIT = int(os.environ.get("KPU_INFO_LIMIT", "0"))
 # Ниже порога матч не принимаем даже после загрузки деталей.
 KP_MIN_MATCH_SCORE = 6
 KP_HIGH_MATCH_SCORE = 8
 KPU_PREMIUM_LOGGED = set()
+KPU_DISABLED_ENDPOINTS = set()
+KPU_RATE_LOCK = threading.Lock()
+KPU_RATE_TIMES = []
 
 # Сколько старых карточек за прогон дозаполнить коллекцией TMDB (поле series).
 # Поле появилось позже первых импортов, поэтому архивные фильмы остались без
@@ -81,6 +89,11 @@ KP_COOLDOWN_DAYS = {
     "not_found": int(os.environ.get("KP_COOLDOWN_NOT_FOUND_DAYS", "14")),
     "no_facts": int(os.environ.get("KP_COOLDOWN_NO_FACTS_DAYS", "14")),
     "no_frame": int(os.environ.get("KP_COOLDOWN_NO_FRAME_DAYS", "14")),
+    "no_ru": int(os.environ.get("KP_COOLDOWN_NO_RU_DAYS", "14")),
+    "no_box_office": int(os.environ.get("KP_COOLDOWN_NO_BOX_OFFICE_DAYS", "30")),
+    "no_awards": int(os.environ.get("KP_COOLDOWN_NO_AWARDS_DAYS", "30")),
+    "translation_error": int(os.environ.get("KP_COOLDOWN_ERROR_DAYS", "1")),
+    "info_error": int(os.environ.get("KP_COOLDOWN_ERROR_DAYS", "1")),
     "error": int(os.environ.get("KP_COOLDOWN_ERROR_DAYS", "1")),
 }
 
@@ -935,6 +948,7 @@ def get_kp_unofficial(title, year, original_title="", director="", imdb_id=""):
                     "kp_rating": rating,
                     "facts": facts,
                     "film_id": film_id,
+                    "name_ru": clean_text(f.get("nameRu")),
                 }
 
             time.sleep(0.2)
@@ -978,6 +992,7 @@ def get_kp_unofficial(title, year, original_title="", director="", imdb_id=""):
                 "kp_rating": rating,
                 "facts": facts,
                 "film_id": film_id,
+                "name_ru": clean_text(details_data.get("nameRu")) if details_data else clean_text(f.get("nameRu")),
             }
         print(f"  КП-Unofficial '{title}' ({year}): кандидаты не подтвердились")
         return None
@@ -985,6 +1000,22 @@ def get_kp_unofficial(title, year, original_title="", director="", imdb_id=""):
         print(f"  КП-Unofficial ошибка для '{title}': {e}")
         return {"error": True}
     return None
+
+
+def kpu_rate_wait():
+    """Держит не больше 25 запросов KPU в любом скользящем окне 1 секунда."""
+    global KPU_RATE_TIMES
+    with KPU_RATE_LOCK:
+        while True:
+            now = time.monotonic()
+            while KPU_RATE_TIMES and now - KPU_RATE_TIMES[0] >= 1.0:
+                KPU_RATE_TIMES.pop(0)
+            if len(KPU_RATE_TIMES) < KPU_MAX_RPS:
+                KPU_RATE_TIMES.append(now)
+                return
+            wait = 1.0 - (now - KPU_RATE_TIMES[0]) + 0.005
+            if wait > 0:
+                time.sleep(wait)
 
 
 def kpu_get(path, params=None):
@@ -998,6 +1029,7 @@ def kpu_get(path, params=None):
         return None
 
     def do_request(key):
+        kpu_rate_wait()
         return session.get(
             f"{KPU_ROOT}/{path}",
             headers={"X-API-KEY": key},
@@ -1072,6 +1104,292 @@ def get_kp_details(kp_id):
             data = r.json()
             return data.get("data") if isinstance(data.get("data"), dict) else data
     return None
+
+
+CYRILLIC_RE = re.compile(r"[А-Яа-яЁё]")
+
+
+def has_cyrillic(value):
+    return bool(CYRILLIC_RE.search(str(value or "")))
+
+
+def kpu_endpoint_json(path, endpoint):
+    """(status, data): ok / empty / disabled / error. 403 отключает метод до конца прогона."""
+    if endpoint in KPU_DISABLED_ENDPOINTS:
+        return "disabled", None
+    r = kpu_get(path)
+    if r is None:
+        return "error", None
+    if r.status_code == 403:
+        KPU_DISABLED_ENDPOINTS.add(endpoint)
+        print(f"  КП-Unofficial: метод {endpoint} недоступен на тарифе (403) — пропускаем")
+        return "disabled", None
+    if r.status_code == 404:
+        return "empty", None
+    if r.status_code != 200:
+        return "error", None
+    try:
+        return "ok", r.json()
+    except ValueError:
+        return "error", None
+
+
+def parse_money(value):
+    """Деньги из KPU бывают числом или {value, currency} -> (int, currency)."""
+    currency = ""
+    if isinstance(value, dict):
+        currency = str(value.get("currency") or "").strip().upper()
+        value = value.get("value")
+    if value is None or isinstance(value, bool):
+        return None, currency
+    if isinstance(value, str):
+        value = value.replace(" ", "").replace("\u00a0", "").replace(",", ".")
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None, currency
+    if not (number > 0):
+        return None, currency
+    return int(round(number)), currency
+
+
+def get_kp_box_office(kp_id):
+    status, data = kpu_endpoint_json(f"v2.2/films/{kp_id}/box_office", "box_office")
+    if status != "ok":
+        return status, {}
+    if not isinstance(data, dict):
+        return "ok", {}
+    box = {}
+    for key in ("budget", "world", "usa", "russia"):
+        amount, currency = parse_money(data.get(key))
+        if amount:
+            box[key] = amount
+            if currency:
+                box[f"{key}_currency"] = currency
+    return "ok", box
+
+
+def get_kp_awards(kp_id):
+    status, data = kpu_endpoint_json(f"v2.2/films/{kp_id}/awards", "awards")
+    if status != "ok":
+        return status, []
+    if isinstance(data, dict):
+        items = data.get("items") or []
+    elif isinstance(data, list):
+        items = data
+    else:
+        items = []
+    awards = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        name = clean_text(item.get("name"))
+        if not name:
+            continue
+        year = item.get("year")
+        try:
+            year = int(str(year)[:4])
+        except (TypeError, ValueError):
+            year = None
+        award = {
+            "name": name,
+            "win": bool(item.get("win")),
+        }
+        if year:
+            award["year"] = year
+        nomination = clean_text(item.get("nominationName") or item.get("nomination"))
+        if nomination:
+            award["nomination"] = nomination
+        awards.append(award)
+        if len(awards) >= 20:
+            break
+    return "ok", awards
+
+
+def needs_ru_translation(movie):
+    title = (movie.get("title") or "").strip()
+    description = (movie.get("description") or "").strip()
+    if title and not has_cyrillic(title):
+        return True
+    if not description:
+        return True
+    if not has_cyrillic(description):
+        return True
+    return False
+
+
+def is_upcoming_movie(movie):
+    today = datetime.date.today().isoformat()
+    release = (movie.get("release_date") or "")[:10]
+    if release and release >= today:
+        return True
+    year = norm_year(movie.get("year"))
+    return bool(year and year > datetime.date.today().year)
+
+
+def apply_kp_translation(movie, details, kp_id):
+    """Русские название/описание/рейтинг/постер из деталей КП, если их не хватает."""
+    if not isinstance(details, dict):
+        return False
+    changed = False
+    name_ru = clean_text(details.get("nameRu"))
+    title = (movie.get("title") or "").strip()
+    if name_ru and has_cyrillic(name_ru) and not has_cyrillic(title):
+        if not (movie.get("original_title") or "").strip():
+            movie["original_title"] = (
+                title
+                or clean_text(details.get("nameOriginal") or details.get("nameEn"))
+            )
+        movie["title"] = name_ru
+        movie["title_source"] = "kp"
+        changed = True
+    description = clean_text(details.get("description"))
+    current_description = (movie.get("description") or "").strip()
+    if (
+        description
+        and has_cyrillic(description)
+        and not has_cyrillic(current_description)
+        and movie.get("id") not in BAD_DESC_IDS
+    ):
+        movie["description"] = description
+        movie["description_source"] = "kp"
+        movie["description_kp_id"] = kp_id
+        movie.pop("description_en", None)
+        changed = True
+    rating = details.get("ratingKinopoisk")
+    try:
+        rating = float(rating) if rating is not None else 0
+    except (TypeError, ValueError):
+        rating = 0
+    if rating > 0 and not movie.get("kp_rating"):
+        movie["kp_rating"] = round(rating, 1)
+        changed = True
+    poster = clean_text(details.get("posterUrl"))
+    if (
+        poster
+        and not (movie.get("poster") or "").startswith(("http://", "https://"))
+        and not movie.get("poster_fallback")
+    ):
+        movie["poster_fallback"] = poster
+        changed = True
+    return changed
+
+
+def backfill_kp_translations(movies, limit, kp_ids, state):
+    """Русские название и описание через KPU: сначала «Скоро в кино», потом остальные."""
+    if limit <= 0 or not KPU_API_KEYS:
+        return
+    candidates = []
+    for movie in movies:
+        if not needs_ru_translation(movie):
+            continue
+        if kp_should_skip(state, movie, "no_ru") or kp_should_skip(state, movie, "translation_error"):
+            continue
+        priority = 0 if is_upcoming_movie(movie) else 1
+        candidates.append((priority, -(movie.get("popularity") or 0), movie["id"], movie))
+    candidates.sort(key=lambda item: item[:3])
+
+    checked = 0
+    translated = 0
+    for _, _, _, movie in candidates:
+        if checked >= limit or not KPU_POOL.available():
+            break
+        checked += 1
+        kp_id = kp_ids.get(movie["id"])
+        if kp_id:
+            details = get_kp_details(kp_id)
+            if details is None:
+                kp_mark(state, movie, "translation_error")
+                continue
+        else:
+            kp = get_kp_unofficial(
+                movie.get("title"), movie.get("year"), movie.get("original_title"),
+                movie.get("director") or "", movie.get("imdb_id") or "",
+            )
+            if kp and kp.get("error"):
+                kp_mark(state, movie, "translation_error")
+                continue
+            if not kp:
+                kp_mark(state, movie, "no_ru")
+                continue
+            kp_id = kp.get("film_id")
+            if kp_id:
+                kp_ids[movie["id"]] = kp_id
+                movie["kp_id"] = kp_id
+            details = {
+                "nameRu": kp.get("name_ru"),
+                "description": kp.get("description"),
+                "ratingKinopoisk": kp.get("kp_rating"),
+                "posterUrl": kp.get("poster"),
+            }
+        if apply_kp_translation(movie, details, kp_id):
+            translated += 1
+            kp_clear(state, movie, "no_ru")
+            kp_clear(state, movie, "translation_error")
+        else:
+            kp_mark(state, movie, "no_ru")
+        time.sleep(0.1)
+    print(f"переводы КП: проверено {checked}, обновлено {translated}")
+
+
+def backfill_kp_info(movies, limit, kp_ids, state):
+    """Бюджет, сборы и награды из KPU по известному kp_id."""
+    if limit <= 0 or not KPU_API_KEYS:
+        return
+    candidates = [
+        movie for movie in movies
+        if kp_ids.get(movie["id"])
+        and not (movie.get("box_office") and movie.get("awards"))
+    ]
+    candidates.sort(key=lambda m: (-(m.get("popularity") or 0), m["id"]))
+
+    checked = 0
+    updated = 0
+    for movie in candidates:
+        if checked >= limit or not KPU_POOL.available():
+            break
+        if "box_office" in KPU_DISABLED_ENDPOINTS and "awards" in KPU_DISABLED_ENDPOINTS:
+            break
+        kp_id = kp_ids[movie["id"]]
+        need_box = (
+            not movie.get("box_office")
+            and not kp_should_skip(state, movie, "no_box_office")
+            and "box_office" not in KPU_DISABLED_ENDPOINTS
+        )
+        need_awards = (
+            not movie.get("awards")
+            and not kp_should_skip(state, movie, "no_awards")
+            and "awards" not in KPU_DISABLED_ENDPOINTS
+        )
+        if not need_box and not need_awards:
+            continue
+        touched = False
+        if need_box:
+            status, box = get_kp_box_office(kp_id)
+            if status == "ok":
+                touched = True
+                if box:
+                    movie["box_office"] = box
+                    kp_clear(state, movie, "no_box_office")
+                else:
+                    kp_mark(state, movie, "no_box_office")
+            elif status == "error":
+                kp_mark(state, movie, "info_error")
+        if need_awards:
+            status, awards = get_kp_awards(kp_id)
+            if status == "ok":
+                touched = True
+                if awards:
+                    movie["awards"] = awards
+                    kp_clear(state, movie, "no_awards")
+                else:
+                    kp_mark(state, movie, "no_awards")
+            elif status == "error":
+                kp_mark(state, movie, "info_error")
+        if touched:
+            checked += 1
+            updated += 1 if (movie.get("box_office") or movie.get("awards")) else 0
+    print(f"информация КП: проверено {checked}, с данными {updated}")
 
 
 def audit_kp_matches(movies, state, limit):
@@ -1845,7 +2163,7 @@ def build_catalog():
     kp_state = load_kp_state()
     KP_FIELDS = (
         "kp_rating", "facts", "frame", "poster", "poster_fallback",
-        "kp_id", "source", "description_source",
+        "kp_id", "source", "description_source", "box_office", "awards",
     )
 
     for m in movies_raw:
@@ -1853,23 +2171,32 @@ def build_catalog():
         if not o:
             continue
         m["release_date"] = m.get("release_date") or o.get("release_date") or ""
+        # Переведённое через КП название не перетираем английским из TMDB.
+        if o.get("title_source") == "kp" and o.get("title") and not has_cyrillic(m.get("title")):
+            m["title"] = o["title"]
+            m["title_source"] = "kp"
+            if not (m.get("original_title") or "").strip():
+                m["original_title"] = o.get("original_title") or ""
         # Описание Кинопоиска (если когда-то получили) лучше заводского обзора TMDB,
         # но берём его только при подтверждённом kp_id: старые записи без id
         # могли получить текст чужого фильма (например, «Тор» и «Доктор Пол»).
         if (
             o.get("description")
-            and o.get("kp_rating")
             and o.get("kp_id")
+            and (o.get("description_source") == "kp" or o.get("kp_rating"))
             and (
                 not o.get("description_kp_id")
                 or o.get("description_kp_id") == o.get("kp_id")
             )
         ):
             m["description"] = o["description"]
+            m["description_source"] = o.get("description_source") or "kp"
             m["description_kp_id"] = o.get("description_kp_id") or o.get("kp_id")
         for k in KP_FIELDS:
             if o.get(k) and not m.get(k):
                 m[k] = o[k]
+        if o.get("description_kp_id") and not m.get("description_kp_id") and m.get("description"):
+            m["description_kp_id"] = o["description_kp_id"]
         # Трейлеры VK/Rutube ищут отдельные бэкфиллы (scripts/backfill_*.py).
         # Дневной прогон собирает карточки заново из TMDB, где есть только
         # YouTube, поэтому без переноса поля бы стирались.
@@ -1948,6 +2275,12 @@ def build_catalog():
     # Серии по связям Кинопоиска — раньше фактов и кадров: блок «Серия»
     # виден на странице фильма, а факт и кадр — украшение, их добор подождёт.
     backfill_series_kp(movies_raw, SERIES_KP_LIMIT)
+
+    # Переводы названий/описаний: сначала «Скоро в кино», потом давно без русского.
+    backfill_kp_translations(movies_raw, KPU_TRANSLATE_LIMIT, kp_ids, kp_state)
+
+    # Бюджет, сборы и награды для кнопки «Информация» на странице фильма.
+    backfill_kp_info(movies_raw, KPU_INFO_LIMIT, kp_ids, kp_state)
 
     # Факты и резервные данные: если id Кинопоиска уже известен,
     # не тратим запрос на поиск.
@@ -2128,6 +2461,10 @@ def build_catalog():
             m.pop("trailer", None)
         if not m.get("facts"):
             m.pop("facts", None)
+        if not m.get("box_office"):
+            m.pop("box_office", None)
+        if not m.get("awards"):
+            m.pop("awards", None)
         if not m.get("director"):
             m.pop("director", None)
         if not m.get("backdrop"):

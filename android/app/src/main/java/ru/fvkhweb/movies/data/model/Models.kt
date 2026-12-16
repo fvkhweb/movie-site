@@ -28,6 +28,8 @@ data class Movie(
     val poster: String? = null,
     @SerialName("poster_fallback") val posterFallback: String? = null,
     val facts: List<String> = emptyList(),
+    @SerialName("box_office") val boxOffice: BoxOffice? = null,
+    val awards: List<Award> = emptyList(),
     val cast: List<CastMember> = emptyList(),
     // "kp" — карточка из Кинопоиска: живёт только в каталоге,
     // на главную (рейтинги TMDB) не попадает.
@@ -98,6 +100,29 @@ data class Movie(
 data class MovieSeries(
     val id: Int = 0,
     val name: String = "",
+)
+
+@Serializable
+data class BoxOffice(
+    val budget: Long? = null,
+    @SerialName("budget_currency") val budgetCurrency: String? = null,
+    val world: Long? = null,
+    @SerialName("world_currency") val worldCurrency: String? = null,
+    val usa: Long? = null,
+    @SerialName("usa_currency") val usaCurrency: String? = null,
+    val russia: Long? = null,
+    @SerialName("russia_currency") val russiaCurrency: String? = null,
+) {
+    val hasData: Boolean
+        get() = listOf(budget, world, usa, russia).any { (it ?: 0L) > 0L }
+}
+
+@Serializable
+data class Award(
+    val name: String = "",
+    val win: Boolean = false,
+    val year: Int? = null,
+    val nomination: String? = null,
 )
 
 @Serializable

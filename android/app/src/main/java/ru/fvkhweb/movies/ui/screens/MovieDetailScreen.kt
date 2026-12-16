@@ -26,9 +26,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -82,6 +84,7 @@ import ru.fvkhweb.movies.ui.countryLabel
 import ru.fvkhweb.movies.ui.filmsWord
 import ru.fvkhweb.movies.ui.formatDateRu
 import ru.fvkhweb.movies.ui.isUnreleased
+import ru.fvkhweb.movies.ui.moneyLabel
 import ru.fvkhweb.movies.ui.runtimeLabel
 import ru.fvkhweb.movies.ui.theme.AppText
 import ru.fvkhweb.movies.ui.theme.Bad
@@ -147,7 +150,9 @@ fun MovieDetailScreen(
     }
 
     var collectionsOpen by remember { mutableStateOf(false) }
+    var infoOpen by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
+    val hasInfo = movie.boxOffice?.hasData == true || movie.awards.isNotEmpty()
 
     LaunchedEffect(movie.id) {
         Analytics.movieOpen(movie)
@@ -331,6 +336,9 @@ fun MovieDetailScreen(
                         runCatching { context.startActivity(intent) }
                     })
                 }
+                if (hasInfo) {
+                    SecondaryButton("Информация", onClick = { infoOpen = true })
+                }
             }
         }
 
@@ -474,6 +482,116 @@ fun MovieDetailScreen(
             movieId = movie.id,
             onDismiss = { collectionsOpen = false },
         )
+    }
+
+    if (infoOpen) {
+        MovieInfoSheet(
+            movie = movie,
+            onDismiss = { infoOpen = false },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MovieInfoSheet(
+    movie: Movie,
+    onDismiss: () -> Unit,
+) {
+    val box = movie.boxOffice
+    val awards = movie.awards
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = Panel,
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+        ) {
+            Text("ИНФОРМАЦИЯ О ФИЛЬМЕ", style = AppText.h2.copy(fontSize = 15.sp), color = White)
+            Text(
+                movie.title + (movie.year?.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""),
+                style = AppText.bodySmall,
+                color = Muted,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+
+            val rows = listOfNotNull(
+                box?.budget?.let { "Бюджет" to moneyLabel(it, box.budgetCurrency) },
+                box?.world?.let { "Сборы в мире" to moneyLabel(it, box.worldCurrency) },
+                box?.usa?.let { "Сборы в США" to moneyLabel(it, box.usaCurrency) },
+                box?.russia?.let { "Сборы в России" to moneyLabel(it, box.russiaCurrency) },
+            ).filter { it.second.isNotBlank() }
+            if (rows.isNotEmpty()) {
+                Text(
+                    "БЮДЖЕТ И СБОРЫ",
+                    style = AppText.meta,
+                    color = Muted,
+                    modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
+                )
+                rows.forEach { (label, value) ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 7.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(label, style = AppText.bodySmall, color = Muted)
+                        Text(value, style = AppText.body, color = White)
+                    }
+                }
+            }
+
+            if (awards.isNotEmpty()) {
+                val wins = awards.count { it.win }
+                Text(
+                    "НАГРАДЫ И НОМИНАЦИИ",
+                    style = AppText.meta,
+                    color = Muted,
+                    modifier = Modifier.padding(top = 20.dp, bottom = 4.dp),
+                )
+                Text(
+                    listOfNotNull(
+                        wins.takeIf { it > 0 }?.let { "Побед: $it" },
+                        (awards.size - wins).takeIf { it > 0 }?.let { "Номинаций: $it" },
+                    ).joinToString(" · "),
+                    style = AppText.meta,
+                    color = Muted,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+                awards.forEach { award ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Text(
+                            if (award.win) "★" else "☆",
+                            style = AppText.body,
+                            color = if (award.win) Color(0xFFFFD166) else Muted,
+                            modifier = Modifier.width(24.dp),
+                        )
+                        Column(Modifier.weight(1f)) {
+                            Text(award.name, style = AppText.bodySmall, color = White)
+                            val sub = listOfNotNull(
+                                award.nomination?.takeIf { it.isNotBlank() },
+                                award.year?.let { "($it)" },
+                            ).joinToString(" ")
+                            if (sub.isNotBlank()) {
+                                Text(sub, style = AppText.meta, color = Muted)
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

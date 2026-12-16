@@ -40,8 +40,10 @@ jobs:
       - name: Проверить, обновлялись ли данные сегодня
         id: fresh
         run: |
-          last=$(git log -1 --format=%cs -- data/movies.json)
-          last_sha=$(git log -1 --format=%h -- data/movies.json)
+          # Смотрим только коммиты импорта: бэкфиллы описаний/трейлеров тоже
+          # трогают data/movies.json, но это не значит, что новинки уже загружены.
+          last=$(git log -1 --format=%cs --grep='^update movies$' -- data/movies.json)
+          last_sha=$(git log -1 --format=%h --grep='^update movies$' -- data/movies.json)
           today=$(date -u +%F)
           echo "последнее обновление данных: $last (коммит $last_sha), сегодня: $today"
           if [ "$last" = "$today" ]; then
@@ -83,6 +85,13 @@ jobs:
           # Запросы идут из общей квоты КП-Unofficial (500/сутки на ключ),
           # поэтому серии проверяются раньше фактов и кадров.
           SERIES_KP_LIMIT: "100"
+          # Русские названия/описания через KPU: сначала «Скоро в кино»,
+          # затем давно существующие карточки без русского текста.
+          KPU_TRANSLATE_LIMIT: "60"
+          # Бюджет/сборы/награды для кнопки «Информация» (2 запроса на фильм).
+          KPU_INFO_LIMIT: "60"
+          # Жёсткий лимит сервиса — 25 запросов в секунду на пользователя.
+          KP_UNOFFICIAL_MAX_RPS: "25"
       - run: python scripts/bump_assets.py
       - run: python scripts/validate.py
       - run: python scripts/generate_pages.py

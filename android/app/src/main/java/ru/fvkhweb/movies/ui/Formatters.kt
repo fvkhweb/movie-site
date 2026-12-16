@@ -45,6 +45,19 @@ fun collectionWord(count: Int): String = pluralRu(count, "ПОДБОРКА", "П
 
 fun genreWord(count: Int): String = pluralRu(count, "ЖАНР", "ЖАНРА", "ЖАНРОВ")
 
+fun moneyLabel(value: Long?, currency: String?): String {
+    if (value == null || value <= 0L) return ""
+    val signs = mapOf("USD" to "$", "EUR" to "€", "RUB" to "₽", "GBP" to "£", "UAH" to "₴", "KZT" to "₸")
+    val code = (currency ?: "").trim().uppercase(Locale.ROOT)
+    val digits = String.format(Locale.US, "%,d", value).replace(',', ' ')
+    val sign = signs[code]
+    return when {
+        sign != null -> "$digits $sign"
+        code.isNotEmpty() -> "$digits $code"
+        else -> digits
+    }
+}
+
 fun todayIso(): String = LocalDate.now().toString()
 
 fun isUnreleased(releaseDate: String?): Boolean {

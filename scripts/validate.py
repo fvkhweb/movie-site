@@ -143,6 +143,40 @@ def check_movie(movie, ids, current_year):
             if not isinstance(series.get("name"), str) or not series.get("name").strip():
                 error(f"{mid}: series.name пустой")
 
+    box_office = movie.get("box_office")
+    if box_office is not None:
+        if not isinstance(box_office, dict):
+            error(f"{mid}: box_office должен быть объектом")
+        else:
+            for key, value in box_office.items():
+                if key.endswith("_currency"):
+                    if not isinstance(value, str):
+                        error(f"{mid}: box_office.{key} должен быть строкой")
+                elif not isinstance(value, (int, float)) or isinstance(value, bool) or value < 0:
+                    error(f"{mid}: box_office.{key}={value!r} должен быть числом >= 0")
+            if not any(
+                isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0
+                for k, v in box_office.items()
+                if not k.endswith("_currency")
+            ):
+                error(f"{mid}: box_office без сумм")
+
+    awards = movie.get("awards")
+    if awards is not None:
+        if not isinstance(awards, list):
+            error(f"{mid}: awards должен быть списком")
+        else:
+            for index, award in enumerate(awards):
+                if not isinstance(award, dict):
+                    error(f"{mid}: awards[{index}] должен быть объектом")
+                    continue
+                if not isinstance(award.get("name"), str) or not award["name"].strip():
+                    error(f"{mid}: awards[{index}].name пустой")
+                if "win" in award and not isinstance(award.get("win"), bool):
+                    error(f"{mid}: awards[{index}].win должен быть bool")
+                if award.get("year") is not None and not isinstance(award.get("year"), int):
+                    error(f"{mid}: awards[{index}].year должен быть числом")
+
     poster = movie.get("poster")
     if not isinstance(poster, str) or not poster:
         error(f"{mid}: пустой poster")
