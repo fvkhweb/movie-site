@@ -6,17 +6,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://mc.yandex.ru; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://mc.yandex.ru https://yandex.ru https://gxrobwzdcgigvnchpzua.supabase.co; frame-src https://www.youtube.com https://rutube.ru https://vk.com https://vkvideo.ru https://mc.yandex.ru; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta name="description" content="Ищите фильмы по жанру, году, стране и рейтингу. Выбирайте тематические подборки, изучайте описания, актёров и оценки Кинопоиска и TMDB.">
+  <meta name="description" content="Ваш кинонавигатор: ищите фильмы по жанру, году, стране и рейтингу, выбирайте тематические подборки, знакомьтесь с описаниями, актёрами и оценками Кинопоиска и TMDB.">
   <link rel="canonical" href="https://xn----7sbmqbckshk.xn--p1ai/">
   <meta name="robots" content="max-image-preview:large">
-  <title>Что посмотреть? — каталог фильмов и подборки на вечер</title>
+  <title>Что посмотреть? — ваш кинонавигатор по фильмам и подборкам</title>
   <meta name="theme-color" content="#090b0f">
   <link rel="preload" as="fetch" href="data/movies.json?v=6c51c18e" crossorigin>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" type="image/png" href="./favicon.png?v=2">
-  <link rel="apple-touch-icon" href="./icons/icon-192.png?v=2">
-  <meta property="og:title" content="Что посмотреть? — каталог фильмов и подборки на вечер">
-  <meta property="og:description" content="Фильмы по жанру, году, стране и рейтингу, тематические подборки, описания, актёры и оценки.">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="96x96" href="/icons/icon-96.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <meta property="og:title" content="Что посмотреть? — ваш кинонавигатор по фильмам и подборкам">
+  <meta property="og:description" content="Ваш кинонавигатор: фильмы по жанру, году, стране и рейтингу, тематические подборки, описания, актёры и оценки Кинопоиска и TMDB.">
   <meta property="og:image" content="https://xn----7sbmqbckshk.xn--p1ai/icons/icon-512.png">
   <meta property="og:url" content="https://xn----7sbmqbckshk.xn--p1ai/">
   <meta property="og:type" content="website">
@@ -27,7 +29,7 @@
   <link rel="preconnect" href="https://cdn.statically.io">
   <link rel="dns-prefetch" href="https://image.tmdb.org">
   <link rel="stylesheet" href="fonts/fonts.css?v=c67672fd">
-  <link rel="stylesheet" href="style.css?v=1199f882">
+  <link rel="stylesheet" href="style.css?v=91342575">
   <link rel="stylesheet" href="effects.css?v=37a35a89">
   <link rel="stylesheet" href="newyear.css?v=7b53d303">
 </head>
@@ -51,8 +53,15 @@
   </header>
 
   <main class="wrap" id="home">
+    <section class="catalog-intro">
+      <div class="eyebrow">КАТАЛОГ ФИЛЬМОВ</div>
+      <h1>Каталог фильмов: найдите, что посмотреть</h1>
+      <p>Ищите по названию или актёру, отбирайте фильмы по жанру, стране, году и рейтингу. Сортируйте по оценкам Кинопоиска и TMDB и сохраняйте лучшее в избранное.</p>
+    </section>
+
     <section class="intro home-only">
       <div>
+        <div class="eyebrow">ВАШ КИНОНАВИГАТОР</div>
         <h1>НАЙДИ СВОЁ <br><em>СЛЕДУЮЩЕЕ</em> КИНО</h1>
       </div>
       <div class="intro-note">Не бесконечный выбор.<br>Только фильмы, которые<br>стоит добавить в список.</div>
@@ -285,11 +294,15 @@
         </div>
         <label class="saved-sort">
           <span>Сортировка</span>
-          <select id="savedSort" aria-label="Сортировка избранного">
+          <select id="savedSort" aria-label="Сортировка списка">
             <option value="added_desc">Сначала новые</option>
             <option value="added_asc">Сначала старые</option>
           </select>
         </label>
+      </div>
+      <div class="saved-pending" id="savedPending" hidden>
+        <span class="saved-pending-text" id="savedPendingText"></span>
+        <button class="saved-pending-undo" id="savedPendingUndo" type="button">Вернуть</button>
       </div>
       <div class="grid" id="savedGrid"></div>
       <div id="savedEmpty" class="empty" hidden>Нажми на сердечко у фильма, чтобы сохранить его здесь.</div>
@@ -306,7 +319,7 @@
     <a href="/saved/" data-nav data-section="saved" data-tab="saved"><span>♡</span>Избранное</a>
   </nav>
 
-<script src="app.js?v=237f5193"></script>
+<script src="app.js?v=6b0fa9db"></script>
   <script src="navfx.js?v=4699bef3"></script>
   <script src="effects.js?v=e9eee437"></script>
   <script src="newyear.js?v=77e75501"></script>

@@ -12,6 +12,7 @@ const PROXY_IMG = "https://wsrv.nl/?url=";
 const PROXY_IMG_2 = "https://images.weserv.nl/?url=";
 const FILM_BASE = "https://найди-кино.рф";
 const DATA_VERSION = "6c51c18e"; // bump при изменении формата данных — сбрасывает кэш файлов data/*
+const HOME_TITLE = "Что посмотреть? — ваш кинонавигатор по фильмам и подборкам";
 
 /* Адреса экранов. Никаких «#»: у каждого экрана свой путь, как у обычного
    сайта. Страницы фильмов и подборок при этом есть и отдельными файлами —
@@ -82,7 +83,11 @@ function readFavorites() {
 const SAVED_WATCHED_KEY = "favorites.watched";
 const WATCHED_PREFIX = "w:";
 const SAVED_SORT_KEY = "favorites.sort";
-const SAVED_TAB_KEY = "favorites.tab";
+
+// Снятые сердечки на странице избранного применяются не сразу:
+// фильм остаётся на месте (помеченным), пока человек не уйдёт со страницы.
+// Переход в карточку фильма выходом не считается.
+const pendingFavoriteRemovals = new Set();
 
 function readWatched() {
   try {
@@ -122,11 +127,23 @@ function ensureWatchedTimestamps() {
   const map = favMap();
   // Старый локальный список переносим в карту. Если запись уже есть — она
   // главнее: там может стоять снятая на другом устройстве отметка.
+  let changed = false;
+  let index = 0;
   for (const id of state.watched) {
     const key = `${WATCHED_PREFIX}${id}`;
-    if (!Array.isArray(map[key])) map[key] = [0, 1];
+    const row = map[key];
+    if (!Array.isArray(row)) {
+      map[key] = [index + 1, 1];
+      changed = true;
+    } else if (Number(row[1]) === 1 && !Number(row[0])) {
+      // Старым отметкам без времени даём синтетический порядок,
+      // чтобы сортировка «Просмотрено» не сваливала их в кучу.
+      row[0] = index + 1;
+      changed = true;
+    }
+    index++;
   }
-  saveFavMap(map);
+  if (changed) saveFavMap(map);
   state.watched = watchedFromMap(map);
   saveWatched(state.watched);
 }
@@ -143,6 +160,22 @@ function saveSavedPref(key, value) {
   try {
     localStorage.setItem(key, value);
   } catch {}
+}
+
+/* Избранное (хочу посмотреть) и просмотренное — разные категории.
+   В общей карте id остаётся активным для обоих (так его понимают старые
+   версии сайта и приложения), а отметка "w:<id>" переводит фильм
+   из избранного в просмотренное. В интерфейсе они не пересекаются. */
+function isFavorite(id) {
+  return state.favorites.includes(id) && !state.watched.has(id);
+}
+
+function isFavoriteShown(id) {
+  return isFavorite(id) && !pendingFavoriteRemovals.has(id);
+}
+
+function wantIds() {
+  return state.favorites.filter((id) => !state.watched.has(id));
 }
 
 /* ── Синхронизация избранного между устройствами ──────
@@ -173,7 +206,10 @@ function favMap() {
   // Первый запуск после обновления: старый массив превращаем в карту.
   const map = {};
   for (const id of state.favorites) map[id] = [0, 1];
-  for (const id of state.watched) map[`${WATCHED_PREFIX}${id}`] = [0, 1];
+  for (const id of state.watched) {
+    if (!Array.isArray(map[id])) map[id] = [0, 1];
+    map[`${WATCHED_PREFIX}${id}`] = [0, 1];
+  }
   return map;
 }
 
@@ -194,6 +230,9 @@ function applyFavMap(map) {
   state.watched = watchedFromMap(map);
   saveWatched(state.watched);
   pruneWatched();
+  for (const id of [...pendingFavoriteRemovals]) {
+    if (!isFavorite(id)) pendingFavoriteRemovals.delete(id);
+  }
   updateFavBadge();
   paintFavorites();
   if (state.movies.length) renderSaved();
@@ -351,7 +390,7 @@ const state = {
   countryQuery: "", // поиск по списку стран
   favorites: readFavorites(),
   watched: readWatched(),
-  savedTab: readSavedPref(SAVED_TAB_KEY, "want", ["want", "watched"]),
+  savedTab: "want",
   savedSort: readSavedPref(SAVED_SORT_KEY, "added_desc", ["added_desc", "added_asc"]),
   limit: PAGE_SIZE,
   actor: "",    // фильтр «фильмы актёра»
@@ -1559,22 +1598,25 @@ function filmsWord(n) {
 
 function cardHtml(m, opts = {}) {
   const { local, fallback } = posterSources(m);
-  const isFav = state.favorites.includes(m.id);
+  const pending = !!opts.pending;
+  const isFav = isFavoriteShown(m.id) && !pending;
   const rating = m.rating ? Number(m.rating).toFixed(1) : "";
   const genreName = (state.genres.find((g) => g.id === (m.genres || [])[0]) || {}).name || "";
   const upcoming = isUpcoming(m);
   const savedTitle = escapeAttr(m.title || "Без названия");
-  const savedAction = opts.saved === "watched"
-    ? `<button class="saved-mark" type="button" data-watch="${m.id}" data-watched="1" aria-label="Вернуть «${savedTitle}» в список к просмотру"><span aria-hidden="true">↩</span>Вернуть</button>`
-    : opts.saved === "want"
-      ? `<button class="saved-mark" type="button" data-watch="${m.id}" data-watched="0" aria-label="Отметить «${savedTitle}» просмотренным"><span aria-hidden="true">✓</span>Просмотрено</button>`
-      : "";
+  const savedAction = pending && opts.saved === "want"
+    ? `<span class="saved-mark saved-mark-pending">Уберём при выходе</span>`
+    : opts.saved === "watched"
+      ? `<button class="saved-mark" type="button" data-watch="${m.id}" data-watched="1" aria-label="Вернуть «${savedTitle}» в список к просмотру"><span aria-hidden="true">↩</span>Вернуть</button>`
+      : opts.saved === "want"
+        ? `<button class="saved-mark" type="button" data-watch="${m.id}" data-watched="0" aria-label="Отметить «${savedTitle}» просмотренным"><span aria-hidden="true">✓</span>Просмотрено</button>`
+        : "";
   const sub = (opts.date || upcoming) && m.release_date
     ? `В КИНО ${fmtDateRu(m.release_date).toUpperCase()}`
     : [m.year || "", genreName ? genreName.toUpperCase() : ""].filter(Boolean).map(escapeHtml).join(" &nbsp;·&nbsp; ");
 
   return `
-  <article class="movie anim" data-id="${m.id}">
+  <article class="movie anim${pending ? " is-pending-removal" : ""}" data-id="${m.id}">
     <a class="movie-link" href="${filmHref(m.id)}" data-film-link="${m.id}" aria-label="Открыть «${savedTitle}»">
       <div class="poster">
         <img alt="${escapeAttr(m.title || "")}" loading="lazy" decoding="async"
@@ -1586,7 +1628,7 @@ function cardHtml(m, opts = {}) {
       <div class="movie-title">${escapeHtml(m.title || "Без названия")}</div>
       <div class="movie-sub">${sub}</div>
     </a>
-        <button class="heart ${isFav ? "saved" : ""}" data-id="${m.id}" aria-label="${isFav ? "Убрать из избранного" : "В избранное"}" aria-pressed="${isFav}">${HEART_SVG}</button>
+        <button class="heart ${isFav ? "saved" : ""}${pending ? " pending-removal" : ""}" data-id="${m.id}" aria-label="${pending ? "Вернуть в избранное" : isFav ? "Убрать из избранного" : "В избранное"}" aria-pressed="${isFav}">${HEART_SVG}</button>
         ${savedAction}
   </article>`;
 }
@@ -1810,7 +1852,7 @@ function renderFeature() {
   const kp = kpFrameSources(m.frame);
   const artSrc = (kp && kp.small) || local;
   const artFallback = kp ? [kp.orig, local].filter(Boolean).join("|") : fallback;
-  const isFav = state.favorites.includes(m.id);
+  const isFav = isFavoriteShown(m.id);
   const genreName = (state.genres.find((g) => g.id === (m.genres || [])[0]) || {}).name || "";
   const tag = [genreName.toUpperCase(), countryLabel((m.countries || [])[0] || "").toUpperCase()].filter(Boolean).join(" · ");
 
@@ -1922,11 +1964,12 @@ function showCollectionsPage() {
   page.innerHTML =
     `<div class="wrap coll-page-head">
       <button class="movie-back" id="collBack" title="Назад">← Назад</button>
-      <div class="section-head"><div class="section-title">ПОДБОРКИ</div></div>
+      <div class="section-head"><h1 class="section-title">Подборки фильмов</h1></div>
+      <p class="coll-desc">Тематические подборки фильмов: новогодние и рождественские истории, фэнтези, триллеры с неожиданным финалом, боевики, фантастика и многое другое. Выбирайте подборку и смотрите фильмы в каталоге.</p>
     </div>
     <div class="wrap"><div class="coll-tiles" id="collectionsList"></div></div>`;
   page.hidden = false;
-  document.title = "Подборки — Что посмотреть?";
+  document.title = "Подборки фильмов — Что посмотреть?";
   renderCollectionsPage();
   updateNavActive();
   window.scrollTo({ top: 0, behavior: "instant" });
@@ -1941,7 +1984,7 @@ function showCollectionPage(id) {
   page.innerHTML = `
     <div class="wrap coll-page-head">
       <a class="movie-back" id="collBackToList" href="/collections/" data-nav title="Все подборки">← Все подборки</a>
-      <div class="section-head"><div class="section-title" id="collTitle">${escapeHtml(title)}</div><div class="section-meta" id="collMeta"></div></div>
+      <div class="section-head"><h1 class="section-title" id="collTitle">${escapeHtml(title)}</h1><div class="section-meta" id="collMeta"></div></div>
       <div class="coll-desc" id="collDesc"></div>
       <div class="movie-actions">
         <button class="movie-action" data-share-coll="${escapeAttr(id)}" title="Скопировать ссылку на подборку">Поделиться</button>
@@ -1961,24 +2004,30 @@ function hideCollectionsPage() {
   const page = el("collectionsPage");
   page.hidden = true;
   page.innerHTML = "";
-  document.title = "Что посмотреть?";
+  document.title = HOME_TITLE;
 }
 
 /* ── Страница «Избранное» (#saved) ─────────────────── */
 
 function showSavedPage() {
+  // На страницу избранного всегда заходим на вкладке «Хочу посмотреть».
+  state.savedTab = "want";
   document.body.dataset.view = "saved";
   el("savedPage").hidden = false;
+  const sort = el("savedSort");
+  if (sort) sort.value = state.savedSort;
   renderSaved();
+  updateFavBadge();
   document.title = "Избранное — Что посмотреть?";
   updateNavActive();
   window.scrollTo({ top: 0, behavior: "instant" });
 }
 
 function hideSavedPage() {
+  // Отложенные удаления применяет роутер: при переходе в фильм они ждут возврата.
   el("savedPage").hidden = true;
   document.body.dataset.view = "";
-  document.title = "Что посмотреть?";
+  document.title = HOME_TITLE;
 }
 
 /* ── Страница актёра (#actor/{имя}) ────────────────── */
@@ -2078,7 +2127,7 @@ function hideActorPage() {
   const page = el("actorPage");
   page.hidden = true;
   page.innerHTML = "";
-  document.title = "Что посмотреть?";
+  document.title = HOME_TITLE;
 }
 
 /* ── Страницы «На слуху сейчас» (#trending) и «Скоро в кино» (#soon) ── */
@@ -2142,7 +2191,7 @@ function hideRailsPage() {
   const page = el("railsPage");
   page.hidden = true;
   page.innerHTML = "";
-  document.title = "Что посмотреть?";
+  document.title = HOME_TITLE;
 }
 
 /* ── Ленты «На слуху сейчас» и «Скоро в кино» ──────── */
@@ -2242,11 +2291,16 @@ function favoriteAddedAt(map, id) {
   return Array.isArray(row) ? Number(row[0]) || 0 : 0;
 }
 
-function sortSavedList(list, map) {
+function watchedAddedAt(map, id) {
+  const row = map[`${WATCHED_PREFIX}${id}`];
+  return Array.isArray(row) ? Number(row[0]) || 0 : 0;
+}
+
+function sortSavedList(list, map, isWatchedTab) {
   const dir = state.savedSort === "added_asc" ? 1 : -1;
   return list.slice().sort((a, b) => {
-    const ta = favoriteAddedAt(map, a.id);
-    const tb = favoriteAddedAt(map, b.id);
+    const ta = isWatchedTab ? watchedAddedAt(map, a.id) : favoriteAddedAt(map, a.id);
+    const tb = isWatchedTab ? watchedAddedAt(map, b.id) : favoriteAddedAt(map, b.id);
     // Array.prototype.sort стабилен: при равных датах сохраняется порядок списка.
     return ta === tb ? 0 : (ta - tb) * dir;
   });
@@ -2258,10 +2312,14 @@ function renderSaved() {
   const all = state.favorites.map(movieById).filter(Boolean);
   const watched = all.filter((m) => state.watched.has(m.id));
   const want = all.filter((m) => !state.watched.has(m.id));
-  const isWatched = state.savedTab === "watched";
-  const list = sortSavedList(isWatched ? watched : want, favMap());
+  const isWatchedTab = state.savedTab === "watched";
+  const map = favMap();
+  const list = sortSavedList(isWatchedTab ? watched : want, map, isWatchedTab);
 
-  grid.innerHTML = list.map((m) => cardHtml(m, { saved: isWatched ? "watched" : "want" })).join("");
+  grid.innerHTML = list.map((m) => cardHtml(m, {
+    saved: isWatchedTab ? "watched" : "want",
+    pending: !isWatchedTab && pendingFavoriteRemovals.has(m.id),
+  })).join("");
   reveal(grid);
 
   const wantCount = el("savedWantCount");
@@ -2275,26 +2333,99 @@ function renderSaved() {
     tab.setAttribute("aria-pressed", String(active));
   });
 
+  const pendingBox = el("savedPending");
+  if (pendingBox) {
+    const count = pendingFavoriteRemovals.size;
+    pendingBox.hidden = count === 0;
+    const pendingText = el("savedPendingText");
+    if (pendingText) pendingText.textContent = `${count} ${filmsWord(count).toLowerCase()} уберём при выходе`;
+  }
+
   const empty = el("savedEmpty");
   if (empty) {
     empty.hidden = list.length > 0;
     if (!all.length) empty.textContent = "Нажми на сердечко у фильма, чтобы сохранить его здесь.";
-    else if (isWatched) empty.textContent = "Здесь появятся фильмы из избранного, которые ты отметил просмотренными.";
+    else if (isWatchedTab) empty.textContent = "Здесь появятся фильмы, которые ты отметил просмотренными.";
     else empty.textContent = "Все фильмы из списка отмечены просмотренными. Загляни во вкладку «Просмотрено».";
   }
 }
 
+function togglePendingFavoriteRemoval(id) {
+  if (!isFavorite(id)) return;
+  if (pendingFavoriteRemovals.has(id)) pendingFavoriteRemovals.delete(id);
+  else pendingFavoriteRemovals.add(id);
+  renderSaved();
+  paintFavorites();
+}
+
+function cancelPendingFavoriteRemovals() {
+  if (!pendingFavoriteRemovals.size) return;
+  pendingFavoriteRemovals.clear();
+  renderSaved();
+  paintFavorites();
+}
+
+function flushPendingFavoriteRemovals() {
+  const ids = [...pendingFavoriteRemovals];
+  if (!ids.length) return;
+  pendingFavoriteRemovals.clear();
+  const map = favMap();
+  const base = Date.now();
+  let favChanged = false;
+  let watchedChanged = false;
+  let mapChanged = false;
+  ids.forEach((id, index) => {
+    const stamp = base + index;
+    const i = state.favorites.indexOf(id);
+    if (i !== -1) {
+      state.favorites.splice(i, 1);
+      favChanged = true;
+      map[id] = [stamp, 0];
+      mapChanged = true;
+    }
+    if (state.watched.delete(id)) {
+      watchedChanged = true;
+      map[`${WATCHED_PREFIX}${id}`] = [stamp, 0];
+      mapChanged = true;
+    } else if (Array.isArray(map[`${WATCHED_PREFIX}${id}`]) && Number(map[`${WATCHED_PREFIX}${id}`][1]) === 1) {
+      map[`${WATCHED_PREFIX}${id}`] = [stamp, 0];
+      mapChanged = true;
+    }
+  });
+  if (favChanged) saveFavorites(state.favorites);
+  if (watchedChanged) saveWatched(state.watched);
+  if (mapChanged) {
+    saveFavMap(map);
+    scheduleSync();
+  }
+  updateFavBadge();
+  paintFavorites();
+  if (state.movies.length) renderFeature();
+}
+
 function toggleWatched(id) {
   if (!state.favorites.includes(id)) return;
+  pendingFavoriteRemovals.delete(id);
   const map = favMap();
+  const now = Date.now();
   const nowWatched = !state.watched.has(id);
-  if (nowWatched) state.watched.add(id);
-  else state.watched.delete(id);
-  map[`${WATCHED_PREFIX}${id}`] = [Date.now(), nowWatched ? 1 : 0];
+  if (nowWatched) {
+    state.watched.add(id);
+    map[`${WATCHED_PREFIX}${id}`] = [now, 1];
+  } else {
+    state.watched.delete(id);
+    map[`${WATCHED_PREFIX}${id}`] = [now, 0];
+  }
+  // В общей карте id остаётся активным: так просмотренные видят старые
+  // версии сайта и приложения. В интерфейсе фильм живёт в одной из вкладок.
+  if (!Array.isArray(map[id]) || Number(map[id][1]) !== 1) map[id] = [now, 1];
   saveWatched(state.watched);
   saveFavMap(map);
   scheduleSync();
+  updateFavBadge();
+  paintFavorites();
   renderSaved();
+  renderFeature();
 }
 
 function renderMore() {
@@ -2354,20 +2485,24 @@ function updateCatalogTitle() {
 function updateFavBadge() {
   const badge = el("favCount");
   if (!badge) return;
-  badge.textContent = `${state.favorites.length} В ИЗБРАННОМ`;
+  badge.textContent = `${wantIds().length} В ИЗБРАННОМ`;
 }
 
 /* ── Избранное ─────────────────────────────────────── */
 
 function paintFavorites() {
   document.querySelectorAll(".heart").forEach((b) => {
-    const active = state.favorites.includes(Number(b.dataset.id));
+    const id = Number(b.dataset.id);
+    const pending = pendingFavoriteRemovals.has(id);
+    const active = isFavorite(id) && !pending;
     b.classList.toggle("saved", active);
+    b.classList.toggle("pending-removal", pending);
     b.setAttribute("aria-pressed", String(active));
-    b.setAttribute("aria-label", active ? "Убрать из избранного" : "В избранное");
+    b.setAttribute("aria-label", pending ? "Вернуть в избранное" : active ? "Убрать из избранного" : "В избранное");
   });
   document.querySelectorAll(".fav-btn").forEach((b) => {
-    const active = state.favorites.includes(Number(b.dataset.id));
+    const id = Number(b.dataset.id);
+    const active = isFavoriteShown(id);
     b.classList.toggle("active", active);
     b.setAttribute("aria-pressed", String(active));
     b.setAttribute("aria-label", active ? "Убрать из избранного" : "В избранное");
@@ -2376,35 +2511,63 @@ function paintFavorites() {
     if (label) label.textContent = active ? "В избранном" : "В избранное";
   });
   document.querySelectorAll("#feature [data-heart]").forEach((b) => {
-    b.textContent = state.favorites.includes(Number(b.dataset.heart)) ? "♥ В избранном" : "♡ В избранное";
+    b.textContent = isFavoriteShown(Number(b.dataset.heart)) ? "♥ В избранном" : "♡ В избранное";
   });
 }
 
 function toggleFavorite(id) {
-  const i = state.favorites.indexOf(id);
+  // Если фильм помечен на удаление, но человек вернул сердечко (например,
+  // в карточке фильма) — просто отменяем отложенное удаление.
+  if (pendingFavoriteRemovals.has(id)) {
+    pendingFavoriteRemovals.delete(id);
+    updateFavBadge();
+    paintFavorites();
+    if (state.movies.length) {
+      renderSaved();
+      renderFeature();
+    }
+    return;
+  }
+  const wasFavorite = isFavorite(id);
+  const wasInLibrary = state.favorites.includes(id);
   const map = favMap();
-  if (i === -1) {
-    state.favorites.push(id);
+  const now = Date.now();
+  if (wasFavorite) {
+    const i = state.favorites.indexOf(id);
+    if (i !== -1) state.favorites.splice(i, 1);
+    // Убранный из избранного фильм не должен оставаться в «Просмотрено».
+    if (state.watched.delete(id)) {
+      map[`${WATCHED_PREFIX}${id}`] = [now, 0];
+      saveWatched(state.watched);
+    } else if (Array.isArray(map[`${WATCHED_PREFIX}${id}`]) && Number(map[`${WATCHED_PREFIX}${id}`][1]) === 1) {
+      map[`${WATCHED_PREFIX}${id}`] = [now, 0];
+    }
+    map[id] = [now, 0];
+  } else {
+    // Добавляем в избранное. Если фильм был просмотрен — переносим
+    // в «Хочу посмотреть», потому что это разные категории.
+    if (!wasInLibrary) state.favorites.push(id);
+    const wasWatched = state.watched.delete(id);
+    if (wasWatched) {
+      map[`${WATCHED_PREFIX}${id}`] = [now, 0];
+      saveWatched(state.watched);
+    } else if (Array.isArray(map[`${WATCHED_PREFIX}${id}`]) && Number(map[`${WATCHED_PREFIX}${id}`][1]) === 1) {
+      map[`${WATCHED_PREFIX}${id}`] = [now, 0];
+    }
+    map[id] = [now, 1];
     try {
       if (typeof window.ym === "function") window.ym(114238596, "reachGoal", "add_to_favorites");
     } catch {}
-  } else {
-    state.favorites.splice(i, 1);
-    // Убранный из избранного фильм не должен оставаться в «Просмотрено».
-    if (state.watched.delete(id)) {
-      map[`${WATCHED_PREFIX}${id}`] = [Date.now(), 0];
-      saveWatched(state.watched);
-    }
   }
   saveFavorites(state.favorites);
-  // Карта для синхронизации: отметка «добавлен/удалён» с временем.
-  map[id] = [Date.now(), i === -1 ? 1 : 0];
   saveFavMap(map);
   scheduleSync();
   updateFavBadge();
   paintFavorites();
-  renderSaved();
-  renderFeature();
+  if (state.movies.length) {
+    renderSaved();
+    renderFeature();
+  }
 }
 
 /* ── Страница фильма (отдельный «экран» по адресу #movie/{id}) ── */
@@ -2661,7 +2824,7 @@ function openMovieInfo(id) {
 
 function moviePageHtml(m) {
   const { local, fallback } = posterSources(m);
-  const isFav = state.favorites.includes(m.id);
+  const isFav = isFavoriteShown(m.id);
   const heroChain = movieHeroSources(m);
   const heroSrc = heroChain[0] || "";
   const heroFallback = heroChain.slice(1).join("|");
@@ -2899,7 +3062,7 @@ function exitMoviePage() {
   page.innerHTML = "";
   delete page.dataset.renderedId;
   delete page.dataset.movieId;
-  document.title = "Что посмотреть?";
+  document.title = HOME_TITLE;
 }
 
 function setNavActive(section) {
@@ -3102,6 +3265,11 @@ function applyRoute() {
   if (path !== PATHS.catalog) pendingSearchFocus = false;
   // /?film=123 — ссылка «поделиться»: фильм открываем прямо на главной.
   const id = currentMovieId() ?? filmFromQuery();
+  // Отложенные удаления из избранного применяем при уходе со страницы.
+  // Переход в карточку фильма и возврат в само избранное — не выход.
+  if (pendingFavoriteRemovals.size && id === null && path !== PATHS.saved) {
+    flushPendingFavoriteRemovals();
+  }
   const view = document.body.dataset.view;
   const wasMovie = view === "movie";
   const wasColl = view === "collections" || view === "collection";
@@ -3206,7 +3374,7 @@ function applyRoute() {
   }
   document.title = path === PATHS.catalog
     ? "Каталог фильмов — Что посмотреть?"
-    : "Что посмотреть? — каталог фильмов и подборки на вечер";
+    : HOME_TITLE;
   if (wasAny) {
     updateNavActive();
     render();
@@ -3617,10 +3785,12 @@ function bindEvents() {
       const tab = e.target.closest("[data-saved-tab]");
       if (!tab) return;
       state.savedTab = tab.dataset.savedTab === "watched" ? "watched" : "want";
-      saveSavedPref(SAVED_TAB_KEY, state.savedTab);
       renderSaved();
     });
   }
+
+  const pendingUndo = el("savedPendingUndo");
+  if (pendingUndo) pendingUndo.addEventListener("click", cancelPendingFavoriteRemovals);
 
   const savedSort = el("savedSort");
   if (savedSort) {
@@ -3809,7 +3979,12 @@ function bindEvents() {
     const heart = e.target.closest(".heart");
     if (heart) {
       e.stopPropagation();
-      toggleFavorite(Number(heart.dataset.id));
+      const heartId = Number(heart.dataset.id);
+      if (state.savedTab === "want" && heart.closest("#savedGrid")) {
+        togglePendingFavoriteRemoval(heartId);
+        return;
+      }
+      toggleFavorite(heartId);
       heart.classList.remove("is-pop");
       void heart.offsetWidth;
       heart.classList.add("is-pop");

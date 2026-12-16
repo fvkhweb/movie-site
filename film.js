@@ -41,6 +41,9 @@
    Нужен, чтобы прямой заход на страницу фильма вёл себя как экран в каталоге. */
 (() => {
   const KEY = "favorites";
+  const WATCHED_KEY = "favorites.watched";
+  const MAP_KEY = "favorites.map";
+  const WATCHED_PREFIX = "w:";
 
   const readIds = () => {
     try {
@@ -66,16 +69,62 @@
     } catch {}
   };
 
+  const readWatched = () => {
+    try {
+      const raw = localStorage.getItem(WATCHED_KEY);
+      if (!raw) return new Set();
+      const value = JSON.parse(raw);
+      if (!Array.isArray(value)) return new Set();
+      const ids = new Set();
+      for (const item of value) {
+        const id = Number(item);
+        if (Number.isFinite(id)) ids.add(id);
+      }
+      return ids;
+    } catch {
+      return new Set();
+    }
+  };
+
+  const writeWatched = (ids) => {
+    try {
+      localStorage.setItem(WATCHED_KEY, JSON.stringify([...ids]));
+    } catch {}
+  };
+
+  const readMap = () => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(MAP_KEY) || "null");
+      if (parsed && parsed.m && typeof parsed.m === "object") return parsed.m;
+    } catch {}
+    const map = {};
+    for (const id of readIds()) map[id] = [0, 1];
+    for (const id of readWatched()) {
+      if (!Array.isArray(map[id])) map[id] = [0, 1];
+      map[`${WATCHED_PREFIX}${id}`] = [0, 1];
+    }
+    return map;
+  };
+
+  const writeMap = (map) => {
+    try {
+      localStorage.setItem(MAP_KEY, JSON.stringify({ v: 1, m: map }));
+    } catch {}
+  };
+
+  const wantIds = (ids = readIds(), watched = readWatched()) =>
+    ids.filter((id) => !watched.has(id));
+
   const paintCount = () => {
     const badge = document.getElementById("favCount");
-    if (badge) badge.textContent = `${readIds().length} В ИЗБРАННОМ`;
+    if (badge) badge.textContent = `${wantIds().length} В ИЗБРАННОМ`;
   };
 
   const button = document.querySelector("[data-fav]");
   if (button) {
     const id = Number(button.dataset.fav);
     const paint = () => {
-      const active = readIds().includes(id);
+      const active = wantIds().includes(id);
       button.classList.toggle("active", active);
       button.setAttribute("aria-pressed", String(active));
       button.title = active ? "Убрать из избранного" : "В избранное";
@@ -85,16 +134,30 @@
     };
     button.addEventListener("click", () => {
       const ids = readIds();
-      const index = ids.indexOf(id);
-      if (index === -1) {
-        ids.push(id);
+      const watched = readWatched();
+      const map = readMap();
+      const now = Date.now();
+      const wasWant = ids.includes(id) && !watched.has(id);
+      if (!wasWant) {
+        if (!ids.includes(id)) ids.push(id);
+        const wasWatched = watched.delete(id);
+        if (wasWatched || (Array.isArray(map[`${WATCHED_PREFIX}${id}`]) && Number(map[`${WATCHED_PREFIX}${id}`][1]) === 1)) {
+          map[`${WATCHED_PREFIX}${id}`] = [now, 0];
+        }
+        map[id] = [now, 1];
         try {
           if (typeof window.ym === "function") window.ym(114238596, "reachGoal", "add_to_favorites");
         } catch {}
       } else {
-        ids.splice(index, 1);
+        const index = ids.indexOf(id);
+        if (index !== -1) ids.splice(index, 1);
+        watched.delete(id);
+        map[id] = [now, 0];
+        map[`${WATCHED_PREFIX}${id}`] = [now, 0];
       }
       writeIds(ids);
+      writeWatched(watched);
+      writeMap(map);
       paint();
       paintCount();
     });

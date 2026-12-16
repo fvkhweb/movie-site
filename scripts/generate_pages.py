@@ -60,6 +60,12 @@ HEART_SVG = (
     'aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 '
     '7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>'
 )
+FAVICON_LINKS = (
+    '<link rel="icon" href="/favicon.ico" sizes="any">\n'
+    '  <link rel="icon" type="image/png" sizes="96x96" href="/icons/icon-96.png">\n'
+    '  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">\n'
+    '  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">'
+)
 
 
 def nav_link(label, href, key, active):
@@ -303,7 +309,7 @@ def page_shell(page_title, description, url, body, assets=None, analytics_src="/
   <title>{text(page_title)}</title>
   <meta name="description" content="{text(description)}">
   <link rel="canonical" href="{text(url)}">
-  <link rel="icon" type="image/png" href="/favicon.png?v=2">
+  {FAVICON_LINKS}
   <link rel="stylesheet" href="/fonts/fonts.css?v={fonts_v}">
   <link rel="stylesheet" href="/style.css?v={style_v}">
   <link rel="stylesheet" href="/effects.css?v={effects_css_v}">
@@ -342,7 +348,7 @@ def page_shell(page_title, description, url, body, assets=None, analytics_src="/
 
   <script src="/effects.js?v={effects_js_v}" defer></script>
   <script src="/newyear.js?v={newyear_js_v}" defer></script>
-  <script src="/film.js?v=5" defer></script>
+  <script src="/film.js?v=6" defer></script>
   <script src="/navfx.js?v={navfx_js_v}" defer></script>
   <script src="{analytics_src}" defer></script>
 </body>
@@ -458,11 +464,11 @@ def load_collection_intros():
     return {str(key): str(value) for key, value in data.items() if value}
 
 
-def app_shell(template, page_title, description, url, view, hidden_html="", schema="", image=""):
+def app_shell(template, page_title, description, url, view, page_html="", schema="", image=""):
     """Оболочка SPA-раздела на основе index.html с уникальными метаданными.
 
     Активные подборки рисует app.js, но поисковик получает правильные
-    title/description/canonical, JSON-LD и скрытое описание страницы.
+    title/description/canonical, JSON-LD и видимый статический текст страницы.
     """
     page = template
     # Статическая выдача главной не должна дублироваться на страницах подборок.
@@ -509,10 +515,10 @@ def app_shell(template, page_title, description, url, view, hidden_html="", sche
             count=1,
         )
     page = page.replace("<body>", f'<body data-view="{view}">', 1)
-    if hidden_html:
+    if page_html:
         page = page.replace(
-            f'<body data-view="{view}">',
-            f'<body data-view="{view}">\n  {hidden_html}',
+            '<section id="collectionsPage" hidden></section>',
+            f'<section id="collectionsPage">\n    {page_html}\n  </section>',
             1,
         )
     if schema:
@@ -561,18 +567,38 @@ def render_collections_shell(collections, template):
         schema["image"] = image
     schema_json = json.dumps(schema, ensure_ascii=False).replace("</", "<\\/")
 
-    links = "".join(
-        f'<li><a href="/collections/{text(collection["id"])}/">'
-        f'{text(collection.get("title") or "Подборка")}</a> — '
-        f'{text(collection.get("description") or "")}</li>'
-        for collection, _items in collections
-    )
-    hidden_html = (
-        '<div class="sr-only" data-seo="collections">'
-        "<h1>Подборки фильмов</h1>"
-        f"<p>{text(description)}</p>"
-        f"<ul>{links}</ul>"
+    tiles = []
+    for collection, items in collections:
+        if not items:
+            continue
+        cid = collection["id"]
+        cover = collection_cover(collection)
+        first_poster = poster_rel(items[0], "/")
+        src = f"/{cover}" if cover else first_poster
+        fallback_attr = f' data-fallback="{text(first_poster)}"' if cover else ""
+        total = (
+            f" из {collection['total']}"
+            if collection.get("total") and collection["total"] > len(items)
+            else ""
+        )
+        source = " · LETTERBOXD" if collection.get("source") == "letterboxd" else ""
+        meta_line = f"{films_count(len(items)).upper()}{total}{source}"
+        title = collection.get("title") or "Подборка"
+        tiles.append(
+            f'<a class="coll-tile" href="/collections/{text(cid)}/" data-coll-link="{text(cid)}" title="{text(title)}">'
+            f'<div class="coll-cover coll-cover-1"><img alt="" loading="lazy" decoding="async" src="{text(src)}"{fallback_attr}>'
+            f'<span class="coll-cover-count">{len(items)}</span></div>'
+            f'<div class="coll-tile-title">{text(title)}</div>'
+            f'<div class="coll-tile-meta">{text(meta_line)}</div>'
+            "</a>"
+        )
+    page_html = (
+        '<div class="wrap coll-page-head">'
+        '<a class="movie-back" href="/" data-nav title="На главную">← На главную</a>'
+        '<div class="section-head"><h1 class="section-title">Подборки фильмов</h1></div>'
+        f'<p class="coll-desc">{text(description)}</p>'
         "</div>"
+        f'<div class="wrap"><div class="coll-tiles">{"".join(tiles)}</div></div>'
     )
     return app_shell(
         template,
@@ -580,13 +606,13 @@ def render_collections_shell(collections, template):
         description=description,
         url=url,
         view="collections",
-        hidden_html=hidden_html,
+        page_html=page_html,
         schema=schema_json,
         image=image,
     )
 
 
-def render_collection_shell(collection, items, template, intro=""):
+def render_collection_shell(collection, items, template, intro="", genre_names=None):
     """Активная страница одной подборки: collections/<id>/index.html."""
     cid = collection["id"]
     title = collection.get("title") or "Подборка"
@@ -595,14 +621,19 @@ def render_collection_shell(collection, items, template, intro=""):
     page_title = f"{title} — Что посмотреть?"
     meta_description = short(description) or f"Подборка фильмов «{title}»."
     image = collection_image(collection, items)
-    intro_html = f"<p>{text(intro)}</p>" if intro else ""
-    hidden_html = (
-        '<div class="sr-only" data-seo="collection">'
-        f"<h1>{text(title)}</h1>"
-        f"<p>{text(description) or 'Описание подборки отсутствует.'}</p>"
-        f"<p>{text(films_count(len(items)))}</p>"
-        f"{intro_html}"
+    cards_html = "".join(movie_card(movie, genre_names or {}, "/") for movie in items)
+    if not cards_html:
+        cards_html = '<div class="empty">Фильмы подборки появятся после следующего обновления базы.</div>'
+    desc_html = f'<p class="coll-desc">{text(description)}</p>' if description else ""
+    intro_html = f'<p class="coll-intro">{text(intro)}</p>' if intro else ""
+    page_html = (
+        '<div class="wrap coll-page-head">'
+        '<a class="movie-back" href="/collections/" data-nav title="Все подборки">← Все подборки</a>'
+        f'<div class="section-head"><h1 class="section-title">{text(title)}</h1>'
+        f'<div class="section-meta">{text(films_count(len(items)))}</div></div>'
+        f"{desc_html}{intro_html}"
         "</div>"
+        f'<div class="wrap"><div class="grid">{cards_html}</div></div>'
     )
     return app_shell(
         template,
@@ -610,7 +641,7 @@ def render_collection_shell(collection, items, template, intro=""):
         description=meta_description,
         url=url,
         view="collection",
-        hidden_html=hidden_html,
+        page_html=page_html,
         schema=collection_schema(collection, items),
         image=image,
     )
@@ -1048,7 +1079,7 @@ def render(movie, genre_names, movies_by_id, series_items, movie_collections=(),
   <title>{text(title_year)} — Что посмотреть?</title>
   <meta name="description" content="{text(meta_description)}">
   <link rel="canonical" href="{text(url)}">
-  <link rel="icon" type="image/png" href="/favicon.png?v=2">
+  {FAVICON_LINKS}
   <link rel="stylesheet" href="/fonts/fonts.css?v={fonts_v}">
   <link rel="stylesheet" href="/style.css?v={style_v}">
   <link rel="stylesheet" href="/effects.css?v={effects_css_v}">
@@ -1119,7 +1150,7 @@ def render(movie, genre_names, movies_by_id, series_items, movie_collections=(),
 
   <script src="/effects.js?v={effects_js_v}" defer></script>
   <script src="/newyear.js?v={newyear_js_v}" defer></script>
-  <script src="/film.js?v=5" defer></script>
+  <script src="/film.js?v=6" defer></script>
   <script src="/navfx.js?v={navfx_js_v}" defer></script>
   <script src="../../analytics.js" defer></script>
 </body>
@@ -1549,7 +1580,7 @@ def main():
     write_atomic(os.path.join(ROOT, "sitemap.xml"), sitemap)
     inject_home_static(movies, movies_by_id, genre_names, lists)
 
-    # Активные подборки: оболочка SPA + скрытое описание из старых статических страниц.
+    # Активные подборки: оболочка SPA + видимый статический текст и карточки.
     with open(os.path.join(ROOT, "index.html"), encoding="utf-8") as f:
         template = f.read()
     intros = load_collection_intros()
@@ -1557,7 +1588,9 @@ def main():
         cid = collection["id"]
         write_atomic(
             os.path.join(COLLECTIONS_DIR, cid, "index.html"),
-            render_collection_shell(collection, items, template, intro=intros.get(cid, "")),
+            render_collection_shell(
+                collection, items, template, intro=intros.get(cid, ""), genre_names=genre_names
+            ),
         )
     write_atomic(
         os.path.join(COLLECTIONS_DIR, "index.html"),

@@ -40,6 +40,11 @@ header{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:
 .intro h1{font:700 clamp(34px,5.2vw,66px)/1.08 Unbounded;margin:0;letter-spacing:-3px;max-width:1100px}
 .intro h1 em{font-style:normal;color:var(--blue)}
 .intro-note{font-size:12px;line-height:1.7;color:var(--muted);max-width:190px;padding-bottom:7px}
+.catalog-intro{display:none;margin:0 0 30px}
+.catalog-intro .eyebrow{margin-bottom:12px}
+.catalog-intro h1{font:700 clamp(26px,3.4vw,42px)/1.15 Unbounded;letter-spacing:-1.5px;margin:0 0 14px;max-width:900px}
+.catalog-intro p{font:400 13px/1.75 Montserrat;color:var(--muted);max-width:760px;margin:0}
+body[data-view="catalog"] .catalog-intro{display:block}
 
 /* ── Тулбар и фильтры ── */
 .searchbox{height:52px;border:1px solid var(--line);background:#10141b;border-radius:9px;display:flex;align-items:center;padding:0 16px;gap:12px;flex:1 1 240px}
@@ -190,6 +195,15 @@ header{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:
 .saved-mark{display:inline-flex;align-items:center;gap:6px;margin-top:9px;padding:6px 10px;border:1px solid #384252;border-radius:6px;background:transparent;color:#c6ccd5;font:700 10.5px Montserrat;letter-spacing:.2px;cursor:pointer;transition:border-color .2s,color .2s,background .2s}
 .saved-mark:hover{border-color:var(--blue2);color:#fff;background:rgba(50,104,255,.1)}
 .saved-mark span{font-size:12px;line-height:1}
+.saved-mark-pending{border-color:rgba(255,77,109,.35);color:#ffb3c1;background:rgba(255,77,109,.08);cursor:default}
+.saved-mark-pending:hover{border-color:rgba(255,77,109,.35);color:#ffb3c1;background:rgba(255,77,109,.08)}
+.saved-pending{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.saved-pending[hidden]{display:none}
+.saved-pending-text{font:600 12px Montserrat;color:var(--muted)}
+.saved-pending-undo{flex:none;border:0;border-radius:100px;background:transparent;color:var(--blue2);padding:6px 10px;font:700 10.5px Montserrat;letter-spacing:.4px;cursor:pointer;transition:background .2s,color .2s}
+.saved-pending-undo:hover{background:rgba(50,104,255,.12);color:#fff}
+.movie.is-pending-removal .movie-link{opacity:.4;filter:grayscale(.35);transition:opacity .2s,filter .2s}
+.movie.is-pending-removal .heart{color:#ffb3c1}
 @media(max-width:650px){
   .saved-toolbar{align-items:stretch}
   .saved-tabs{width:100%}
