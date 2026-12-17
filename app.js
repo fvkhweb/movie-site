@@ -3222,7 +3222,7 @@ let pendingSearchFocus = false;
 function openCatalogSearch() {
   if (currentPath() !== PATHS.catalog) {
     pendingSearchFocus = true;
-    goPath(`${PATHS.catalog}?focus=search`);
+    goPath(PATHS.catalog);
     return;
   }
   el("search")?.focus();
@@ -3405,7 +3405,6 @@ function applyRoute() {
     pendingSearchFocus = false;
     el("search")?.focus();
     el("search")?.scrollIntoView({ block: "center" });
-    if (location.search) history.replaceState(history.state, "", PATHS.catalog);
   }
 }
 
@@ -3932,17 +3931,11 @@ function bindEvents() {
   el("topSearch").addEventListener("click", openCatalogSearch);
   el("homeSearch")?.addEventListener("click", openCatalogSearch);
 
-  // Поиск из шапки ведёт на /catalog/?focus=search: ставим курсор в поле
-  // и убираем параметр, чтобы он не мешал при перезагрузке.
-  if (new URLSearchParams(location.search).get("focus") === "search") {
-    if (currentPath() !== PATHS.catalog) {
-      pendingSearchFocus = true;
-      goPath(`${PATHS.catalog}?focus=search`, { replace: true });
-    } else {
-      el("search").focus();
-      el("search").scrollIntoView({ block: "center" });
-      history.replaceState(history.state, "", location.pathname);
-    }
+  // Поиск из статической шапки ведёт на /catalog/#search, а старые ссылки
+  // могут содержать ?focus=search. Ставим курсор в поле, не меняя адрес:
+  // history.replaceState здесь Google трактует как редирект страницы.
+  if (location.hash === "#search" || new URLSearchParams(location.search).get("focus") === "search") {
+    pendingSearchFocus = true;
   }
 
   // Плавные переходы по верхнему меню и нижнему таббару. Если открыт

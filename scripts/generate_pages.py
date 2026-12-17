@@ -76,8 +76,9 @@ def nav_link(label, href, key, active):
 def site_header(active=""):
     """Шапка как на главной: меню по центру, избранное и поиск справа.
 
-    Статические страницы не грузят app.js, поэтому поиск ведёт на главную с
-    ?focus=search — там app.js поставит курсор в поле поиска.
+    Статические страницы не грузят app.js, поэтому поиск ведёт на /catalog/
+    с якорем #search — там app.js поставит курсор в поле поиска. Якорь
+    Google не считает отдельной страницей и не путает с редиректом.
     """
     links = (
         ("Главная", "/", "home"),
@@ -92,7 +93,7 @@ def site_header(active=""):
       <nav class="navlinks">{nav}</nav>
       <div class="navright">
         <span class="favcount" id="favCount">0 В ИЗБРАННОМ</span>
-        <a class="iconbtn" href="/catalog/?focus=search" aria-label="Поиск" title="Поиск">{SEARCH_ICON}</a>
+        <a class="iconbtn" href="/catalog/#search" aria-label="Поиск" title="Поиск">{SEARCH_ICON}</a>
       </div>
     </div>
   </header>"""
