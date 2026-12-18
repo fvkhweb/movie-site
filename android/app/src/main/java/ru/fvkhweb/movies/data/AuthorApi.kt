@@ -3,6 +3,7 @@ package ru.fvkhweb.movies.data
 import java.security.MessageDigest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -11,6 +12,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Опубликованная подборка из общей ленты. */
+@Serializable
 data class FeedCollection(
     val id: String,
     val title: String,

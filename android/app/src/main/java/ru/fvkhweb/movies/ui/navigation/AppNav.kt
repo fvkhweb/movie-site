@@ -159,7 +159,12 @@ private val dockShape = RoundedCornerShape(26.dp)
 private val pillShape = RoundedCornerShape(20.dp)
 
 @Composable
-fun MoviesApp(viewModel: MainViewModel, container: AppContainer, movieEvents: Flow<Long>? = null) {
+fun MoviesApp(
+    viewModel: MainViewModel,
+    container: AppContainer,
+    movieEvents: Flow<Long>? = null,
+    openCollectionsEvents: Flow<Unit>? = null,
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -176,6 +181,22 @@ fun MoviesApp(viewModel: MainViewModel, container: AppContainer, movieEvents: Fl
             if (id != null && backStackEntry != null) {
                 pendingMovie = null
                 navController.navigate(Routes.movie(id))
+            }
+        }
+    }
+
+    // Тап по напоминанию о подборках открывает вкладку «Подборки».
+    var pendingCollections by remember { mutableStateOf(false) }
+    if (openCollectionsEvents != null) {
+        LaunchedEffect(openCollectionsEvents) {
+            openCollectionsEvents.collect { pendingCollections = true }
+        }
+        LaunchedEffect(pendingCollections, backStackEntry) {
+            if (pendingCollections && backStackEntry != null) {
+                pendingCollections = false
+                if (currentRoute != Routes.COLLECTIONS) {
+                    navController.navigateTab(Routes.COLLECTIONS)
+                }
             }
         }
     }

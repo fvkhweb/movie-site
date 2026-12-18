@@ -70,7 +70,7 @@ fun AuthorScreen(
     val followed by viewModel.followedAuthors.collectAsState()
     val likedIds by viewModel.likedIds.collectAsState()
 
-    LaunchedEffect(Unit) { viewModel.refreshFeed() }
+    LaunchedEffect(Unit) { viewModel.refreshFeedIfStale() }
 
     val collections: List<FeedCollection> = remember(feed, authorName) {
         feed.filter { it.authorName.equals(authorName, ignoreCase = true) }

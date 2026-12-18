@@ -156,6 +156,7 @@ fun MovieDetailScreen(
 
     LaunchedEffect(movie.id) {
         Analytics.movieOpen(movie)
+        viewModel.ensureCast()
     }
 
     val share: () -> Unit = {

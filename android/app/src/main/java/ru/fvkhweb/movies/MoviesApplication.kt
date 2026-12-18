@@ -23,6 +23,7 @@ import ru.fvkhweb.movies.data.CatalogRepository
 import ru.fvkhweb.movies.data.AccountStore
 import ru.fvkhweb.movies.data.AuthorApi
 import ru.fvkhweb.movies.data.FavoritesStore
+import ru.fvkhweb.movies.data.FeedCache
 import ru.fvkhweb.movies.data.FollowStore
 import ru.fvkhweb.movies.analytics.Analytics
 import ru.fvkhweb.movies.data.Media
@@ -58,6 +59,7 @@ class AppContainer(context: Context) {
     val taste = TasteStore(context)
     val follows = FollowStore(context)
     val sync = SyncApi(client)
+    val feedCache = FeedCache(context)
 
     /** Скачивание APK — отдельный клиент без HTTP-кэша. В сборке RuStore его нет. */
     val updater: AppUpdater? = if (BuildConfig.AUTOUPDATE_ENABLED) {
@@ -85,14 +87,18 @@ class MoviesApplication : Application(), ImageLoaderFactory {
         container = AppContainer(this)
         Reminders.ensureChannel(this)
         Reminders.ensureCollectionsChannel(this)
-        ru.fvkhweb.movies.widget.WidgetFilmUpdater.schedule(this)
-        ru.fvkhweb.movies.widget.WidgetFilmUpdater.updateNow(this)
-        ru.fvkhweb.movies.widget.WidgetFilmUpdater.refresh(this)
-        scheduleCatalogRefresh()
+        Reminders.ensureDigestChannel(this)
+        // Планирование WorkManager и перерисовка виджета — в фоне: не задерживаем
+        // холодный старт и первый кадр.
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+            ru.fvkhweb.movies.widget.WidgetFilmUpdater.schedule(this@MoviesApplication)
+            ru.fvkhweb.movies.widget.WidgetFilmUpdater.updateNow(this@MoviesApplication)
+            ru.fvkhweb.movies.widget.WidgetFilmUpdater.refresh(this@MoviesApplication)
+            scheduleCatalogRefresh()
             val reminderSettings = container.reminders.settings.first()
             Reminders.schedule(this@MoviesApplication, reminderSettings)
             Reminders.scheduleCollections(this@MoviesApplication, reminderSettings.collections)
+            Reminders.scheduleDigest(this@MoviesApplication, reminderSettings.collections)
         }
     }
 

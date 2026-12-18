@@ -34,6 +34,7 @@ import ru.fvkhweb.movies.data.CatalogState
 import ru.fvkhweb.movies.data.AccountStore
 import ru.fvkhweb.movies.data.AuthorApi
 import ru.fvkhweb.movies.data.FavoritesStore
+import ru.fvkhweb.movies.data.FeedCache
 import ru.fvkhweb.movies.data.FeedCollection
 import ru.fvkhweb.movies.data.FollowStore
 import ru.fvkhweb.movies.data.SyncApi
@@ -48,6 +49,9 @@ import ru.fvkhweb.movies.data.model.Movie
 enum class SyncStatus { OFF, IDLE, SYNCING, OK, ERROR }
 
 private const val SYNC_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+/** Лента подборок считается свежей 10 минут; дальше тихо обновляется в фоне. */
+private const val FEED_TTL_MS = 10L * 60 * 1000
 
 fun normalizeSyncCode(raw: String): String = raw.uppercase().filter { it.isLetterOrDigit() }
 
@@ -99,6 +103,7 @@ class MainViewModel(
     private val viewSettings: ViewSettingsStore,
     private val tasteStore: TasteStore,
     private val followStore: FollowStore,
+    private val feedCache: FeedCache,
 ) : ViewModel() {
 
     val catalog: StateFlow<CatalogState> = repository.state
@@ -108,11 +113,11 @@ class MainViewModel(
 
     /** Вкусы: жанры и десятилетия для блока «Для тебя». */
     val taste: StateFlow<Taste> = tasteStore.taste
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Taste())
+        .stateIn(viewModelScope, SharingStarted.Eagerly, Taste())
 
     /** Авторы, за которыми следим. */
     val followedAuthors: StateFlow<Set<String>> = followStore.followed
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
     fun toggleFollowAuthor(name: String) {
         viewModelScope.launch { followStore.toggle(name) }
@@ -120,7 +125,7 @@ class MainViewModel(
 
     val tastePending: StateFlow<Boolean> = tasteStore.taste
         .map { !it.done }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     fun saveTaste(genres: Set<Int>, decades: Set<Int>) {
         viewModelScope.launch { tasteStore.save(genres, decades) }
@@ -138,54 +143,54 @@ class MainViewModel(
 
     val favorites: StateFlow<Set<Long>> = favoritesStore.ids.stateIn(
         viewModelScope,
-        SharingStarted.WhileSubscribed(5_000),
+        SharingStarted.Eagerly,
         emptySet(),
     )
 
     /** Избранное в порядке добавления: свежие сверху. */
     val favoriteOrder: StateFlow<List<Long>> = favoritesStore.order.stateIn(
         viewModelScope,
-        SharingStarted.WhileSubscribed(5_000),
+        SharingStarted.Eagerly,
         emptyList(),
     )
 
     /** Просмотренное в порядке отметки: свежие сверху. */
     val watchedOrder: StateFlow<List<Long>> = favoritesStore.watchedOrder.stateIn(
         viewModelScope,
-        SharingStarted.WhileSubscribed(5_000),
+        SharingStarted.Eagerly,
         emptyList(),
     )
 
     /** Отметки «просмотрено» внутри избранного. */
     val watched: StateFlow<Set<Long>> = favoritesStore.watched.stateIn(
         viewModelScope,
-        SharingStarted.WhileSubscribed(5_000),
+        SharingStarted.Eagerly,
         emptySet(),
     )
 
     /** Личные подборки пользователя: свежие сверху. */
     val userCollections: StateFlow<List<UserCollection>> = collectionsStore.items.stateIn(
         viewModelScope,
-        SharingStarted.WhileSubscribed(5_000),
+        SharingStarted.Eagerly,
         emptyList(),
     )
 
     val yandexLinked: StateFlow<Boolean> = accountStore.linked
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     val yandexName: StateFlow<String> = accountStore.yandexName
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+        .stateIn(viewModelScope, SharingStarted.Eagerly, "")
 
     val authorName: StateFlow<String> = accountStore.authorName
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+        .stateIn(viewModelScope, SharingStarted.Eagerly, "")
 
     val likedIds: StateFlow<Set<String>> = accountStore.liked
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
     /** Показывать ли экран входа: один раз на установку и после каждого обновления. */
     val onboardingPending: StateFlow<Boolean> = accountStore.onboardingVersion
         .map { it != BuildConfig.VERSION_CODE }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     fun markOnboardingSeen() {
         viewModelScope.launch { accountStore.markOnboardingSeen(BuildConfig.VERSION_CODE) }
@@ -193,6 +198,13 @@ class MainViewModel(
 
     private val _feed = MutableStateFlow<List<FeedCollection>>(emptyList())
     val feed: StateFlow<List<FeedCollection>> = _feed.asStateFlow()
+
+    private val _feedLoading = MutableStateFlow(false)
+    val feedLoading: StateFlow<Boolean> = _feedLoading.asStateFlow()
+
+    private var feedJob: Job? = null
+    private var feedRequest = 0
+    private var feedLoadedAt = 0L
 
     private val _notice = MutableStateFlow<String?>(null)
     val notice: StateFlow<String?> = _notice.asStateFlow()
@@ -265,11 +277,33 @@ class MainViewModel(
     }
 
     fun refreshFeed() {
-        viewModelScope.launch {
-            runCatching { authorApi.feed() }
-                .onSuccess { _feed.value = it }
-                .onFailure { _notice.value = "Лента недоступна: ${it.message?.take(40)}" }
+        val request = ++feedRequest
+        feedJob?.cancel()
+        feedJob = viewModelScope.launch {
+            _feedLoading.value = true
+            try {
+                val items = authorApi.feed()
+                _feed.value = items
+                val now = System.currentTimeMillis()
+                feedLoadedAt = now
+                feedCache.write(items, now)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                // Сеть недоступна — остаёмся на сохранённом кэше.
+            } finally {
+                if (request == feedRequest) _feedLoading.value = false
+            }
         }
+    }
+
+    /** Обновляем ленту в фоне, только если кэш устарел: раздел открывается сразу. */
+    fun refreshFeedIfStale() {
+        if (feedJob?.isActive == true) return
+        val fresh = _feed.value.isNotEmpty() &&
+            System.currentTimeMillis() - feedLoadedAt < FEED_TTL_MS
+        if (fresh) return
+        refreshFeed()
     }
 
     /** Просмотр чужой подборки: один раз с устройства, счётчик приходит с сервера. */
@@ -416,10 +450,25 @@ class MainViewModel(
     val filtered: StateFlow<List<Movie>> =
         combine(repository.state, _filters) { state, filters -> applyFilters(state, filters) }
             .flowOn(Dispatchers.Default)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     init {
-        viewModelScope.launch { repository.start() }
+        viewModelScope.launch {
+            repository.start()
+            // Актёры и люди тяжёлые (18 МБ JSON): разбираем их фоном сразу после
+            // первого экрана, чтобы карточка фильма, поиск и страницы людей
+            // открывались без задержки и без «хопа» контента.
+            launch { repository.ensureCast() }
+            launch { repository.ensurePeople() }
+        }
+        viewModelScope.launch {
+            val (cached, savedAt) = feedCache.read()
+            if (cached.isNotEmpty() && _feed.value.isEmpty()) {
+                _feed.value = cached
+                feedLoadedAt = savedAt
+            }
+            refreshFeedIfStale()
+        }
         viewModelScope.launch {
             // Сначала порядок старых избранных, потом синхронизация: иначе обмен
             // отправит нулевые метки и перезапишет только что проставленные.
@@ -434,6 +483,15 @@ class MainViewModel(
 
     fun refresh() {
         viewModelScope.launch { repository.refresh() }
+    }
+
+    /** Тяжёлые данные (актёры/люди) прогреваются фоном, здесь — повтор по требованию. */
+    fun ensureCast() {
+        viewModelScope.launch { repository.ensureCast() }
+    }
+
+    fun ensurePeople() {
+        viewModelScope.launch { repository.ensurePeople() }
     }
 
     fun toggleFavorite(id: Long) {
@@ -638,6 +696,7 @@ class MainViewModel(
                     container.viewSettings,
                     container.taste,
                     container.follows,
+                    container.feedCache,
                 )
             }
         }

@@ -154,6 +154,10 @@ fun CatalogScreen(
     var limit by rememberSaveable(filters) { mutableIntStateOf(30) }
     val visible = remember(filtered, limit) { filtered.take(limit) }
     val searchQuery = filters.query.trim()
+    // Люди (5 МБ JSON) разбираются только когда человек реально начал искать.
+    LaunchedEffect(searchQuery) {
+        if (searchQuery.isNotEmpty()) viewModel.ensurePeople()
+    }
     val filmSuggestions = remember(searchQuery, state.movies) {
         if (searchQuery.length < 2) {
             emptyList()

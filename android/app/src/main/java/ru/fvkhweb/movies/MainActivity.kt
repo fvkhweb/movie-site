@@ -35,6 +35,9 @@ class MainActivity : ComponentActivity() {
     /** id фильма из уведомления. Событие, поэтому повторный тап тоже открывает карточку. */
     private val movieEvents = MutableSharedFlow<Long>(replay = 1, extraBufferCapacity = 1)
 
+    /** Тап по напоминанию о подборках: открыть вкладку «Подборки». */
+    private val openCollectionsEvents = MutableSharedFlow<Unit>(replay = 1, extraBufferCapacity = 1)
+
     /**
      * Напоминания включены по умолчанию — один раз спрашиваем разрешение при запуске.
      * Отказ выключает тумблер, чтобы он не показывал включённое без права на показ.
@@ -61,6 +64,10 @@ class MainActivity : ComponentActivity() {
         val container = (application as MoviesApplication).container
         intent?.movieIdOrNull()?.let { movieEvents.tryEmit(it) }
         intent?.linkedMovieIdOrNull()?.let { movieEvents.tryEmit(it) }
+        intent?.takeIf { it.opensCollections() }?.let {
+            openCollectionsEvents.tryEmit(Unit)
+            it.removeExtra("openCollections")
+        }
         askNotificationsOnce()
 
         setContent {
@@ -70,7 +77,7 @@ class MainActivity : ComponentActivity() {
                 )
                 Surface(Modifier.fillMaxSize(), color = Bg) {
                     Box(Modifier.fillMaxSize()) {
-                        MoviesApp(viewModel, container, movieEvents)
+                        MoviesApp(viewModel, container, movieEvents, openCollectionsEvents)
                         UpdateHost(container, Modifier.fillMaxSize())
                         OnboardingHost(viewModel)
                         TasteHost(viewModel)
@@ -108,8 +115,15 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         intent.movieIdOrNull()?.let { movieEvents.tryEmit(it) }
         intent.linkedMovieIdOrNull()?.let { movieEvents.tryEmit(it) }
+        if (intent.opensCollections()) {
+            openCollectionsEvents.tryEmit(Unit)
+            intent.removeExtra("openCollections")
+        }
     }
 
     private fun Intent.movieIdOrNull(): Long? =
         getLongExtra("movieId", 0L).takeIf { it > 0L }
+
+    private fun Intent.opensCollections(): Boolean =
+        getBooleanExtra("openCollections", false)
 }

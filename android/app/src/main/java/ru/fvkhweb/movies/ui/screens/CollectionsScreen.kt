@@ -105,6 +105,7 @@ fun CollectionsScreen(
     val state by viewModel.catalog.collectAsState()
     val mine by viewModel.userCollections.collectAsState()
     val feed by viewModel.feed.collectAsState()
+    val feedLoading by viewModel.feedLoading.collectAsState()
     val likedIds by viewModel.likedIds.collectAsState()
     val compact by viewModel.compactGrid.collectAsState()
 
@@ -114,7 +115,7 @@ fun CollectionsScreen(
     // Просмотр подборки засчитывается, как только она показалась в ленте.
     val seenInFeed = remember { mutableSetOf<String>() }
 
-    LaunchedEffect(Unit) { viewModel.refreshFeed() }
+    LaunchedEffect(Unit) { viewModel.refreshFeedIfStale() }
 
     if (!state.hasData) {
         LoadingState()
@@ -127,6 +128,7 @@ fun CollectionsScreen(
                 CommonCollections(
                     state = state,
                     feed = feed,
+                    feedLoading = feedLoading,
                     liked = likedIds,
                     onLike = viewModel::toggleLike,
                     onOpenFeed = onOpenPublished,
@@ -246,6 +248,7 @@ private fun IntroRow(text: String) {
 private fun CommonCollections(
     state: ru.fvkhweb.movies.data.CatalogState,
     feed: List<FeedCollection>,
+    feedLoading: Boolean,
     liked: Set<String>,
     onLike: (FeedCollection) -> Unit,
     onOpenFeed: (String) -> Unit,
@@ -359,7 +362,11 @@ private fun CommonCollections(
         item {
             Column(Modifier.staggerReveal(index = 0, duration = 320)) {
                 Text(
-                    "${rows.size} ${collectionWord(rows.size)}",
+                    if (feed.isEmpty() && feedLoading) {
+                        "Загружаем подборки…"
+                    } else {
+                        "${rows.size} ${collectionWord(rows.size)}"
+                    },
                     style = AppText.mono,
                     color = Muted,
                 )
@@ -415,13 +422,17 @@ private fun CommonCollections(
 
         if (rows.isEmpty()) {
             item {
-                EmptyState(
-                    if (query.isNotBlank()) {
-                        "Ничего не нашлось. Попробуй название подборки, автора или фильм."
-                    } else {
-                        "Подборки появятся после следующего обновления базы."
-                    },
-                )
+                if (feedLoading) {
+                    LoadingState("Загружаем подборки…")
+                } else {
+                    EmptyState(
+                        if (query.isNotBlank()) {
+                            "Ничего не нашлось. Попробуй название подборки, автора или фильм."
+                        } else {
+                            "Подборки появятся после следующего обновления базы."
+                        },
+                    )
+                }
             }
         }
 

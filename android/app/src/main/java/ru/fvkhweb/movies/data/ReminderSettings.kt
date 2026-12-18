@@ -19,7 +19,7 @@ data class ReminderSettings(
     val enabled: Boolean = true,
     val days: Int = 3,
     val hour: Int = 15,
-    /** Уведомления о новых подборках авторов. */
+    /** Уведомления о подборках: новые подборки авторов и напоминание раз в два дня. */
     val collections: Boolean = true,
 )
 
@@ -83,6 +83,24 @@ class ReminderSettingsStore(private val context: Context) {
         }
     }
 
+    /** Когда последний раз отправляли напоминание о подборках; 0 — ещё не отправляли. */
+    suspend fun lastDigestSentAt(): Long =
+        context.remindersDataStore.data.first()[lastDigestKey] ?: 0L
+
+    suspend fun markDigestSent(at: Long) {
+        context.remindersDataStore.edit { prefs -> prefs[lastDigestKey] = at }
+    }
+
+    /** Номер следующего варианта текста напоминания о подборках (0..2). */
+    suspend fun nextDigestVariant(): Int {
+        var value = 0
+        context.remindersDataStore.edit { prefs ->
+            value = prefs[digestVariantKey] ?: 0
+            prefs[digestVariantKey] = (value + 1) % 3
+        }
+        return value
+    }
+
     private companion object {
         val enabledKey = booleanPreferencesKey("enabled")
         val daysKey = intPreferencesKey("days")
@@ -92,5 +110,7 @@ class ReminderSettingsStore(private val context: Context) {
         val variantKey = intPreferencesKey("variant")
         val collectionsKey = booleanPreferencesKey("collections")
         val seenCollectionsKey = stringPreferencesKey("seen_collections")
+        val lastDigestKey = longPreferencesKey("digest_last_sent")
+        val digestVariantKey = intPreferencesKey("digest_variant")
     }
 }
