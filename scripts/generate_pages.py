@@ -357,7 +357,7 @@ def page_shell(page_title, description, url, body, assets=None, analytics_src="/
 """
 
 
-def movie_card(movie, genre_names, prefix="../../"):
+def movie_card(movie, genre_names, prefix="../../", rank=None):
     """Карточка фильма в оформлении каталога: постер, название, год и жанр."""
     mid = movie["id"]
     movie_title = movie.get("title") or "Фильм"
@@ -375,11 +375,13 @@ def movie_card(movie, genre_names, prefix="../../"):
             '<span class="poster-rating"><span class="rating-star" aria-hidden="true">★</span>'
             f"<span>{float(rating):.1f}</span></span>"
         )
+    rank_html = f'<span class="poster-rank">{int(rank):03d}</span>' if rank else ""
     poster_src = poster_rel(movie, prefix)
     return (
         '<article class="movie">'
         f'<a class="movie-link" href="{prefix}film/{mid}/" aria-label="Открыть «{text(movie_title)}»">'
-        f'<div class="poster"><img alt="{text(movie_title)}" loading="lazy" src="{text(poster_src)}">{rating_html}</div>'
+        f'<div class="poster"><img alt="{text(movie_title)}" loading="lazy" src="{text(poster_src)}">'
+        f"{rating_html}{rank_html}</div>"
         f'<div class="movie-title">{text(movie_title)}</div>'
         f'<div class="movie-sub">{text(sub)}</div>'
         "</a></article>"
@@ -585,12 +587,17 @@ def render_collections_shell(collections, template):
         source = " · LETTERBOXD" if collection.get("source") == "letterboxd" else ""
         meta_line = f"{films_count(len(items)).upper()}{total}{source}"
         title = collection.get("title") or "Подборка"
+        description = collection.get("description") or ""
+        desc_html = f'<p class="coll-tile-desc">{text(description)}</p>' if description else ""
         tiles.append(
             f'<a class="coll-tile" href="/collections/{text(cid)}/" data-coll-link="{text(cid)}" title="{text(title)}">'
-            f'<div class="coll-cover coll-cover-1"><img alt="" loading="lazy" decoding="async" src="{text(src)}"{fallback_attr}>'
+            f'<div class="coll-cover"><img alt="" loading="lazy" decoding="async" src="{text(src)}"{fallback_attr}>'
             f'<span class="coll-cover-count">{len(items)}</span></div>'
+            f'<div class="coll-tile-body">'
             f'<div class="coll-tile-title">{text(title)}</div>'
             f'<div class="coll-tile-meta">{text(meta_line)}</div>'
+            f'{desc_html}'
+            f'</div>'
             "</a>"
         )
     page_html = (
@@ -622,7 +629,10 @@ def render_collection_shell(collection, items, template, intro="", genre_names=N
     page_title = f"{title} — Что посмотреть?"
     meta_description = short(description) or f"Подборка фильмов «{title}»."
     image = collection_image(collection, items)
-    cards_html = "".join(movie_card(movie, genre_names or {}, "/") for movie in items)
+    cards_html = "".join(
+        movie_card(movie, genre_names or {}, "/", rank=position)
+        for position, movie in enumerate(items, 1)
+    )
     if not cards_html:
         cards_html = '<div class="empty">Фильмы подборки появятся после следующего обновления базы.</div>'
     desc_html = f'<p class="coll-desc">{text(description)}</p>' if description else ""

@@ -11,7 +11,7 @@ let PAGE_SIZE = pageSize();
 const PROXY_IMG = "https://wsrv.nl/?url=";
 const PROXY_IMG_2 = "https://images.weserv.nl/?url=";
 const FILM_BASE = "https://найди-кино.рф";
-const DATA_VERSION = "451f0e71"; // bump при изменении формата данных — сбрасывает кэш файлов data/*
+const DATA_VERSION = "0bc4c1fc"; // bump при изменении формата данных — сбрасывает кэш файлов data/*
 const HOME_TITLE = "Что посмотреть? — ваш кинонавигатор по фильмам и подборкам";
 
 /* Адреса экранов. Никаких «#»: у каждого экрана свой путь, как у обычного
@@ -518,8 +518,15 @@ function runtimeLabel(min) {
 const revealIO = new IntersectionObserver((entries) => {
   entries.forEach((e) => {
     if (e.isIntersecting) {
-      e.target.classList.add("visible");
-      revealIO.unobserve(e.target);
+      const node = e.target;
+      node.classList.add("visible");
+      revealIO.unobserve(node);
+      // Задержка появления не должна тормозить hover-анимации после показа.
+      const clearDelay = () => {
+        node.style.transitionDelay = "";
+      };
+      node.addEventListener("transitionend", clearDelay, { once: true });
+      setTimeout(clearDelay, 1500);
     }
   });
 }, { rootMargin: "40px" });
@@ -1886,11 +1893,13 @@ function renderCollectionsPage() {
   if (!state.collectionsLoaded) {
     const skel =
       '<div class="coll-tile" aria-hidden="true">' +
-      '<div class="skeleton" style="aspect-ratio:16/10;width:100%;border-radius:12px"></div>' +
-      '<div class="skeleton" style="aspect-ratio:auto;height:16px;width:80%;margin-top:12px;border-radius:4px"></div>' +
-      '<div class="skeleton" style="aspect-ratio:auto;height:11px;width:45%;margin-top:8px;border-radius:4px"></div>' +
-      "</div>";
-    wrap.innerHTML = Array.from({ length: 9 }, () => skel).join("");
+      '<div class="skeleton" style="aspect-ratio:16/9;width:100%;border-radius:0"></div>' +
+      '<div class="coll-tile-body">' +
+      '<div class="skeleton" style="aspect-ratio:auto;height:16px;width:80%;border-radius:4px"></div>' +
+      '<div class="skeleton" style="aspect-ratio:auto;height:11px;width:45%;border-radius:4px"></div>' +
+      '<div class="skeleton" style="aspect-ratio:auto;height:11px;width:95%;border-radius:4px"></div>' +
+      "</div></div>";
+    wrap.innerHTML = Array.from({ length: 6 }, () => skel).join("");
     return;
   }
   if (!state.collections.length) {
@@ -1907,12 +1916,15 @@ function renderCollectionsPage() {
       const source = c.source === "letterboxd" ? " · LETTERBOXD" : "";
       return `
     <a class="coll-tile anim" href="/collections/${encodeURIComponent(c.id)}/" data-coll-link="${escapeAttr(c.id)}" title="${escapeAttr(c.title || "")}">
-      <div class="coll-cover coll-cover-1">
+      <div class="coll-cover">
         <img alt="" loading="lazy" decoding="async" src="${escapeAttr(cover.src)}" data-fallback="${escapeAttr(cover.fallback)}">
         <span class="coll-cover-count">${list.length}</span>
       </div>
-      <div class="coll-tile-title">${escapeHtml(c.title || "Подборка")}</div>
-      <div class="coll-tile-meta">${escapeHtml(`${list.length} ${filmsWord(list.length)}${total}${source}`)}</div>
+      <div class="coll-tile-body">
+        <div class="coll-tile-title">${escapeHtml(c.title || "Подборка")}</div>
+        <div class="coll-tile-meta">${escapeHtml(`${list.length} ${filmsWord(list.length)}${total}${source}`)}</div>
+        ${c.description ? `<p class="coll-tile-desc">${escapeHtml(c.description)}</p>` : ""}
+      </div>
     </a>`;
     })
     .join("");

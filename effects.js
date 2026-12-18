@@ -12,8 +12,6 @@
   let marqueeX = 0;
   let lastY = window.scrollY;
   let lastT = 0;
-  let collBound = false;
-  let collFrame = 0;
 
   const MARQUEE_WORDS = ["ИЩИ", "ВЫБИРАЙ", "СМОТРИ", "СОХРАНЯЙ", "ДЕЛИСЬ"];
   const marqueeGroup = () => `
@@ -159,135 +157,6 @@
     setTimeout(upgradeMovieHero, 300);
   }
 
-  function previewMarkup() {
-    return `<div class="coll-preview-frame">
-      <img class="coll-layer is-on" alt="">
-      <img class="coll-layer" alt="">
-      <div class="coll-preview-shade"></div>
-      <div class="coll-preview-caption"><span class="coll-preview-meta">COLLECTION</span><b class="coll-preview-title"></b></div>
-      <span class="coll-preview-count"></span>
-    </div>`;
-  }
-
-  function observeCollections() {
-    const page = document.getElementById("collectionsPage");
-    if (!page) return;
-    new MutationObserver(() => {
-      if (collFrame) return;
-      collFrame = requestAnimationFrame(() => {
-        collFrame = 0;
-        enhanceCollections();
-      });
-    }).observe(page, { childList: true, subtree: true });
-  }
-
-  function enhanceCollections() {
-    const page = document.getElementById("collectionsPage");
-    if (!page || page.hidden) return;
-    const list = document.getElementById("collectionsList");
-    if (!list) return;
-    const tiles = $$(".coll-tile", list);
-    if (!tiles.length) {
-      const old = $(".coll-preview", page);
-      if (old) old.style.display = "none";
-      return;
-    }
-
-    let layout = $(".eff-coll-layout", page);
-    if (!layout) {
-      layout = document.createElement("div");
-      layout.className = "eff-coll-layout";
-      list.parentNode.insertBefore(layout, list);
-      layout.appendChild(list);
-    }
-
-    let preview = $(".coll-preview", layout);
-    if (!preview) {
-      preview = document.createElement("aside");
-      preview.className = "coll-preview";
-      preview.setAttribute("aria-hidden", "true");
-      preview.innerHTML = previewMarkup();
-      layout.appendChild(preview);
-    }
-    preview.style.display = "";
-
-    if (!collBound) {
-      page.addEventListener("mouseover", onCollectionHover);
-      page.addEventListener("focusin", onCollectionHover);
-      collBound = true;
-    }
-
-    if (!tiles.some((tile) => tile.classList.contains("is-active"))) activateTile(tiles[0]);
-  }
-
-  function onCollectionHover(e) {
-    const page = document.getElementById("collectionsPage");
-    const tile = e.target.closest(".coll-tile");
-    if (!page || !tile || !page.contains(tile)) return;
-    activateTile(tile);
-  }
-
-  function activateTile(tile) {
-    if (!tile || tile.classList.contains("is-active")) return;
-    const tiles = $$("#collectionsList .coll-tile");
-    tiles.forEach((item) => item.classList.toggle("is-active", item === tile));
-
-    const preview = $("#collectionsPage .coll-preview");
-    if (!preview) return;
-    const title = $(".coll-tile-title", tile);
-    const meta = $(".coll-tile-meta", tile);
-    const count = $(".coll-cover-count", tile);
-
-    const titleNode = $(".coll-preview-title", preview);
-    const metaNode = $(".coll-preview-meta", preview);
-    const countNode = $(".coll-preview-count", preview);
-    if (titleNode) titleNode.textContent = title ? title.textContent.trim() : "";
-    if (metaNode) metaNode.textContent = `COLLECTION · ${meta ? meta.textContent.trim() : ""}`;
-    if (countNode) countNode.textContent = count ? count.textContent.trim() : "";
-
-    const fallbackNode = tile.querySelector(".coll-cover img");
-    const fallback = fallbackNode ? fallbackNode.currentSrc || fallbackNode.src : "";
-    const shown = preview.querySelector(".coll-layer.is-on");
-    if (shown && !shown.getAttribute("src") && fallback) shown.src = fallback;
-    setPreviewImage(preview, collectionBackdrop(tile), fallback);
-  }
-
-  function collectionBackdrop(tile) {
-    if (typeof state !== "undefined" && state && Array.isArray(state.collections) && typeof movieById === "function") {
-      // Адрес подборки теперь путь /collections/<id>/, а не хеш.
-      const href = tile.getAttribute("href") || "";
-      const match = href.match(/\/collections\/([^/?#]+)\/?$/) || href.match(/^#collections\/([^/?#]+)/);
-      const id = match ? decodeURIComponent(match[1]) : "";
-      const collection = state.collections.find((item) => item.id === id);
-      if (collection) {
-        // Обложка подборки лежит локально и уже скачана — она и нужна.
-        return `posters/collections/${collection.id}.webp`;
-      }
-    }
-    return "";
-  }
-
-  function setPreviewImage(preview, source, fallback) {
-    const layers = $$(".coll-layer", preview);
-    if (!layers.length || !source) return;
-    const current = layers.find((img) => img.classList.contains("is-on"));
-    const target = layers.find((img) => img !== current) || layers[0];
-    if (!target) return;
-    const apply = () => {
-      layers.forEach((img) => img.classList.toggle("is-on", img === target));
-    };
-    if (target.getAttribute("src") === source) {
-      apply();
-      return;
-    }
-    target.onload = apply;
-    target.onerror = () => {
-      if (fallback && target.getAttribute("src") !== fallback) target.src = fallback;
-    };
-    target.src = source;
-    if (target.complete) apply();
-  }
-
   function frame(now) {
     const y = window.scrollY;
     const vh = window.innerHeight;
@@ -325,7 +194,6 @@
     injectMarquee();
     observeFeature();
     observeMoviePage();
-    observeCollections();
     window.addEventListener("resize", measureMarquee, { passive: true });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureMarquee).catch(() => {});
     requestAnimationFrame(frame);
