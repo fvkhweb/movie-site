@@ -13,7 +13,7 @@ on:
       limit:
         description: "Сколько карточек обработать за прогон"
         required: false
-        default: "120"
+        default: "300"
 
 permissions:
   contents: write
@@ -31,13 +31,27 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r scripts/requirements.txt
+      - name: Restore KP state
+        uses: actions/cache@v4
+        with:
+          # Тот же файл состояния, что и у update-movies.yml: без него
+          # backfill каждый день заново брал одни и те же карточки и не
+          # доходил до поиска kp_id. Общий префикс kp-state- позволяет
+          # подхватывать последний кэш любого из workflow.
+          path: data/kp_state.json
+          key: kp-state-${{ github.run_id }}
+          restore-keys: |
+            kp-state-
       - name: Backfill KP
         run: python scripts/backfill_kp.py
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           POISKKINO_API_KEY: ${{ secrets.POISKKINO_API_KEY }}
           KP_UNOFFICIAL_API_KEY: ${{ secrets.KP_UNOFFICIAL_API_KEY }}
-          KP_BACKFILL_LIMIT: ${{ inputs.limit || '120' }}
+          KP_BACKFILL_LIMIT: ${{ inputs.limit || '300' }}
+          # Оставляем запас в дневной квоте ключа (500): update-movies
+          # ограничен 340 запросами на ключ, backfill-ru — 40.
+          KP_UNOFFICIAL_MAX_REQUESTS: "90"
       - name: Validate data
         run: python scripts/validate.py
       - run: python scripts/bump_assets.py

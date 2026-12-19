@@ -1145,6 +1145,54 @@ def get_kp_details(kp_id):
     return None
 
 
+def get_kp_by_imdb(imdb_id):
+    """Точный поиск фильма КП по IMDb за один запрос KPU.
+
+    Возвращает (status, data): status — ok/empty/error. Для ok data содержит
+    film_id, kp_rating, poster, name_ru, description — как у get_kp_unofficial.
+    """
+    imdb_id = str(imdb_id or "").strip().lower()
+    if not imdb_id or not KPU_API_KEYS:
+        return "error", None
+    r = kpu_get("v2.2/films", {"imdbId": imdb_id})
+    if r is None:
+        return "error", None
+    if r.status_code != 200:
+        return "error", None
+    try:
+        payload = r.json()
+    except ValueError:
+        return "error", None
+    items = payload.get("items") or payload.get("films") or []
+    if not isinstance(items, list):
+        items = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        cand_imdb = str(item.get("imdbId") or "").strip().lower()
+        if cand_imdb and cand_imdb != imdb_id:
+            continue
+        film_id = item.get("kinopoiskId") or item.get("filmId")
+        if not film_id:
+            continue
+        rating = item.get("ratingKinopoisk")
+        try:
+            rating = round(float(rating), 1) if rating else None
+        except (TypeError, ValueError):
+            rating = None
+        poster = item.get("posterUrl") or item.get("posterUrlPreview") or ""
+        return "ok", {
+            "film_id": int(film_id),
+            "kp_id": int(film_id),
+            "kp_rating": rating,
+            "poster": poster,
+            "name_ru": clean_text(item.get("nameRu")),
+            "description": clean_text(item.get("description")),
+            "imdb_id": cand_imdb or imdb_id,
+        }
+    return "empty", None
+
+
 CYRILLIC_RE = re.compile(r"[А-Яа-яЁё]")
 
 
@@ -1193,18 +1241,52 @@ def parse_money(value):
 
 
 def get_kp_box_office(kp_id):
+    """Бюджет и сборы из KPU.
+
+    Формат v2.2: {"total": N, "items": [{"type": "BUDGET", "amount": 63000000,
+    "currencyCode": "USD", ...}, ...]}. Раньше парсер ждал старые поля
+    budget/world/usa/russia на верхнем уровне, поэтому всегда получал пустой
+    словарь и не сохранял box_office. Старый формат тоже поддерживаем.
+    """
     status, data = kpu_endpoint_json(f"v2.2/films/{kp_id}/box_office", "box_office")
     if status != "ok":
         return status, {}
-    if not isinstance(data, dict):
-        return "ok", {}
     box = {}
-    for key in ("budget", "world", "usa", "russia"):
-        amount, currency = parse_money(data.get(key))
-        if amount:
-            box[key] = amount
-            if currency:
-                box[f"{key}_currency"] = currency
+    items = []
+    if isinstance(data, list):
+        items = data
+    elif isinstance(data, dict):
+        if isinstance(data.get("items"), list):
+            items = data["items"]
+        elif any(k in data for k in ("budget", "world", "usa", "russia")):
+            for key in ("budget", "world", "usa", "russia"):
+                amount, currency = parse_money(data.get(key))
+                if amount:
+                    box[key] = amount
+                    if currency:
+                        box[f"{key}_currency"] = currency
+            return "ok", box
+    type_map = {
+        "BUDGET": "budget",
+        "WORLD": "world",
+        "WORLDWIDE": "world",
+        "USA": "usa",
+        "US": "usa",
+        "RUSSIA": "russia",
+    }
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        key = type_map.get(str(item.get("type") or "").strip().upper())
+        if not key or key in box:
+            continue
+        amount, currency = parse_money(item.get("amount"))
+        if not amount:
+            continue
+        box[key] = amount
+        code = str(item.get("currencyCode") or currency or "").strip().upper()
+        if code:
+            box[f"{key}_currency"] = code
     return "ok", box
 
 
@@ -1741,10 +1823,24 @@ def load_kp_state():
         with open(KP_STATE_FILE, encoding="utf-8") as f:
             data = json.load(f)
         if isinstance(data, dict) and isinstance(data.get("films"), dict):
+            try:
+                version = int(data.get("version") or 1)
+            except (TypeError, ValueError):
+                version = 1
+            if version < 2:
+                # В версии 1 отметки no_box_office ставились из-за ошибки разбора
+                # ответа KPU (items/amount/currencyCode вместо старых полей).
+                # Снимаем их, чтобы карточки проверились заново после исправления.
+                data["films"] = {
+                    key: value
+                    for key, value in data["films"].items()
+                    if not key.endswith(":no_box_office")
+                }
+                data["version"] = 2
             return data
     except Exception:
         pass
-    return {"version": 1, "films": {}}
+    return {"version": 2, "films": {}}
 
 
 def save_kp_state(state):

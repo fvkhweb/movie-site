@@ -60,7 +60,7 @@ jobs:
           # пропустили). Ключ уникален на прогон, restore-keys берёт последний:
           # файл меняется каждый запуск, поэтому фиксированный ключ не годится.
           path: data/kp_state.json
-          key: kp-state-${{ github.run_number }}
+          key: kp-state-${{ github.run_id }}
           restore-keys: |
             kp-state-
       # Ручной запуск всегда полный (нужен для аудита), а страховочный
@@ -92,9 +92,13 @@ jobs:
           # затем давно существующие карточки без русского текста.
           KPU_TRANSLATE_LIMIT: "60"
           # Бюджет/сборы/награды для кнопки «Информация» (2 запроса на фильм).
-          KPU_INFO_LIMIT: "60"
+          KPU_INFO_LIMIT: "100"
           # Жёсткий лимит сервиса — 25 запросов в секунду на пользователя.
           KP_UNOFFICIAL_MAX_RPS: "25"
+          # Общий дневной лимит KPU — 500 запросов на ключ. Оставляем запас
+          # для backfill-kp.yml (90) и backfill-ru.yml (40), чтобы они не
+          # получали HTTP 402 из-за исчерпанной квоты.
+          KP_UNOFFICIAL_MAX_REQUESTS: "340"
       - run: python scripts/bump_assets.py
       - run: python scripts/validate.py
       - run: python scripts/generate_pages.py

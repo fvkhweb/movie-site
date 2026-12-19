@@ -36,6 +36,8 @@ jobs:
           POISKKINO_API_KEY: ${{ secrets.POISKKINO_API_KEY }}
           KP_UNOFFICIAL_API_KEY: ${{ secrets.KP_UNOFFICIAL_API_KEY }}
           RU_BACKFILL_LIMIT: ${{ inputs.limit || '60' }}
+          # Запас дневной квоты KPU: update-movies — 340, backfill-kp — 90.
+          KP_UNOFFICIAL_MAX_REQUESTS: "40"
       - name: Validate data
         run: python scripts/validate.py
       - name: Generate film pages
