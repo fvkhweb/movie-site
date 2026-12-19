@@ -19,6 +19,7 @@ import json
 import os
 import re
 import shutil
+from urllib.parse import quote
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
@@ -947,7 +948,11 @@ def render(movie, genre_names, movies_by_id, series_items, movie_collections=(),
             initial = (person.get("name") or "?").strip()[:1].upper()
             face = f'<div class="cast-photo-empty">{text(initial)}</div>'
         role = f'<div class="cast-role">{text(person.get("character"))}</div>' if person.get("character") else ""
-        cast_cards.append(f'<div class="cast-card">{face}<div class="cast-name">{person_name}</div>{role}</div>')
+        actor_href = "/actor/?name=" + quote(person.get("name") or "", safe="")
+        cast_cards.append(
+            f'<a class="cast-card" href="{actor_href}" title="Фильмы актёра">'
+            f"{face}<div class=\"cast-name\">{person_name}</div>{role}</a>"
+        )
     cast_html = (
         '<div class="cast-section"><h3>Актёры</h3><div class="cast-row">'
         + "".join(cast_cards)

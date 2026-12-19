@@ -860,6 +860,9 @@ async function loadData() {
     if (view === "collections") renderCollectionsPage();
     else if (view === "collection") renderCollectionPage();
   });
+  // Прямой заход на страницу актёра: people.json мог прийти раньше movies.json —
+  // перерисовываем фильмографию, когда база фильмов уже загружена.
+  if (document.body.dataset.view === "actor" && state.actorName) renderActorPage();
 }
 
 function fillControls() {

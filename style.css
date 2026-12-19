@@ -265,7 +265,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:#737e8d;font-s
 .facts-section li::marker{color:var(--blue2)}
 .cast-section,.similar-section,.series-section{padding:0 34px 30px}
 .cast-row{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scrollbar-width:thin}
-.cast-card{flex:none;width:86px;cursor:pointer;text-align:center}
+.cast-card{flex:none;width:86px;display:block;color:inherit;text-decoration:none;cursor:pointer;text-align:center}
 .cast-card img,.cast-photo-empty{width:72px;height:72px;border-radius:50%;object-fit:cover;border:1px solid #384252;display:block;margin:0 auto 8px}
 .cast-photo-empty{display:grid;place-items:center;background:var(--panel2);font-size:22px}
 .cast-card:hover img{border-color:var(--blue)}
