@@ -11,7 +11,7 @@ let PAGE_SIZE = pageSize();
 const PROXY_IMG = "https://wsrv.nl/?url=";
 const PROXY_IMG_2 = "https://images.weserv.nl/?url=";
 const FILM_BASE = "https://найди-кино.рф";
-const DATA_VERSION = "c0dde7c7"; // bump при изменении формата данных — сбрасывает кэш файлов data/*
+const DATA_VERSION = "08b01726"; // bump при изменении формата данных — сбрасывает кэш файлов data/*
 const HOME_TITLE = "Что посмотреть? — ваш кинонавигатор по фильмам и подборкам";
 
 /* Адреса экранов. Никаких «#»: у каждого экрана свой путь, как у обычного
