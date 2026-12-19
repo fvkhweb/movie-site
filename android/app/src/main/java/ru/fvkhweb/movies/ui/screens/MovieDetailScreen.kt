@@ -138,9 +138,9 @@ fun MovieDetailScreen(
 
     val isFavorite = movie.id in favorites
     val isWatched = movie.id in watched
-    val cast = state.castOf(movie.id).ifEmpty { movie.cast }
+    val cast = state.castOf(movie.id).ifEmpty { movie.cast }.distinctBy { it.name }
     val similar = remember(movie.similar, state.moviesById) {
-        movie.similar.mapNotNull { state.moviesById[it] }.take(10)
+        movie.similar.mapNotNull { state.moviesById[it] }.distinctBy { it.id }.take(10)
     }
     val series = remember(movie.series?.id, state.moviesById) {
         val seriesId = movie.series?.id ?: return@remember emptyList<Movie>()

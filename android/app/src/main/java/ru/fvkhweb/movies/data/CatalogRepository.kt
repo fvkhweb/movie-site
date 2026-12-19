@@ -16,6 +16,7 @@ import ru.fvkhweb.movies.data.model.Genre
 import ru.fvkhweb.movies.data.model.Movie
 import ru.fvkhweb.movies.data.model.MovieLists
 import ru.fvkhweb.movies.data.model.Person
+import ru.fvkhweb.movies.data.model.withUniqueIds
 
 /**
  * Каталог: сначала мгновенно отдаём локальный снимок данных, затем тихо
@@ -49,20 +50,23 @@ class CatalogRepository(
         val cached = cache.read()
         if (cached != null) {
             // Бинарный кэш читается за доли секунды — сразу показываем каталог.
+            val movies = cached.movies.distinctBy { movie -> movie.id }
+            val genres = cached.genres.distinctBy { genre -> genre.id }
+            val lists = cached.lists.withUniqueIds()
             val moviesById = withContext(Dispatchers.Default) {
-                cached.movies.associateBy { movie -> movie.id }
+                movies.associateBy { movie -> movie.id }
             }
             val genresById = withContext(Dispatchers.Default) {
-                cached.genres.associateBy { genre -> genre.id }
+                genres.associateBy { genre -> genre.id }
             }
             snapshot = CatalogState(
                 loading = false,
-                movies = cached.movies,
+                movies = movies,
                 moviesById = moviesById,
-                genres = cached.genres,
+                genres = genres,
                 genresById = genresById,
-                lists = cached.lists,
-                collections = cached.collections,
+                lists = lists,
+                collections = cached.collections.distinctBy { collection -> collection.id },
                 updatedAt = File(dir, "movies.json").lastModified(),
             )
             _state.value = snapshot
@@ -100,17 +104,17 @@ class CatalogRepository(
                     fallback = current.movies.takeIf { it.isNotEmpty() },
                 ) {
                     api.decode<List<Movie>>(it)
-                }
+                }.distinctBy { movie -> movie.id }
                 val genres = fetchDecoded(
                     "data/genres.json",
                     "genres.json",
                     fallback = current.genres.takeIf { it.isNotEmpty() },
                 ) {
                     api.decode<List<Genre>>(it)
-                }
+                }.distinctBy { genre -> genre.id }
                 val lists = fetchDecoded("data/lists.json", "lists.json") {
                     api.decode<MovieLists>(it)
-                }
+                }.withUniqueIds()
                 val collectionsFile = fetchDecoded(
                     "data/collections.json",
                     "collections.json",
@@ -139,7 +143,7 @@ class CatalogRepository(
                         genres = genres,
                         genresById = genresById,
                         lists = lists,
-                        collections = collectionsFile.collections,
+                        collections = collectionsFile.collections.distinctBy { collection -> collection.id },
                         updatedAt = System.currentTimeMillis(),
                         offline = false,
                     )
@@ -375,13 +379,17 @@ class CatalogRepository(
 
         return withContext(Dispatchers.Default) {
             runCatching {
-                val movies = api.decode<List<Movie>>(texts.movies)
+                val movies = api.decode<List<Movie>>(texts.movies).distinctBy { movie -> movie.id }
                 if (movies.isEmpty()) return@runCatching null
-                val genres = texts.genres?.let { api.decode<List<Genre>>(it) }.orEmpty()
-                val lists = texts.lists?.let { api.decode<MovieLists>(it) } ?: MovieLists()
+                val genres = texts.genres?.let { api.decode<List<Genre>>(it) }
+                    .orEmpty()
+                    .distinctBy { genre -> genre.id }
+                val lists = (texts.lists?.let { api.decode<MovieLists>(it) } ?: MovieLists())
+                    .withUniqueIds()
                 val collections = texts.collections
                     ?.let { api.decode<CollectionsFile>(it).collections }
                     .orEmpty()
+                    .distinctBy { collection -> collection.id }
                 CatalogState(
                     loading = false,
                     movies = movies,

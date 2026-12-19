@@ -74,7 +74,7 @@ fun PersonScreen(
     }
 
     val movies: List<Movie> = remember(person, state.moviesById) {
-        person?.movies?.mapNotNull { state.moviesById[it] }.orEmpty()
+        person?.movies?.distinct()?.mapNotNull { state.moviesById[it] }.orEmpty()
     }
 
     // То же имя может быть режиссёром: тогда ведём на его страницу — там больше фильмов.

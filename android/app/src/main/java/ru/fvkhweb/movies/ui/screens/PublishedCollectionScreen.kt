@@ -83,7 +83,7 @@ fun PublishedCollectionScreen(
     }
 
     val movies: List<Movie> = remember(item, state.moviesById) {
-        item?.movieIds?.mapNotNull { state.moviesById[it] }.orEmpty()
+        item?.movieIds?.distinct()?.mapNotNull { state.moviesById[it] }.orEmpty()
     }
 
     Box(Modifier.fillMaxSize().background(Bg)) {

@@ -122,7 +122,7 @@ fun UserCollectionScreen(
     val hasAccount = syncCode != null || yandexLinked
 
     val movies: List<Movie> = remember(collection, state.moviesById) {
-        collection?.movieIds?.mapNotNull { state.moviesById[it] }.orEmpty()
+        collection?.movieIds?.distinct()?.mapNotNull { state.moviesById[it] }.orEmpty()
     }
 
     val share: () -> Unit = {

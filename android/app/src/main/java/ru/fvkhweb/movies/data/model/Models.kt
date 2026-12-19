@@ -140,6 +140,15 @@ data class MovieLists(
     val upcoming: List<Long> = emptyList(),
 )
 
+/** Убирает повторы id: Lazy-списки падают, если ключи элементов совпадают. */
+fun MovieLists.withUniqueIds(): MovieLists = copy(
+    popular = popular.distinct(),
+    topRated = topRated.distinct(),
+    byGenre = byGenre.mapValues { (_, ids) -> ids.distinct() },
+    nowPlaying = nowPlaying.distinct(),
+    upcoming = upcoming.distinct(),
+)
+
 @Serializable
 data class CastMember(
     val id: Long? = null,

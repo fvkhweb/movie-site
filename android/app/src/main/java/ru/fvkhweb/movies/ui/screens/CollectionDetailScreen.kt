@@ -62,7 +62,7 @@ fun CollectionDetailScreen(
         state.collections.firstOrNull { it.id == collectionId }
     }
     val movies: List<Movie> = remember(collection, state.moviesById) {
-        collection?.items?.mapNotNull { state.moviesById[it] }.orEmpty()
+        collection?.items?.distinct()?.mapNotNull { state.moviesById[it] }.orEmpty()
     }
 
     if (collection == null) {

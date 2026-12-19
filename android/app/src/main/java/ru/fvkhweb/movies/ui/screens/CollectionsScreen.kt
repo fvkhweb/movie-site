@@ -276,7 +276,7 @@ private fun CommonCollections(
                         title = item.title,
                         author = item.authorName,
                         description = item.description,
-                        movieIds = item.movieIds,
+                        movieIds = item.movieIds.distinct(),
                         likes = item.likes,
                         views = item.views,
                         service = false,
@@ -291,7 +291,7 @@ private fun CommonCollections(
                         title = collection.title,
                         author = "",
                         description = "",
-                        movieIds = collection.items,
+                        movieIds = collection.items.distinct(),
                         likes = 0,
                         views = 0,
                         service = true,
@@ -299,7 +299,7 @@ private fun CommonCollections(
                     ),
                 )
             }
-        }
+        }.distinctBy { row -> row.key }
         all.mapNotNull { row ->
             if (filter == CollectionsFilter.AUTHORS && row.service) return@mapNotNull null
             if (filter == CollectionsFilter.SERVICE && !row.service) return@mapNotNull null

@@ -74,6 +74,7 @@ fun AuthorScreen(
 
     val collections: List<FeedCollection> = remember(feed, authorName) {
         feed.filter { it.authorName.equals(authorName, ignoreCase = true) }
+            .distinctBy { it.id }
     }
     val authorPosters = remember(collections, state.moviesById) {
         collections.flatMap { it.movieIds }
@@ -179,7 +180,7 @@ fun AuthorScreen(
                             color = Muted,
                         )
                     }
-                    val posters = item.movieIds.mapNotNull { state.moviesById[it] }.take(6)
+                    val posters = item.movieIds.distinct().mapNotNull { state.moviesById[it] }.take(6)
                     if (posters.isNotEmpty()) {
                         LazyRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
