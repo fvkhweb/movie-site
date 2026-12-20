@@ -2741,58 +2741,75 @@ function formatMoney(value, currency) {
   return code ? `${digits} ${escapeHtml(code)}` : digits;
 }
 
-function movieHasInfo(m) {
+function movieHasBoxOffice(m) {
   const box = m.box_office || {};
-  return Boolean(
-    Object.keys(box).some((k) => !k.endsWith("_currency") && Number(box[k]) > 0) ||
-      (Array.isArray(m.awards) && m.awards.length)
+  return Object.keys(box).some(
+    (k) => !k.endsWith("_currency") && Number(box[k]) > 0
   );
+}
+
+function movieHasInfo(m) {
+  return Boolean(
+    movieHasBoxOffice(m) || (Array.isArray(m.awards) && m.awards.length)
+  );
+}
+
+function movieInfoTitle(m) {
+  const hasBox = movieHasBoxOffice(m);
+  const hasAwards = Array.isArray(m.awards) && m.awards.length > 0;
+  if (hasBox && hasAwards) return "Бюджет, сборы и награды";
+  if (hasBox) return "Бюджет и сборы";
+  return "Награды и номинации";
 }
 
 function movieInfoBodyHtml(m) {
   const box = m.box_office || {};
-  const rows = [
-    ["Бюджет", box.budget, box.budget_currency],
-    ["Сборы в мире", box.world, box.world_currency],
-    ["Сборы в США", box.usa, box.usa_currency],
-    ["Сборы в России", box.russia, box.russia_currency],
+  const stats = [
+    ["Бюджет", box.budget, box.budget_currency, ""],
+    ["Сборы в мире", box.world, box.world_currency, " is-featured"],
+    ["Сборы в США", box.usa, box.usa_currency, ""],
+    ["Сборы в России", box.russia, box.russia_currency, ""],
   ]
-    .map(([label, value, currency]) => {
+    .map(([label, value, currency, extra]) => {
       const text = formatMoney(value, currency);
       return text
-        ? `<div class="info-row"><span>${label}</span><b>${text}</b></div>`
+        ? `<div class="info-stat${extra}"><span>${label}</span><b>${text}</b></div>`
         : "";
     })
     .join("");
   const awards = Array.isArray(m.awards) ? m.awards : [];
   const wins = awards.filter((a) => a && a.win).length;
   const nominations = awards.length - wins;
+  const metaParts = [
+    wins ? `<span class="is-win">★ Побед: ${wins}</span>` : "",
+    nominations ? `<span>☆ Номинаций: ${nominations}</span>` : "",
+  ]
+    .filter(Boolean)
+    .join("");
   const awardsHtml = awards.length
-    ? `<h3>Награды и номинации</h3>` +
-      `<div class="info-awards-meta">` +
-      [
-        wins ? `Побед: ${wins}` : "",
-        nominations ? `Номинаций: ${nominations}` : "",
-      ]
-        .filter(Boolean)
-        .join(" · ") +
-      `</div>` +
+    ? `<section class="info-section">` +
+      `<div class="info-section-head"><h3>Награды и номинации</h3>` +
+      `<div class="info-awards-meta">${metaParts}</div></div>` +
       `<ul class="info-awards">` +
       awards
         .map(
           (a) =>
             `<li class="${a.win ? "is-win" : ""}">` +
             `<span class="info-award-mark" aria-hidden="true">${a.win ? "★" : "☆"}</span>` +
-            `<div><b>${escapeHtml(a.name || "")}</b>` +
-            (a.nomination ? `<span class="info-award-nom"> — ${escapeHtml(a.nomination)}</span>` : "") +
+            `<div class="info-award-text"><b>${escapeHtml(a.name || "")}</b>` +
+            (a.nomination ? `<span class="info-award-nom">${escapeHtml(a.nomination)}</span>` : "") +
+            `</div>` +
             (a.year ? `<span class="info-award-year">${escapeHtml(String(a.year))}</span>` : "") +
-            `</div></li>`
+            `</li>`
         )
         .join("") +
-      `</ul>`
+      `</ul></section>`
     : "";
-  if (!rows && !awardsHtml) return "";
-  return `<div class="info-body">${rows ? `<h3>Бюджет и сборы</h3><div class="info-rows">${rows}</div>` : ""}${awardsHtml}</div>`;
+  if (!stats && !awardsHtml) return "";
+  const statsHtml = stats
+    ? `<section class="info-section"><h3>Бюджет и сборы</h3><div class="info-stats">${stats}</div></section>`
+    : "";
+  return `<div class="info-body">${statsHtml}${awardsHtml}</div>`;
 }
 
 let closeInfoModalHandler = null;
@@ -2803,9 +2820,11 @@ function closeMovieInfo() {
     closeInfoModalHandler = null;
   }
   document.querySelectorAll(".info-modal").forEach((node) => node.remove());
+  document.documentElement.classList.remove("info-open");
+  document.body.classList.remove("info-open");
 }
 
-function openMovieInfo(id) {
+function openMovieInfo(id, opener) {
   const m = movieById(id);
   if (!m || !movieHasInfo(m)) return;
   closeMovieInfo();
@@ -2813,20 +2832,49 @@ function openMovieInfo(id) {
   wrap.className = "info-modal";
   wrap.id = "movieInfoModal";
   wrap.innerHTML =
-    `<div class="info-dialog" role="dialog" aria-modal="true" aria-labelledby="infoTitle">` +
+    `<div class="info-dialog scroll-thin" role="dialog" aria-modal="true" aria-labelledby="infoTitle">` +
     `<button type="button" class="info-close" aria-label="Закрыть информацию" title="Закрыть">✕</button>` +
-    `<h2 id="infoTitle">Информация о фильме</h2>` +
-    `<div class="info-film-title">${escapeHtml(m.title || "")}${m.year ? ` <span>(${escapeHtml(String(m.year))})</span>` : ""}</div>` +
+    `<div class="info-sheet-handle" aria-hidden="true"></div>` +
+    `<div class="info-head">` +
+    `<div class="info-kicker">О фильме</div>` +
+    `<h2 id="infoTitle">${escapeHtml(m.title || "")}${m.year ? ` <span>(${escapeHtml(String(m.year))})</span>` : ""}</h2>` +
+    `</div>` +
     movieInfoBodyHtml(m) +
     `</div>`;
   document.body.appendChild(wrap);
+  document.documentElement.classList.add("info-open");
+  document.body.classList.add("info-open");
   const onKey = (e) => {
-    if (e.key === "Escape") closeMovieInfo();
+    if (e.key === "Escape") {
+      closeMovieInfo();
+      return;
+    }
+    if (e.key !== "Tab") return;
+    const dialog = wrap.querySelector(".info-dialog");
+    if (!dialog) return;
+    const items = Array.from(
+      dialog.querySelectorAll(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter((node) => !node.disabled && node.offsetParent !== null);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
   };
   const close = () => {
     document.removeEventListener("keydown", onKey);
     wrap.remove();
+    document.documentElement.classList.remove("info-open");
+    document.body.classList.remove("info-open");
     closeInfoModalHandler = null;
+    if (opener && document.contains(opener)) opener.focus();
   };
   closeInfoModalHandler = close;
   document.addEventListener("keydown", onKey);
@@ -2961,11 +3009,13 @@ function moviePageHtml(m) {
       ${m.director ? `<p class="movie-byline">Режиссёр: <b>${escapeHtml(m.director)}</b></p>` : ""}
       <p class="movie-sub">${escapeHtml(m.original_title || "")}</p>
       ${metaStrip}
-      <div class="chips">${genreChips}</div>
+      <div class="movie-tags">
+        <div class="chips">${genreChips}</div>
+        ${movieHasInfo(m) ? `<button class="info-trigger" type="button" data-info="${m.id}" title="${movieInfoTitle(m)}" aria-label="${movieInfoTitle(m)}">i</button>` : ""}
+      </div>
       <div class="movie-actions">
         <button class="fav-btn ${isFav ? "active" : ""}" data-id="${m.id}" title="${isFav ? "Убрать из избранного" : "В избранное"}" aria-label="${isFav ? "Убрать из избранного" : "В избранное"}" aria-pressed="${isFav}">${HEART_SVG}<span>${isFav ? "В избранном" : "В избранное"}</span></button>
         ${hasTrailer ? `<button class="primary trailer-btn" data-trailer="${escapeAttr(trailerYoutube)}" data-trailer-rutube="${escapeAttr(trailerRutube)}" data-trailer-vk="${escapeAttr(trailerVk)}">▶ Трейлер</button>` : ""}
-        ${movieHasInfo(m) ? `<button class="movie-action info-btn" type="button" data-info="${m.id}">Информация</button>` : ""}
         <button class="movie-action share-btn" data-share="${m.id}" title="Скопировать постоянную ссылку на фильм">Поделиться</button>
       </div>
     </div>
@@ -3461,9 +3511,9 @@ function bindMovieBodyActions(root) {
       shareMovie(Number(share.dataset.share), share);
       return;
     }
-    const infoBtn = e.target.closest(".info-btn");
+    const infoBtn = e.target.closest(".info-trigger");
     if (infoBtn) {
-      openMovieInfo(Number(infoBtn.dataset.info));
+      openMovieInfo(Number(infoBtn.dataset.info), infoBtn);
       return;
     }
     const trailer = e.target.closest(".trailer-btn");

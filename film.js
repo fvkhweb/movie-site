@@ -189,28 +189,54 @@
   );
 })();
 
-/* Кнопка «Информация» на статической странице фильма: бюджет, сборы, награды. */
+/* Кнопка «Бюджет и сборы» на статической странице фильма: окно «О фильме». */
 (() => {
   const button = document.querySelector("[data-info-open]");
   const modal = document.getElementById("movieInfoModal");
   if (!button || !modal) return;
+  const dialog = modal.querySelector(".info-dialog");
+  const closeBtn = modal.querySelector(".info-close");
 
   const close = () => {
     modal.hidden = true;
+    document.documentElement.classList.remove("info-open");
+    document.body.classList.remove("info-open");
     document.removeEventListener("keydown", onKey);
+    button.focus();
   };
   const onKey = (event) => {
-    if (event.key === "Escape") close();
+    if (event.key === "Escape") {
+      close();
+      return;
+    }
+    if (event.key !== "Tab" || !dialog) return;
+    const items = Array.from(
+      dialog.querySelectorAll(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter((node) => !node.disabled && node.offsetParent !== null);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   };
   button.addEventListener("click", () => {
     modal.hidden = false;
+    document.documentElement.classList.add("info-open");
+    document.body.classList.add("info-open");
     document.addEventListener("keydown", onKey);
-    modal.querySelector(".info-close")?.focus();
+    closeBtn?.focus();
   });
   modal.addEventListener("click", (event) => {
     if (event.target === modal) close();
   });
-  modal.querySelector(".info-close")?.addEventListener("click", close);
+  closeBtn?.addEventListener("click", close);
 })();
 
 /* Трейлер на статической странице фильма: в каталоге он открывается поверх

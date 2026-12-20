@@ -1004,32 +1004,74 @@ body[data-view="catalog"] .home-only{display:none!important}
   box-shadow:0 0 0 3px rgba(50,104,255,.14),0 0 22px rgba(50,104,255,.12);
 }
 
-/* ── Модалка «Информация»: бюджет, сборы, награды ── */
-.info-modal{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;background:rgba(5,7,11,.74);backdrop-filter:blur(6px)}
+/* ── Кнопка «i» рядом с жанрами ── */
+.movie-tags{display:flex;align-items:center;gap:8px}
+.movie-tags .chips{flex:0 1 auto;min-width:0}
+.movie-tags .info-trigger{
+  flex:none;width:26px;height:26px;padding:0;
+  display:grid;place-items:center;border-radius:50%;
+  border:1px solid #2f3948;
+  background:transparent;color:#8e99ab;
+  font:700 13px/1 Unbounded,Arial,sans-serif;
+  box-shadow:none;text-shadow:none;
+  transition:border-color .2s,color .2s,background .2s;
+}
+.movie-tags .info-trigger:hover{
+  border-color:#55627a;background:transparent;color:#e8eeff;box-shadow:none;
+}
+
+/* ── Окно «О фильме»: бюджет, сборы и награды ── */
+html.info-open,body.info-open{overflow:hidden;overscroll-behavior:none}
+.info-modal{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;background:rgba(4,6,10,.74);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);overscroll-behavior:contain;animation:infoBackdrop .18s ease both}
 .info-modal[hidden]{display:none}
-.info-dialog{position:relative;width:min(560px,100%);max-height:min(82vh,760px);overflow:auto;padding:28px;background:#10141b;border:1px solid #2b3342;border-radius:16px;box-shadow:0 30px 90px rgba(0,0,0,.7);scrollbar-width:thin}
-.info-dialog h2{margin:0 0 6px;font:600 18px/1.3 Unbounded,Arial,sans-serif;letter-spacing:-.4px;color:#eef2f8}
-.info-film-title{margin:0 0 20px;font-size:13px;font-weight:700;color:#9ca6b5}
-.info-film-title span{font-weight:600;color:var(--muted)}
-.info-close{position:absolute;top:14px;right:14px;width:34px;height:34px;display:grid;place-items:center;border:1px solid #2e3748;border-radius:50%;background:transparent;color:#c6ccd5;font-size:14px;line-height:1;cursor:pointer;transition:border-color .2s,color .2s}
-.info-close:hover{border-color:var(--blue);color:#fff}
-.info-body h3{margin:0 0 12px;font:600 12px Unbounded,Arial,sans-serif;letter-spacing:.2px;color:#cbd2dc}
-.info-body h3:not(:first-child){margin-top:24px}
-.info-rows{display:grid;gap:8px}
-.info-row{display:flex;align-items:baseline;justify-content:space-between;gap:18px;padding:10px 12px;border:1px solid #232b39;border-radius:9px;background:#0c1017}
-.info-row span{font-size:12px;color:#8e99ab}
-.info-row b{font-size:13px;font-weight:800;color:#eef2f8;white-space:nowrap}
-.info-awards-meta{margin:-4px 0 10px;font-size:11px;font-weight:700;letter-spacing:.3px;color:var(--muted)}
-.info-awards{list-style:none;margin:0;padding:0;display:grid;gap:9px}
-.info-awards li{display:flex;align-items:flex-start;gap:10px;padding:9px 12px;border:1px solid #232b39;border-radius:9px;background:#0c1017;font-size:12px;line-height:1.5;color:#aab3c0}
-.info-awards li.is-win{border-color:rgba(109,145,255,.42);background:rgba(50,104,255,.08)}
-.info-award-mark{flex:none;width:16px;line-height:1.5;font-size:13px;color:#5b6678;text-align:center}
+.info-dialog{position:relative;width:min(450px,100%);max-height:min(84vh,720px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:22px 20px 18px;background:linear-gradient(180deg,#131925 0%,#0d1118 58%,#0b0f15 100%);border:1px solid #2a3446;border-radius:18px;box-shadow:0 30px 90px rgba(0,0,0,.72),0 0 0 1px rgba(109,145,255,.06) inset;scrollbar-width:thin;scrollbar-color:#3f4a5d transparent;animation:infoDialogIn .26s cubic-bezier(.16,1,.3,1) both}
+.info-dialog::before{content:"";position:absolute;inset:0 0 auto;height:120px;border-radius:18px 18px 0 0;background:radial-gradient(80% 100% at 15% 0%,rgba(50,104,255,.2),transparent 70%);pointer-events:none}
+.info-dialog>*{position:relative}
+.info-sheet-handle{display:none}
+.info-close{position:absolute;z-index:2;top:14px;right:14px;width:30px;height:30px;display:grid;place-items:center;border:1px solid #2e3748;border-radius:50%;background:rgba(11,15,22,.7);color:#9ca6b5;font-size:12px;line-height:1;cursor:pointer;transition:border-color .2s,color .2s,background .2s}
+.info-close:hover{border-color:var(--blue2);color:#fff;background:rgba(50,104,255,.12)}
+.info-head{padding-right:34px}
+.info-kicker{font:700 9px Montserrat,Arial,sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:var(--blue2);margin-bottom:6px}
+.info-head h2{margin:0;font:600 16px/1.35 Unbounded,Arial,sans-serif;letter-spacing:-.3px;color:#f2f5fa}
+.info-head h2 span{font-weight:500;color:var(--muted);white-space:nowrap}
+.info-body{margin-top:18px}
+.info-section+.info-section{margin-top:16px;padding-top:16px;border-top:1px solid #1d2532}
+.info-section h3{margin:0 0 10px;font:600 12px/1.3 Unbounded,Arial,sans-serif;letter-spacing:-.1px;color:#dfe6f0}
+.info-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.info-stat{min-width:0;padding:10px 12px 11px;border:1px solid #222c3c;border-radius:11px;background:linear-gradient(180deg,#111722,#0b1017)}
+.info-stat span{display:block;margin-bottom:5px;font:700 9px Montserrat,Arial,sans-serif;letter-spacing:.9px;text-transform:uppercase;color:#7f8a9b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info-stat b{display:block;font:700 14px/1.25 Montserrat,Arial,sans-serif;letter-spacing:.1px;color:#f2f5fa;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info-stat.is-featured{border-color:rgba(109,145,255,.32);background:linear-gradient(135deg,rgba(50,104,255,.17),rgba(50,104,255,.04))}
+.info-stat.is-featured b{color:#dbe6ff}
+.info-stat:last-child:nth-child(odd){grid-column:1/-1}
+.info-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.info-section-head h3{margin:0}
+.info-awards-meta{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font:700 9.5px Montserrat,Arial,sans-serif;letter-spacing:.2px;color:#8793a5}
+.info-awards-meta span{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border:1px solid #242e3d;border-radius:100px;background:#0d121a}
+.info-awards-meta .is-win{border-color:rgba(255,209,102,.3);background:rgba(255,209,102,.07);color:#ffd98a}
+.info-awards{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.info-awards li{display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:start;gap:8px;padding:8px 10px;border:1px solid #202938;border-radius:10px;background:#0b1017}
+.info-awards li.is-win{border-color:rgba(109,145,255,.32);background:linear-gradient(90deg,rgba(50,104,255,.09),rgba(11,16,23,.9))}
+.info-award-mark{font-size:12px;line-height:1.5;color:#667386;text-align:center}
 .info-awards li.is-win .info-award-mark{color:#ffd166}
-.info-awards b{font-weight:800;color:#e5ebf4}
-.info-award-year{margin-left:6px;font-size:11px;color:var(--muted);white-space:nowrap}
+.info-award-text{min-width:0}
+.info-award-text b{display:block;font-size:11.5px;font-weight:800;line-height:1.4;color:#e9eef6}
+.info-award-nom{display:block;margin-top:1px;font-size:11px;line-height:1.45;color:#8e99ab}
+.info-award-year{font-size:10px;font-weight:600;line-height:1.7;color:#718096;white-space:nowrap;font-variant-numeric:tabular-nums}
+@keyframes infoBackdrop{from{opacity:0}to{opacity:1}}
+@keyframes infoDialogIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes infoSheetIn{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
 @media(max-width:650px){
   .info-modal{padding:12px;align-items:end}
-  .info-dialog{max-height:86vh;padding:22px 16px;border-radius:16px 16px 12px 12px}
-  .info-dialog h2{font-size:16px}
-  .info-row{align-items:flex-start;flex-direction:column;gap:4px}
+  .info-dialog{width:100%;max-height:88vh;padding:10px 16px calc(16px + env(safe-area-inset-bottom));border-radius:20px 20px 14px 14px;animation-name:infoSheetIn}
+  .info-dialog::before{border-radius:20px 20px 0 0}
+  .info-sheet-handle{display:block;width:36px;height:4px;margin:0 auto 12px;border-radius:100px;background:#2c3647}
+  .info-close{top:12px;right:12px}
+  .info-head h2{font-size:15px}
+  .info-stat{padding:9px 10px 10px}
+  .info-stat b{font-size:13px}
+  .info-awards li{grid-template-columns:14px minmax(0,1fr) auto;gap:7px;padding:8px 9px}
+}
+@media(prefers-reduced-motion:reduce){
+  .info-modal,.info-dialog{animation:none}
 }
