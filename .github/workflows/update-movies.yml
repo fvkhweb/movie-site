@@ -99,6 +99,9 @@ jobs:
           # для backfill-kp.yml (90) и backfill-ru.yml (40), чтобы они не
           # получали HTTP 402 из-за исчерпанной квоты.
           KP_UNOFFICIAL_MAX_REQUESTS: "340"
+          # Раз в неделю обновляем постеры top-100 популярных фильмов.
+          POSTER_REFRESH_LIMIT: "100"
+          POSTER_REFRESH_DAYS: "7"
       - run: python scripts/bump_assets.py
       - run: python scripts/validate.py
       - run: python scripts/generate_pages.py

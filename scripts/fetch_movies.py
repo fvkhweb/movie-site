@@ -1,5 +1,5 @@
 import html as html_mod
-import os, json, time, re, datetime, random, requests, threading
+import os, json, time, re, hashlib, datetime, random, requests, threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.parse import quote
 
@@ -26,6 +26,11 @@ IMG_MIRROR = "https://wsrv.nl/?url=image.tmdb.org/t/p/" + IMG_SIZE
 POSTER_MIRROR = "https://wsrv.nl/?url=image.tmdb.org/t/p/w342"
 # Общая заглушка для фильмов без постера: читается и сайтом, и приложением
 PLACEHOLDER_POSTER = "posters/placeholder.webp"
+# Обновление постеров у популярных фильмов: раз в N дней сверяем poster_path
+# в TMDB у top-N по популярности и перекачиваем, если он сменился.
+POSTER_REFRESH_STATE_FILE = "data/poster_refresh.json"
+POSTER_REFRESH_LIMIT = int(os.environ.get("POSTER_REFRESH_LIMIT", "100"))
+POSTER_REFRESH_DAYS = int(os.environ.get("POSTER_REFRESH_DAYS", "7"))
 
 KP_BASE = "https://api.kinopoisk.dev/v1.4/movie"
 # Пул ключей: в секрет можно вписать несколько через запятую
@@ -1758,18 +1763,27 @@ def save_webp(content, local_path):
         return False
 
 
-def download_poster(movie_id, poster_path):
+def download_poster(movie_id, poster_path, filename=None):
     if not poster_path:
         return ""
     os.makedirs(POSTERS_DIR, exist_ok=True)
-    local_path = os.path.join(POSTERS_DIR, f"{movie_id}.webp").replace("\\", "/")
-    legacy_path = os.path.join(POSTERS_DIR, f"{movie_id}.jpg").replace("\\", "/")
-
-    if os.path.exists(local_path) and os.path.getsize(local_path) > 1000:
-        return local_path
-    # Старые JPG ещё могут лежать в базе — не качаем их заново
-    if os.path.exists(legacy_path) and os.path.getsize(legacy_path) > 1000:
-        return legacy_path
+    if filename:
+        # Версионированный файл: имя с хэшем меняется вместе с постером,
+        # поэтому старый кэш браузера и приложения не мешает.
+        local_path = os.path.join(POSTERS_DIR, filename).replace("\\", "/")
+        legacy_path = re.sub(r"\.webp$", ".jpg", local_path)
+        if os.path.exists(local_path) and os.path.getsize(local_path) > 1000:
+            return local_path
+        if os.path.exists(legacy_path) and os.path.getsize(legacy_path) > 1000:
+            return legacy_path
+    else:
+        local_path = os.path.join(POSTERS_DIR, f"{movie_id}.webp").replace("\\", "/")
+        legacy_path = os.path.join(POSTERS_DIR, f"{movie_id}.jpg").replace("\\", "/")
+        if os.path.exists(local_path) and os.path.getsize(local_path) > 1000:
+            return local_path
+        # Старые JPG ещё могут лежать в базе — не качаем их заново
+        if os.path.exists(legacy_path) and os.path.getsize(legacy_path) > 1000:
+            return legacy_path
 
     for template in IMG_SOURCES:
         url = template.format(path=poster_path)
@@ -1780,6 +1794,7 @@ def download_poster(movie_id, poster_path):
                 if save_webp(r.content, local_path):
                     return local_path
                 # Pillow нет — сохраняем как раньше, чтобы не потерять постер
+                legacy_path = legacy_path or os.path.join(POSTERS_DIR, f"{movie_id}.jpg").replace("\\", "/")
                 with open(legacy_path, "wb") as f:
                     f.write(r.content)
                 return legacy_path
@@ -1787,6 +1802,116 @@ def download_poster(movie_id, poster_path):
         except Exception as e:
             print(f"  постер: {url} -> ошибка: {e}")
     return ""
+
+
+def load_poster_refresh_state():
+    try:
+        with open(POSTER_REFRESH_STATE_FILE, encoding="utf-8") as f:
+            state = json.load(f)
+        return state if isinstance(state, dict) else {}
+    except Exception:
+        return {}
+
+
+def save_poster_refresh_state(state):
+    directory = os.path.dirname(POSTER_REFRESH_STATE_FILE)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+    tmp = POSTER_REFRESH_STATE_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(state, f, ensure_ascii=False)
+    os.replace(tmp, POSTER_REFRESH_STATE_FILE)
+
+
+def poster_version_suffix(poster_path):
+    return hashlib.sha1(poster_path.encode("utf-8")).hexdigest()[:8]
+
+
+def refresh_popular_posters(movies, limit, days):
+    """Раз в `days` дней обновляет постеры top-`limit` популярных фильмов.
+
+    Сверяет текущий poster_path из TMDB с сохранённым в состоянии: если постер
+    сменился, скачивает новую версию под именем с хэшем (сбрасывает кэш сайта
+    и приложения) и переносит poster_fallback на новый путь TMDB. Старый файл
+    удалит prune_posters, когда на него не останется ссылок.
+    """
+    if limit <= 0 or days <= 0:
+        return
+    state = load_poster_refresh_state()
+    today = datetime.date.today()
+    last = str(state.get("updatedAt") or "")[:10]
+    try:
+        last_date = datetime.date.fromisoformat(last) if last else None
+    except ValueError:
+        last_date = None
+    if last_date and (today - last_date).days < days:
+        return
+
+    state_paths = state.get("posters") if isinstance(state.get("posters"), dict) else {}
+    candidates = [
+        m for m in movies
+        if m.get("source") != "kp"
+        and m.get("id") is not None
+        and not (m.get("poster") or "").startswith(("http://", "https://"))
+    ]
+    candidates.sort(key=lambda m: (m.get("popularity") or 0), reverse=True)
+    candidates = candidates[:limit]
+
+    # У фильмов из сегодняшних списков TMDB poster_path уже свежий; для
+    # архивных добираем детали (не больше limit запросов раз в неделю).
+    fresh = {}
+    need = []
+    for m in candidates:
+        if m.get("poster_path"):
+            fresh[m["id"]] = m["poster_path"]
+        else:
+            need.append(m)
+    if need:
+        with ThreadPoolExecutor(max_workers=API_WORKERS) as ex:
+            details_list = list(ex.map(lambda m: tmdb_get(f"/movie/{m['id']}"), need))
+        for m, details in zip(need, details_list):
+            if isinstance(details, dict):
+                fresh[m["id"]] = details.get("poster_path") or ""
+
+    new_paths = {}
+    updated = 0
+    for m in candidates:
+        mid = m["id"]
+        key = str(mid)
+        prev = state_paths.get(key)
+        if mid not in fresh:
+            # Данные TMDB не получили — оставляем прошлую отметку.
+            if prev:
+                new_paths[key] = prev
+            continue
+        current = fresh[mid]
+        if not current:
+            continue
+        if not prev:
+            if (m.get("poster") or "") == PLACEHOLDER_POSTER:
+                filename = f"{mid}-{poster_version_suffix(current)}.webp"
+                downloaded = download_poster(mid, current, filename=filename)
+                if downloaded:
+                    m["poster"] = downloaded
+                    m["poster_fallback"] = POSTER_MIRROR + current
+                    updated += 1
+            new_paths[key] = current
+            continue
+        if prev == current:
+            new_paths[key] = current
+            continue
+        filename = f"{mid}-{poster_version_suffix(current)}.webp"
+        downloaded = download_poster(mid, current, filename=filename)
+        if downloaded:
+            m["poster"] = downloaded
+            m["poster_fallback"] = POSTER_MIRROR + current
+            new_paths[key] = current
+            updated += 1
+        else:
+            new_paths[key] = prev
+
+    save_poster_refresh_state({"updatedAt": today.isoformat(), "posters": new_paths})
+    print(f"постеры популярных: проверено {len(candidates)}, обновлено {updated}")
 
 
 def load_old(name):
@@ -2535,6 +2660,12 @@ def build_catalog():
             if not m.get("poster_fallback"):
                 m["poster_fallback"] = poster
             return m
+        # Уже скачанный файл (в том числе версионированный после обновления постера)
+        if poster and poster != PLACEHOLDER_POSTER and os.path.exists(poster):
+            if not m.get("poster_fallback"):
+                path = m.get("poster_path") or ""
+                m["poster_fallback"] = POSTER_MIRROR + path if path else ""
+            return m
         local_path = f"{POSTERS_DIR}/{m['id']}.webp"
         legacy_path = f"{POSTERS_DIR}/{m['id']}.jpg"
         if os.path.exists(local_path):
@@ -2555,6 +2686,7 @@ def build_catalog():
     with ThreadPoolExecutor(max_workers=DOWNLOAD_WORKERS) as ex:
         movies = list(ex.map(job, movies_raw))
     print(f"постеры: {sum(1 for m in movies if m['poster'])}/{len(movies)}")
+    refresh_popular_posters(movies, POSTER_REFRESH_LIMIT, POSTER_REFRESH_DAYS)
 
     # «Похожее» ссылается только на фильмы каталога, иначе блок пустует
     backfill_series(movies, SERIES_BACKFILL_LIMIT)
