@@ -61,6 +61,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,6 +75,7 @@ import ru.fvkhweb.movies.ui.components.AppDropdownMenu
 import ru.fvkhweb.movies.ui.components.AppMenuItem
 import ru.fvkhweb.movies.ui.components.CircleButton
 import ru.fvkhweb.movies.ui.components.EmptyState
+import ru.fvkhweb.movies.ui.components.clickScale
 import ru.fvkhweb.movies.ui.components.LoadingState
 import ru.fvkhweb.movies.ui.components.PrimaryButton
 import ru.fvkhweb.movies.ui.components.RailCard
@@ -280,6 +283,11 @@ fun MovieDetailScreen(
                             Text(it, style = AppText.bodySmall, color = Blue2)
                         }
                     }
+                    if (hasInfo) {
+                        Box(Modifier.padding(top = 8.dp)) {
+                            InfoTrigger(onClick = { infoOpen = true })
+                        }
+                    }
                 }
             }
         }
@@ -336,9 +344,6 @@ fun MovieDetailScreen(
                         )
                         runCatching { context.startActivity(intent) }
                     })
-                }
-                if (hasInfo) {
-                    SecondaryButton("Информация", onClick = { infoOpen = true })
                 }
             }
         }
@@ -837,6 +842,26 @@ private fun CastCard(member: CastMember, onClick: () -> Unit) {
                 modifier = Modifier.padding(top = 2.dp, start = 2.dp, end = 2.dp),
             )
         }
+    }
+}
+
+/** Маленькая круглая кнопка «i» рядом с жанрами — как на сайте. */
+@Composable
+private fun InfoTrigger(onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(26.dp)
+            .clip(CircleShape)
+            .border(1.dp, Color(0xFF2F3948), CircleShape)
+            .clickScale(scaleDown = 0.88f, onClick = onClick)
+            .semantics { contentDescription = "Информация о фильме" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            "i",
+            style = AppText.h2.copy(fontSize = 13.sp, lineHeight = 13.sp),
+            color = Color(0xFF8E99AB),
+        )
     }
 }
 

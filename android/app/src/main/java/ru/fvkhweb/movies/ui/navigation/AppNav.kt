@@ -44,7 +44,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -86,7 +86,7 @@ import ru.fvkhweb.movies.ui.screens.CollectionDetailScreen
 import ru.fvkhweb.movies.ui.screens.DirectorScreen
 import ru.fvkhweb.movies.ui.screens.CollectionsScreen
 import ru.fvkhweb.movies.ui.screens.FavoritesScreen
-import ru.fvkhweb.movies.ui.screens.GenresScreen
+import ru.fvkhweb.movies.ui.screens.ForYouScreen
 import ru.fvkhweb.movies.ui.screens.HomeScreen
 import ru.fvkhweb.movies.ui.screens.MovieDetailScreen
 import ru.fvkhweb.movies.ui.screens.PersonScreen
@@ -106,7 +106,7 @@ import ru.fvkhweb.movies.ui.theme.Panel
 object Routes {
     const val HOME = "home"
     const val CATALOG = "catalog"
-    const val GENRES = "genres"
+    const val FOR_YOU = "for_you"
     const val COLLECTIONS = "collections"
     const val FAVORITES = "favorites"
     const val SETTINGS = "settings"
@@ -136,7 +136,7 @@ private data class TabSpec(val route: String, val icon: ImageVector, val label: 
 private val tabs = listOf(
     TabSpec(Routes.HOME, Icons.Filled.Home, "Главная"),
     TabSpec(Routes.CATALOG, Icons.Filled.Search, "Каталог"),
-    TabSpec(Routes.GENRES, Icons.Filled.Star, "Жанры"),
+    TabSpec(Routes.FOR_YOU, Icons.Filled.ThumbUp, "Для вас"),
     TabSpec(Routes.COLLECTIONS, Icons.Filled.List, "Подборки"),
     TabSpec(Routes.FAVORITES, Icons.Filled.Favorite, "Избранное"),
 )
@@ -206,7 +206,7 @@ fun MoviesApp(
             when (currentRoute) {
                 Routes.HOME -> "home"
                 Routes.CATALOG -> "catalog"
-                Routes.GENRES -> "genres"
+                Routes.FOR_YOU -> "for_you"
                 Routes.COLLECTIONS -> "collections"
                 Routes.FAVORITES -> "favorites"
                 Routes.MOVIE -> "movie_detail"
@@ -296,8 +296,12 @@ fun MoviesApp(
                     onSearchFocused = { focusCatalogSearch = false },
                 )
             }
-            composable(Routes.GENRES) {
-                GenresScreen(viewModel) { navController.navigateTab(Routes.CATALOG) }
+            composable(Routes.FOR_YOU) {
+                ForYouScreen(
+                    viewModel = viewModel,
+                    onOpenMovie = { navController.navigate(Routes.movie(it)) },
+                    onOpenPublished = { navController.navigate(Routes.published(it)) },
+                )
             }
             composable(Routes.COLLECTIONS) {
                 CollectionsScreen(

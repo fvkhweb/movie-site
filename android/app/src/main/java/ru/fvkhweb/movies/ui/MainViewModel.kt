@@ -7,11 +7,13 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import java.security.SecureRandom
 import java.text.Collator
+import java.time.LocalDate
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -37,6 +39,10 @@ import ru.fvkhweb.movies.data.FavoritesStore
 import ru.fvkhweb.movies.data.FeedCache
 import ru.fvkhweb.movies.data.FeedCollection
 import ru.fvkhweb.movies.data.FollowStore
+import ru.fvkhweb.movies.data.ForYouDecision
+import ru.fvkhweb.movies.data.ForYouEngine
+import ru.fvkhweb.movies.data.ForYouFeed
+import ru.fvkhweb.movies.data.ForYouStore
 import ru.fvkhweb.movies.data.SyncApi
 import ru.fvkhweb.movies.data.UserCollection
 import ru.fvkhweb.movies.data.UserCollectionsStore
@@ -52,6 +58,10 @@ private const val SYNC_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 /** Лента подборок считается свежей 10 минут; дальше тихо обновляется в фоне. */
 private const val FEED_TTL_MS = 10L * 60 * 1000
+
+/** Сколько карточек держим в колоде «Для вас» и за сколько до конца докидываем хвост. */
+private const val FOR_YOU_DECK_LIMIT = 120
+private const val FOR_YOU_TAIL_MARGIN = 15
 
 fun normalizeSyncCode(raw: String): String = raw.uppercase().filter { it.isLetterOrDigit() }
 
@@ -103,6 +113,7 @@ class MainViewModel(
     private val viewSettings: ViewSettingsStore,
     private val tasteStore: TasteStore,
     private val followStore: FollowStore,
+    private val forYouStore: ForYouStore,
     private val feedCache: FeedCache,
 ) : ViewModel() {
 
@@ -111,9 +122,188 @@ class MainViewModel(
     /** Компактная сетка «только постеры» — общая настройка для всех разделов. */
     val compactGrid: StateFlow<Boolean> = viewSettings.compact
 
-    /** Вкусы: жанры и десятилетия для блока «Для тебя». */
+    /** Вкусы: жанры и десятилетия для ленты «Для вас». */
     val taste: StateFlow<Taste> = tasteStore.taste
         .stateIn(viewModelScope, SharingStarted.Eagerly, Taste())
+
+    /** Сохранённая лента «Для вас»: колода, позиция и история свайпов. */
+    val forYouFeed: StateFlow<ForYouFeed> = forYouStore.feed
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ForYouFeed())
+
+    private val forYouMutex = Mutex()
+
+    private suspend fun forYouTasteSignature(): String {
+        val current = tasteStore.taste.first()
+        return current.genres.sorted().joinToString(",") +
+            "|" + current.decades.sorted().joinToString(",")
+    }
+
+    private suspend fun buildForYouDeck(
+        catalog: CatalogState,
+        salt: Int,
+        limit: Int,
+    ): List<Long> {
+        val taste = tasteStore.taste.first()
+        val favorites = favoritesStore.ids.first()
+        val watched = favoritesStore.watched.first()
+        val collections = collectionsStore.items.first()
+        val liked = accountStore.liked.first()
+        val skippedIds = forYouStore.readSkipped()
+        val feedNow = _feed.value
+        val picked = withContext(Dispatchers.Default) {
+            ForYouEngine.build(
+                state = catalog,
+                taste = taste,
+                favorites = favorites,
+                watched = watched,
+                feed = feedNow,
+                likedIds = liked,
+                collections = collections,
+                skipped = skippedIds,
+                salt = salt,
+                limit = limit,
+            )
+        }
+        return picked.map { it.id }.filter { it !in favorites && it !in skippedIds }
+    }
+
+    /**
+     * Актуализирует ленту «Для вас». Колода — снимок, который не меняется
+     * от каждого захода в раздел:
+     * - пересобирается целиком, если вкусы изменились в настройках или колода пуста;
+     * - когда карточки подходят к концу, в хвост докидываются свежие рекомендации
+     *   с учётом новых избранных и пропусков;
+     * - пропуски живут 14 дней, после чего фильм снова может попасть в ленту.
+     */
+    fun ensureForYouFeed() {
+        viewModelScope.launch {
+            forYouMutex.withLock {
+                val catalog = repository.state.value
+                if (catalog.movies.isEmpty()) return@withLock
+                forYouStore.pruneExpiredSkips()
+                val today = LocalDate.now().toEpochDay()
+                val sig = forYouTasteSignature()
+                val saved = forYouStore.readFeed()
+                if (saved.deck.isEmpty() || saved.tasteSig != sig) {
+                    val deck = buildForYouDeck(catalog, salt = 0, limit = FOR_YOU_DECK_LIMIT)
+                    forYouStore.saveFeed(
+                        ForYouFeed(
+                            deck = deck,
+                            cursor = 0,
+                            history = emptyList(),
+                            day = today,
+                            tasteSig = sig,
+                        ),
+                    )
+                    return@withLock
+                }
+                val nearEnd = saved.cursor >= saved.deck.size - FOR_YOU_TAIL_MARGIN
+                when {
+                    nearEnd -> {
+                        val known = saved.deck.toSet()
+                        val fresh = buildForYouDeck(
+                            catalog,
+                            salt = 0,
+                            limit = saved.deck.size + FOR_YOU_DECK_LIMIT,
+                        ).filter { it !in known }
+                        forYouStore.saveFeed(
+                            saved.copy(deck = saved.deck + fresh, day = today, tasteSig = sig),
+                        )
+                    }
+                    saved.day != today -> {
+                        forYouStore.saveFeed(saved.copy(day = today, tasteSig = sig))
+                    }
+                }
+            }
+        }
+    }
+
+    /** Свайп или кнопка в ленте «Для вас»: вправо — в избранное, влево — пропуск на 14 дней. */
+    fun swipeForYou(movieId: Long, liked: Boolean) {
+        viewModelScope.launch {
+            forYouMutex.withLock {
+                val saved = forYouStore.readFeed()
+                if (saved.deck.getOrNull(saved.cursor) != movieId) return@withLock
+                val updated = saved.copy(
+                    cursor = saved.cursor + 1,
+                    history = saved.history + ForYouDecision(movieId, liked),
+                )
+                forYouStore.saveFeed(updated)
+                if (liked) {
+                    if (movieId !in favoritesStore.ids.first()) {
+                        Analytics.favorite(movieId, true)
+                        favoritesStore.toggle(movieId)
+                        scheduleSync()
+                    }
+                } else {
+                    forYouStore.skip(movieId)
+                }
+                val catalog = repository.state.value
+                if (catalog.movies.isNotEmpty() &&
+                    updated.cursor >= updated.deck.size - FOR_YOU_TAIL_MARGIN
+                ) {
+                    val known = updated.deck.toSet()
+                    val fresh = buildForYouDeck(
+                        catalog,
+                        salt = 0,
+                        limit = updated.deck.size + FOR_YOU_DECK_LIMIT,
+                    ).filter { it !in known }
+                    if (fresh.isNotEmpty()) {
+                        forYouStore.saveFeed(updated.copy(deck = updated.deck + fresh))
+                    }
+                }
+            }
+        }
+    }
+
+    /** «Вернуть»: откатывает последний свайп и возвращает карточку в центр. */
+    fun undoForYou() {
+        viewModelScope.launch {
+            forYouMutex.withLock {
+                val saved = forYouStore.readFeed()
+                val last = saved.history.lastOrNull() ?: return@withLock
+                val index = saved.deck.indexOf(last.movieId)
+                val cursor = if (index >= 0) index else (saved.cursor - 1).coerceAtLeast(0)
+                forYouStore.saveFeed(
+                    saved.copy(
+                        cursor = cursor,
+                        history = saved.history.dropLast(1),
+                    ),
+                )
+                if (last.liked) {
+                    if (last.movieId in favoritesStore.ids.first()) {
+                        favoritesStore.toggle(last.movieId)
+                        scheduleSync()
+                    }
+                } else {
+                    forYouStore.unskip(last.movieId)
+                }
+            }
+        }
+    }
+
+    /** «Обновить подборку»: заново собирает колоду с нуля. */
+    fun refreshForYou() {
+        viewModelScope.launch {
+            forYouMutex.withLock {
+                val catalog = repository.state.value
+                if (catalog.movies.isEmpty()) return@withLock
+                val today = LocalDate.now().toEpochDay()
+                val sig = forYouTasteSignature()
+                val salt = (System.currentTimeMillis() and 0x7FFFFFFF).toInt()
+                val deck = buildForYouDeck(catalog, salt = salt, limit = FOR_YOU_DECK_LIMIT)
+                forYouStore.saveFeed(
+                    ForYouFeed(
+                        deck = deck,
+                        cursor = 0,
+                        history = emptyList(),
+                        day = today,
+                        tasteSig = sig,
+                    ),
+                )
+            }
+        }
+    }
 
     /** Авторы, за которыми следим. */
     val followedAuthors: StateFlow<Set<String>> = followStore.followed
@@ -187,9 +377,9 @@ class MainViewModel(
     val likedIds: StateFlow<Set<String>> = accountStore.liked
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
-    /** Показывать ли экран входа: один раз на установку и после каждого обновления. */
+    /** Показывать ли экран входа: только один раз на установку, не после обновлений. */
     val onboardingPending: StateFlow<Boolean> = accountStore.onboardingVersion
-        .map { it != BuildConfig.VERSION_CODE }
+        .map { it == 0 }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     fun markOnboardingSeen() {
@@ -696,6 +886,7 @@ class MainViewModel(
                     container.viewSettings,
                     container.taste,
                     container.follows,
+                    container.forYou,
                     container.feedCache,
                 )
             }

@@ -25,6 +25,7 @@ import ru.fvkhweb.movies.data.AuthorApi
 import ru.fvkhweb.movies.data.FavoritesStore
 import ru.fvkhweb.movies.data.FeedCache
 import ru.fvkhweb.movies.data.FollowStore
+import ru.fvkhweb.movies.data.ForYouStore
 import ru.fvkhweb.movies.analytics.Analytics
 import ru.fvkhweb.movies.data.Media
 import ru.fvkhweb.movies.data.ReminderSettingsStore
@@ -58,6 +59,7 @@ class AppContainer(context: Context) {
     val viewSettings = ViewSettingsStore(context)
     val taste = TasteStore(context)
     val follows = FollowStore(context)
+    val forYou = ForYouStore(context)
     val sync = SyncApi(client)
     val feedCache = FeedCache(context)
 

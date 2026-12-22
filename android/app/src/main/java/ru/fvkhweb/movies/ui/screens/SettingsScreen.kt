@@ -194,7 +194,7 @@ fun SettingsScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "Вкусы для «Для тебя»",
+                    "Вкусы для «Для вас»",
                     style = AppText.bodyBold,
                     color = White,
                     modifier = Modifier.weight(1f),

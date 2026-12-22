@@ -1,0 +1,779 @@
+package ru.fvkhweb.movies.ui.screens
+
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+import ru.fvkhweb.movies.data.CatalogState
+import ru.fvkhweb.movies.data.FeedCollection
+import ru.fvkhweb.movies.data.Media
+import ru.fvkhweb.movies.data.model.Movie
+import ru.fvkhweb.movies.ui.MainViewModel
+import ru.fvkhweb.movies.ui.components.ErrorState
+import ru.fvkhweb.movies.ui.components.LoadingState
+import ru.fvkhweb.movies.ui.components.RemoteImage
+import ru.fvkhweb.movies.ui.components.SegmentedTabs
+import ru.fvkhweb.movies.ui.components.SyncStatus
+import ru.fvkhweb.movies.ui.components.clickScale
+import ru.fvkhweb.movies.ui.runtimeLabel
+import ru.fvkhweb.movies.ui.theme.AppText
+import ru.fvkhweb.movies.ui.theme.Bg
+import ru.fvkhweb.movies.ui.theme.Blue2
+import ru.fvkhweb.movies.ui.theme.Good
+import ru.fvkhweb.movies.ui.theme.Line
+import ru.fvkhweb.movies.ui.theme.Muted
+import ru.fvkhweb.movies.ui.theme.Panel
+import ru.fvkhweb.movies.ui.theme.White
+
+private const val TAB_FOR_YOU = 0
+private const val TAB_SUBSCRIPTIONS = 1
+private val SKIP_COLOR = Color(0xFFFF5C6C)
+private val LIKE_COLOR = Color(0xFF43C97F)
+
+/** Высота верхнего «островка» с вкладками: карточки начинаются ниже него. */
+private val HEADER_SPACE = 58.dp
+
+/** Портретная карточка во всю ширину экрана: чуть шире, чем было, чтобы кадр резался меньше. */
+private const val CARD_ASPECT = 3f / 4f
+
+/**
+ * Раздел «Для вас»: колода карточек как в приложениях знакомств.
+ *
+ * Сверху — переключатель «Для вас» / «Подписки». В центре — стопка карточек:
+ * верхняя активна, следующая лежит под ней чуть меньше (scale 0.95). Карточку
+ * можно смахнуть влево (пропустить на 14 дней) или вправо (буду смотреть —
+ * в избранное). Кнопки снизу делают то же самое, «Вернуть» откатывает
+ * последнее действие. Тап по карточке открывает страницу фильма.
+ */
+@Composable
+fun ForYouScreen(
+    viewModel: MainViewModel,
+    onOpenMovie: (Long) -> Unit,
+    onOpenPublished: (String) -> Unit,
+) {
+    val state by viewModel.catalog.collectAsState()
+    val favorites by viewModel.favorites.collectAsState()
+    val feed by viewModel.feed.collectAsState()
+    val followedAuthors by viewModel.followedAuthors.collectAsState()
+    val feedLoading by viewModel.feedLoading.collectAsState()
+
+    // Выбранная вкладка переживает переход в подборку и возврат назад.
+    var tab by rememberSaveable { mutableStateOf(TAB_FOR_YOU) }
+
+    if (!state.hasData) {
+        when {
+            state.error != null -> ErrorState(state.error!!, viewModel::refresh)
+            else -> LoadingState()
+        }
+        return
+    }
+
+    Box(Modifier.fillMaxSize().background(Bg)) {
+        when (tab) {
+            TAB_FOR_YOU -> ForYouDeck(
+                viewModel = viewModel,
+                state = state,
+                favorites = favorites,
+                onOpenMovie = onOpenMovie,
+            )
+            else -> SubscriptionsFeed(
+                state = state,
+                feed = feed,
+                feedLoading = feedLoading,
+                followedAuthors = followedAuthors,
+                onOpenMovie = onOpenMovie,
+                onOpenPublished = onOpenPublished,
+                onRefresh = viewModel::refreshFeed,
+            )
+        }
+
+        SegmentedTabs(
+            options = listOf("ДЛЯ ВАС", "ПОДПИСКИ"),
+            selectedIndex = tab,
+            onSelect = { index ->
+                if (index == TAB_SUBSCRIPTIONS) viewModel.refreshFeedIfStale()
+                tab = index
+            },
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = 10.dp),
+        )
+    }
+}
+
+@Composable
+private fun ForYouDeck(
+    viewModel: MainViewModel,
+    state: CatalogState,
+    favorites: Set<Long>,
+    onOpenMovie: (Long) -> Unit,
+) {
+    val savedFeed by viewModel.forYouFeed.collectAsState()
+    val scope = rememberCoroutineScope()
+
+    // Лента живёт в DataStore: возврат из карточки фильма или с другой вкладки
+    // показывает ту же карточку. Пересобирается только при смене вкусов/дня.
+    LaunchedEffect(Unit) { viewModel.ensureForYouFeed() }
+
+    val deck = savedFeed.deck
+    val cursor = savedFeed.cursor
+    val history = savedFeed.history
+    val currentId = deck.getOrNull(cursor)
+
+    if (deck.isEmpty()) {
+        Box(
+            Modifier.fillMaxSize().statusBarsPadding().padding(top = 64.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("Подбираем фильмы под твои вкусы…", style = AppText.bodySmall, color = Muted)
+        }
+        return
+    }
+
+    // Колода закончилась — предлагаем обновить подборку или вернуть карточку.
+    if (currentId == null) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(top = 64.dp)
+                .padding(horizontal = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text("Карточки закончились", style = AppText.h2, color = White)
+            Text(
+                "Ты посмотрел всё, что мы подобрали. Можно обновить подборку или вернуть последнюю карточку.",
+                style = AppText.bodySmall,
+                color = Muted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            Row(Modifier.padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DeckActionButton(
+                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    label = "Вернуть",
+                    tint = White,
+                    enabled = history.isNotEmpty(),
+                    onClick = { viewModel.undoForYou() },
+                )
+                DeckActionButton(
+                    icon = Icons.Filled.Refresh,
+                    label = "Обновить",
+                    tint = Blue2,
+                    onClick = { viewModel.refreshForYou() },
+                )
+            }
+        }
+        return
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(Bg)) {
+        val density = LocalDensity.current
+        val screenWidthPx = with(density) { maxWidth.toPx() }
+        val threshold = screenWidthPx * 0.30f
+        val flyDistance = screenWidthPx * 1.6f
+
+        // Смещение верхней карточки по X (пиксели). Живой драг обновляет его
+        // напрямую, отпускание и кнопки доигрывают анимацию.
+        var offsetX by remember(currentId) { mutableFloatStateOf(0f) }
+        var busy by remember(currentId) { mutableStateOf(false) }
+        // Карточка, возвращённая кнопкой «Вернуть», влетает в центр с той стороны,
+        // куда её до этого смахнули.
+        var undoFromX by remember { mutableFloatStateOf(0f) }
+
+        LaunchedEffect(currentId) {
+            val from = undoFromX
+            if (from != 0f) {
+                undoFromX = 0f
+                offsetX = from
+                animate(
+                    initialValue = from,
+                    targetValue = 0f,
+                    animationSpec = spring(
+                        dampingRatio = 0.68f,
+                        stiffness = Spring.StiffnessMediumLow,
+                    ),
+                ) { value, _ -> offsetX = value }
+            }
+        }
+
+        fun undo() {
+            if (busy) return
+            val last = history.lastOrNull() ?: return
+            undoFromX = if (last.liked) screenWidthPx * 0.55f else -screenWidthPx * 0.55f
+            viewModel.undoForYou()
+        }
+
+        fun launchSwipe(liked: Boolean) {
+            val id = currentId
+            if (busy) return
+            busy = true
+            val direction = if (liked) 1f else -1f
+            scope.launch {
+                animate(
+                    initialValue = offsetX,
+                    targetValue = direction * (flyDistance + abs(offsetX)),
+                    animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
+                ) { value, _ -> offsetX = value }
+                viewModel.swipeForYou(id, liked)
+            }
+        }
+
+        fun release() {
+            if (busy) return
+            val x = offsetX
+            if (x > threshold) {
+                launchSwipe(liked = true)
+            } else if (x < -threshold) {
+                launchSwipe(liked = false)
+            } else {
+                scope.launch {
+                    animate(
+                        initialValue = x,
+                        targetValue = 0f,
+                        animationSpec = spring(
+                            dampingRatio = 0.62f,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
+                    ) { value, _ -> offsetX = value }
+                }
+            }
+        }
+
+        val likeProgress = (offsetX / threshold).coerceIn(0f, 1f)
+        val skipProgress = (-offsetX / threshold).coerceIn(0f, 1f)
+
+        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            // Место под фиксированные вкладки: карточка не заходит за верхний островок.
+            Spacer(Modifier.height(HEADER_SPACE))
+
+            SyncStatus(
+                refreshing = state.refreshing,
+                offline = state.offline,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+
+            // Центральная зона: стопка карточек во всю ширину экрана.
+            // Не обрезаем по границам: при свайпе угол карточки может заходить
+            // под капсулу вкладок — так и задумано.
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                // Следующая карточка под верхней: чуть меньше и темнее.
+                val nextId = deck.getOrNull(cursor + 1)
+                if (nextId != null) {
+                    val nextMovie = state.moviesById[nextId]
+                    if (nextMovie != null) {
+                        key("next-$nextId") {
+                            val topProgress = (abs(offsetX) / threshold).coerceIn(0f, 1f)
+                            val backScale by animateFloatAsState(
+                                targetValue = 0.95f + 0.05f * topProgress,
+                                animationSpec = spring(
+                                    dampingRatio = 0.75f,
+                                    stiffness = Spring.StiffnessMediumLow,
+                                ),
+                                label = "next-card-scale",
+                            )
+                            val peekPx = with(density) { 14.dp.toPx() }
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(CARD_ASPECT)
+                                    .graphicsLayer {
+                                        scaleX = backScale
+                                        scaleY = backScale
+                                        translationY = peekPx * (1f - topProgress)
+                                        alpha = 0.82f + 0.18f * topProgress
+                                    },
+                            ) {
+                                MovieCard(movie = nextMovie, state = state)
+                            }
+                        }
+                    }
+                }
+
+                // Верхняя активная карточка.
+                val movie = state.moviesById[currentId]
+                if (movie != null) {
+                    key("top-$currentId") {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(CARD_ASPECT)
+                                .offset { IntOffset(offsetX.roundToInt(), 0) }
+                                .graphicsLayer {
+                                    // Наклон растёт вместе со сдвигом: вправо — по часовой.
+                                    rotationZ = (offsetX * 0.05f).coerceIn(-20f, 20f)
+                                }
+                                .pointerInput(currentId) {
+                                    detectDragGestures(
+                                        onDragStart = { },
+                                        onDrag = { change, dragAmount ->
+                                            if (!busy) {
+                                                change.consume()
+                                                offsetX += dragAmount.x
+                                            }
+                                        },
+                                        onDragEnd = { release() },
+                                        onDragCancel = { release() },
+                                    )
+                                }
+                                .clickable(enabled = !busy) { onOpenMovie(currentId) },
+                        ) {
+                            MovieCard(
+                                movie = movie,
+                                state = state,
+                                likeProgress = likeProgress,
+                                skipProgress = skipProgress,
+                                isFavorite = currentId in favorites,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Нижняя панель действий под карточкой. Кнопки подсвечиваются
+            // по мере свайпа: влево — «Пропустить», вправо — «Буду смотреть».
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(112.dp)
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DeckActionButton(
+                    icon = Icons.Filled.Close,
+                    label = "Пропустить",
+                    tint = SKIP_COLOR,
+                    enabled = !busy,
+                    highlight = skipProgress,
+                    onClick = { launchSwipe(liked = false) },
+                )
+                DeckActionButton(
+                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    label = "Вернуть",
+                    tint = White,
+                    enabled = history.isNotEmpty() && !busy,
+                    onClick = { undo() },
+                )
+                DeckActionButton(
+                    icon = Icons.Filled.Favorite,
+                    label = "Буду смотреть",
+                    tint = LIKE_COLOR,
+                    enabled = !busy,
+                    highlight = likeProgress,
+                    onClick = { launchSwipe(liked = true) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeckActionButton(
+    icon: ImageVector,
+    label: String,
+    tint: Color,
+    enabled: Boolean = true,
+    highlight: Float = 0f,
+    onClick: () -> Unit,
+) {
+    val h = if (enabled) highlight.coerceIn(0f, 1f) else 0f
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickScale(scaleDown = 0.9f) { if (enabled) onClick() }
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+    ) {
+        Box(
+            Modifier
+                .size(56.dp)
+                .graphicsLayer {
+                    val s = 1f + 0.16f * h
+                    scaleX = s
+                    scaleY = s
+                }
+                .clip(CircleShape)
+                .background(Color(0xFF10141B))
+                .background(tint.copy(alpha = 0.24f * h))
+                .border(
+                    (1f + h).dp,
+                    if (enabled) tint.copy(alpha = 0.45f + 0.55f * h) else Line,
+                    CircleShape,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                icon,
+                contentDescription = label,
+                tint = if (enabled) {
+                    lerp(tint.copy(alpha = 0.85f + 0.15f * h), Color.White, h * 0.3f)
+                } else {
+                    tint.copy(alpha = 0.35f)
+                },
+                modifier = Modifier.size(25.dp),
+            )
+        }
+        Text(
+            label,
+            style = AppText.meta.copy(fontSize = 10.sp),
+            color = if (enabled) lerp(Muted, tint, h) else Muted.copy(alpha = 0.5f),
+            modifier = Modifier.padding(top = 5.dp),
+        )
+    }
+}
+
+/**
+ * Карточка фильма: кадр из фильма на всю площадь с закруглёнными углами,
+ * тёмный градиент в нижней трети, поверх — жанры, название, год и рейтинг.
+ * При свайпе проявляются штампы «БУДУ СМОТРЕТЬ» (зелёный) и «ПРОПУСТИТЬ» (красный).
+ */
+@Composable
+private fun MovieCard(
+    movie: Movie,
+    state: CatalogState,
+    likeProgress: Float = 0f,
+    skipProgress: Float = 0f,
+    isFavorite: Boolean = false,
+) {
+    // Карточка во всю ширину экрана: скруглённые углы и минимальная обводка.
+    val shape = RoundedCornerShape(20.dp)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .clip(shape)
+            .background(Panel)
+            .border(1.dp, Line, shape),
+    ) {
+        RemoteImage(
+            urls = Media.heroUrls(movie),
+            contentDescription = movie.title,
+            modifier = Modifier.fillMaxSize(),
+        )
+        // Тёмный линейный градиент в нижней трети — текст читается на любом кадре.
+        Box(
+            Modifier
+                .matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.48f to Color.Transparent,
+                        0.66f to Color.Black.copy(alpha = 0.42f),
+                        0.84f to Color.Black.copy(alpha = 0.82f),
+                        1f to Color.Black.copy(alpha = 0.96f),
+                    ),
+                ),
+        )
+
+        // Оверлеи-штампы свайпа.
+        if (likeProgress > 0f) {
+            Stamp(
+                text = "БУДУ СМОТРЕТЬ",
+                color = LIKE_COLOR,
+                alpha = likeProgress,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 14.dp, top = 18.dp)
+                    .graphicsLayer { rotationZ = -12f },
+            )
+        }
+        if (skipProgress > 0f) {
+            Stamp(
+                text = "ПРОПУСТИТЬ",
+                color = SKIP_COLOR,
+                alpha = skipProgress,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(end = 14.dp, top = 18.dp)
+                    .graphicsLayer { rotationZ = 12f },
+            )
+        }
+
+        Column(
+            Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp)
+                .padding(bottom = 18.dp),
+        ) {
+            val genres = movie.genres
+                .mapNotNull { state.genresById[it]?.name }
+                .map { it.replaceFirstChar { c -> c.uppercase() } }
+            if (genres.isNotEmpty()) {
+                Row(
+                    Modifier.padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    genres.take(3).forEach { genre ->
+                        Box(
+                            Modifier
+                                .clip(RoundedCornerShape(100.dp))
+                                .background(Color.White.copy(alpha = 0.12f))
+                                .border(
+                                    1.dp,
+                                    Color.White.copy(alpha = 0.16f),
+                                    RoundedCornerShape(100.dp),
+                                )
+                                .padding(horizontal = 9.dp, vertical = 4.dp),
+                        ) {
+                            Text(
+                                genre,
+                                style = AppText.chip.copy(fontSize = 10.5.sp),
+                                color = White,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+            Text(
+                movie.title.ifBlank { "Без названия" },
+                style = AppText.h1.copy(fontSize = 20.sp, lineHeight = 24.sp),
+                color = White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Row(
+                Modifier.padding(top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                movie.year?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, style = AppText.monoMedium, color = Color(0xFFD7DCE5))
+                }
+                movie.runtime?.takeIf { it > 0 }?.let {
+                    Text(
+                        runtimeLabel(it).uppercase(),
+                        style = AppText.monoMedium,
+                        color = Color(0xFFD7DCE5),
+                    )
+                }
+                movie.displayRating?.let {
+                    Text(
+                        "★ " + String.format(Locale.US, "%.1f", it),
+                        style = AppText.monoMedium.copy(fontWeight = FontWeight.W600),
+                        color = Good,
+                    )
+                }
+                if (isFavorite) {
+                    Text("В избранном", style = AppText.monoMedium, color = Good)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Stamp(
+    text: String,
+    color: Color,
+    alpha: Float,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier
+            .graphicsLayer { this.alpha = alpha }
+            .clip(RoundedCornerShape(8.dp))
+            .border(2.dp, color, RoundedCornerShape(8.dp))
+            .background(color.copy(alpha = 0.14f))
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+    ) {
+        Text(
+            text,
+            style = AppText.monoWide.copy(fontSize = 11.sp, letterSpacing = 1.2.sp),
+            color = color,
+        )
+    }
+}
+
+/** Вкладка «Подписки»: новые подборки авторов, за которыми следит человек. */
+@Composable
+private fun SubscriptionsFeed(
+    state: CatalogState,
+    feed: List<FeedCollection>,
+    feedLoading: Boolean,
+    followedAuthors: Set<String>,
+    onOpenMovie: (Long) -> Unit,
+    onOpenPublished: (String) -> Unit,
+    onRefresh: () -> Unit,
+) {
+    val followed = remember(feed, followedAuthors) {
+        feed.filter { it.authorName in followedAuthors }
+    }
+    LaunchedEffect(followedAuthors) {
+        if (followedAuthors.isNotEmpty()) onRefresh()
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Bg)
+            .statusBarsPadding()
+            .padding(top = 58.dp),
+    ) {
+        if (followed.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(
+                    Modifier.padding(horizontal = 28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(
+                        Icons.Filled.Favorite,
+                        contentDescription = null,
+                        tint = Muted,
+                        modifier = Modifier.size(34.dp),
+                    )
+                    Text(
+                        if (followedAuthors.isEmpty()) {
+                            "Ты пока ни на кого не подписан"
+                        } else if (feedLoading) {
+                            "Загружаем подборки…"
+                        } else {
+                            "У подписанных авторов пока нет подборок"
+                        },
+                        style = AppText.h2.copy(fontSize = 15.sp),
+                        color = White,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                    Text(
+                        "Открой подборку автора в разделе «Подборки» и подпишись — его новые подборки появятся здесь.",
+                        style = AppText.bodySmall,
+                        color = Muted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                items(followed, key = { it.id }) { item ->
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(Panel)
+                            .border(1.dp, Line, RoundedCornerShape(18.dp))
+                            .clickScale(scaleDown = 0.98f) { onOpenPublished(item.id) }
+                            .padding(14.dp),
+                    ) {
+                        Text(item.authorName, style = AppText.meta, color = Blue2)
+                        Text(
+                            item.title,
+                            style = AppText.h2.copy(fontSize = 15.sp),
+                            color = White,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                        if (item.description.isNotBlank()) {
+                            Text(
+                                item.description,
+                                style = AppText.bodySmall,
+                                color = Muted,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 6.dp),
+                            )
+                        }
+                        Row(
+                            Modifier.padding(top = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            item.movieIds.take(6).forEach { id ->
+                                val movie = state.moviesById[id] ?: return@forEach
+                                Box(
+                                    Modifier
+                                        .width(78.dp)
+                                        .height(116.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(Color(0xFF10141B))
+                                        .clickScale(scaleDown = 0.95f) { onOpenMovie(id) },
+                                ) {
+                                    RemoteImage(
+                                        urls = Media.posterUrls(movie),
+                                        contentDescription = movie.title,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

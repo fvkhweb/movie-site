@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.map
 private val Context.tasteDataStore by preferencesDataStore(name = "taste")
 
 /**
- * Вкусы человека: жанры и десятилетия. По ним строится блок «Для тебя»,
+ * Вкусы человека: жанры и десятилетия. По ним строится лента «Для вас»,
  * поэтому спрашиваем один раз и даём поменять в настройках.
  */
 data class Taste(

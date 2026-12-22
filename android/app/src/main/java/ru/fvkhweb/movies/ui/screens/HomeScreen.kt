@@ -83,10 +83,6 @@ fun HomeScreen(
 ) {
     val state by viewModel.catalog.collectAsState()
     val favorites by viewModel.favorites.collectAsState()
-    val taste by viewModel.taste.collectAsState()
-    val feed by viewModel.feed.collectAsState()
-    val likedIds by viewModel.likedIds.collectAsState()
-    val watched by viewModel.watched.collectAsState()
 
     if (!state.hasData) {
         when {
@@ -103,60 +99,6 @@ fun HomeScreen(
         homeMovies.sortedWith(compareByDescending<Movie> { it.popularity ?: 0.0 }).take(18)
     }
     val featured = remember(homeMovies) { pickFeatured(homeMovies) }
-
-    // «Для тебя»: профиль вкуса из избранного, лайкнутых подборок и выбранных жанров.
-    val forYou = remember(homeMovies, taste, favorites, watched, feed, likedIds, state.moviesById) {
-        val seeds = buildList {
-            favorites.mapNotNull { state.moviesById[it] }.forEach { add(it) }
-            feed.filter { it.id in likedIds }
-                .flatMap { it.movieIds }
-                .mapNotNull { state.moviesById[it] }
-                .forEach { add(it) }
-        }
-        if (!taste.hasAny && seeds.isEmpty()) {
-            emptyList()
-        } else {
-            val genreWeight = HashMap<Int, Int>()
-            val directorWeight = HashMap<String, Int>()
-            val countryWeight = HashMap<String, Int>()
-            taste.genres.forEach { genreWeight[it] = (genreWeight[it] ?: 0) + 3 }
-            seeds.forEach { movie ->
-                movie.genres.forEach { genreWeight[it] = (genreWeight[it] ?: 0) + 2 }
-                movie.director?.split(',')?.forEach { part ->
-                    val name = part.trim().lowercase()
-                    if (name.isNotEmpty()) directorWeight[name] = (directorWeight[name] ?: 0) + 2
-                }
-                movie.countries.forEach { country ->
-                    countryWeight[country] = (countryWeight[country] ?: 0) + 1
-                }
-            }
-
-            homeMovies.asSequence()
-                .filter { it.id !in favorites && it.id !in watched }
-                .filter { movie ->
-                    if (taste.decades.isEmpty()) {
-                        true
-                    } else {
-                        val year = movie.year?.toIntOrNull()
-                        year != null && taste.decades.any { d -> if (d == 0) year < 1990 else year in d..(d + 9) }
-                    }
-                }
-                .map { movie ->
-                    var score = movie.weightedRating * 1.5
-                    score += movie.genres.sumOf { (genreWeight[it] ?: 0).toDouble() }
-                    val directors = movie.director?.split(',')?.sumOf {
-                        (directorWeight[it.trim().lowercase()] ?: 0).toDouble()
-                    } ?: 0.0
-                    score += directors * 1.5
-                    score += movie.countries.sumOf { (countryWeight[it] ?: 0).toDouble() } * 0.5
-                    movie to score
-                }
-                .sortedByDescending { it.second }
-                .take(18)
-                .map { it.first }
-                .toList()
-        }
-    }
 
     val upcoming = remember(state.lists.upcoming, state.moviesById) {
         val raw = state.lists.upcoming.mapNotNull { state.moviesById[it] }
@@ -192,23 +134,6 @@ fun HomeScreen(
                     onOpen = { onOpenMovie(featured.id) },
                     onToggleFavorite = { viewModel.toggleFavorite(featured.id) },
                 )
-            }
-        }
-
-        if (forYou.isNotEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                SectionHead(title = "ДЛЯ ТЕБЯ")
-            }
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    itemsIndexed(forYou, key = { _, movie -> movie.id }) { index, movie ->
-                        RailCard(
-                            movie = movie,
-                            onClick = { onOpenMovie(movie.id) },
-                            revealIndex = index % 8,
-                        )
-                    }
-                }
             }
         }
 

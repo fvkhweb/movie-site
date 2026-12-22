@@ -47,8 +47,8 @@ fun decadeLabel(value: Int): String =
     TASTE_DECADES.firstOrNull { it.first == value }?.second ?: ""
 
 /**
- * Первый запуск после входа: жанры и эпохи. Нужны, чтобы на главной
- * появился блок «Для тебя», а не общий список для всех.
+ * Первый запуск после входа: жанры и эпохи. Нужны, чтобы в разделе
+ * «Для вас» были персональные рекомендации, а не общий список для всех.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -77,7 +77,7 @@ fun TasteHost(viewModel: MainViewModel) {
         ) {
             Text("ЧТО ТЕБЕ НРАВИТСЯ", style = AppText.brand, color = White)
             Text(
-                "Выбери жанры — на главной появится блок «Для тебя». " +
+                "Выбери жанры — в разделе «Для вас» появятся фильмы, которые тебе подойдут. " +
                     "Можно пропустить и настроить позже.",
                 style = AppText.bodySmall,
                 color = Muted,
