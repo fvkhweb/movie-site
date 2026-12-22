@@ -1,12 +1,13 @@
 {
-    "versionCode":  17,
-    "versionName":  "1.9.1",
-    "apkUrl":  "https://xn----7sbmqbckshk.xn--p1ai/app/WhatToWatch-1.9.1.apk",
-    "sha256":  "7dfa53941d71e4f6250f42f9e2361c706291563069ad23395283e36c43c1d5b3",
-    "size":  4065358,
+    "versionCode":  18,
+    "versionName":  "1.9.2-beta",
+    "apkUrl":  "https://xn----7sbmqbckshk.xn--p1ai/app/WhatToWatch-1.9.2-beta.apk",
+    "sha256":  "78b23d516b30de71be5d2e53d9a9f03aa86915ec1f2104a907afd47961013a01",
+    "size":  4098122,
     "notes":  [
-                  "Исправлены вылеты при прокрутке списков",
-                  "Повышена стабильность приложения"
+                  "Это бета-версия — возможны недоработки",
+                  "Новый раздел «Для вас»: карточки фильмов и умные рекомендации",
+                  "Компактная кнопка «i» в карточке фильма"
               ],
-    "publishedAt":  "2026-12-19T18:13:31Z"
+    "publishedAt":  "2026-12-22T19:29:03Z"
 }
