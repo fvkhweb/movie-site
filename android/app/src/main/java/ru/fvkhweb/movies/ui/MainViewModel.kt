@@ -43,9 +43,11 @@ import ru.fvkhweb.movies.data.ForYouDecision
 import ru.fvkhweb.movies.data.ForYouEngine
 import ru.fvkhweb.movies.data.ForYouFeed
 import ru.fvkhweb.movies.data.ForYouStore
+import ru.fvkhweb.movies.data.SignalKind
 import ru.fvkhweb.movies.data.SyncApi
 import ru.fvkhweb.movies.data.UserCollection
 import ru.fvkhweb.movies.data.UserCollectionsStore
+import ru.fvkhweb.movies.data.UserSignalsStore
 import ru.fvkhweb.movies.data.Taste
 import ru.fvkhweb.movies.data.TasteStore
 import ru.fvkhweb.movies.data.ViewSettingsStore
@@ -115,6 +117,7 @@ class MainViewModel(
     private val followStore: FollowStore,
     private val forYouStore: ForYouStore,
     private val feedCache: FeedCache,
+    private val signalsStore: UserSignalsStore,
 ) : ViewModel() {
 
     val catalog: StateFlow<CatalogState> = repository.state
@@ -126,9 +129,10 @@ class MainViewModel(
     val taste: StateFlow<Taste> = tasteStore.taste
         .stateIn(viewModelScope, SharingStarted.Eagerly, Taste())
 
+    private val _forYouFeed = MutableStateFlow(ForYouFeed())
+
     /** Сохранённая лента «Для вас»: колода, позиция и история свайпов. */
-    val forYouFeed: StateFlow<ForYouFeed> = forYouStore.feed
-        .stateIn(viewModelScope, SharingStarted.Eagerly, ForYouFeed())
+    val forYouFeed: StateFlow<ForYouFeed> = _forYouFeed.asStateFlow()
 
     private val forYouMutex = Mutex()
 
@@ -149,6 +153,7 @@ class MainViewModel(
         val collections = collectionsStore.items.first()
         val liked = accountStore.liked.first()
         val skippedIds = forYouStore.readSkipped()
+        val signals = signalsStore.read()
         val feedNow = _feed.value
         val picked = withContext(Dispatchers.Default) {
             ForYouEngine.build(
@@ -162,6 +167,7 @@ class MainViewModel(
                 skipped = skippedIds,
                 salt = salt,
                 limit = limit,
+                signals = signals,
             )
         }
         return picked.map { it.id }.filter { it !in favorites && it !in skippedIds }
@@ -184,35 +190,33 @@ class MainViewModel(
                 val today = LocalDate.now().toEpochDay()
                 val sig = forYouTasteSignature()
                 val saved = forYouStore.readFeed()
-                if (saved.deck.isEmpty() || saved.tasteSig != sig) {
+                if (_forYouFeed.value != saved) _forYouFeed.value = saved
+                // Новый день — свежая колода с учётом всех действий: лента
+                // следует за текущими предпочтениями, а не живёт месяцами.
+                if (saved.deck.isEmpty() || saved.tasteSig != sig || saved.day != today) {
                     val deck = buildForYouDeck(catalog, salt = 0, limit = FOR_YOU_DECK_LIMIT)
-                    forYouStore.saveFeed(
-                        ForYouFeed(
-                            deck = deck,
-                            cursor = 0,
-                            history = emptyList(),
-                            day = today,
-                            tasteSig = sig,
-                        ),
+                    val initial = ForYouFeed(
+                        deck = deck,
+                        cursor = 0,
+                        history = emptyList(),
+                        day = today,
+                        tasteSig = sig,
                     )
+                    forYouStore.saveFeed(initial)
+                    _forYouFeed.value = initial
                     return@withLock
                 }
                 val nearEnd = saved.cursor >= saved.deck.size - FOR_YOU_TAIL_MARGIN
-                when {
-                    nearEnd -> {
-                        val known = saved.deck.toSet()
-                        val fresh = buildForYouDeck(
-                            catalog,
-                            salt = 0,
-                            limit = saved.deck.size + FOR_YOU_DECK_LIMIT,
-                        ).filter { it !in known }
-                        forYouStore.saveFeed(
-                            saved.copy(deck = saved.deck + fresh, day = today, tasteSig = sig),
-                        )
-                    }
-                    saved.day != today -> {
-                        forYouStore.saveFeed(saved.copy(day = today, tasteSig = sig))
-                    }
+                if (nearEnd) {
+                    val known = saved.deck.toSet()
+                    val fresh = buildForYouDeck(
+                        catalog,
+                        salt = 0,
+                        limit = saved.deck.size + FOR_YOU_DECK_LIMIT,
+                    ).filter { it !in known }
+                    val extended = saved.copy(deck = saved.deck + fresh, tasteSig = sig)
+                    forYouStore.saveFeed(extended)
+                    _forYouFeed.value = extended
                 }
             }
         }
@@ -220,37 +224,69 @@ class MainViewModel(
 
     /** Свайп или кнопка в ленте «Для вас»: вправо — в избранное, влево — пропуск на 14 дней. */
     fun swipeForYou(movieId: Long, liked: Boolean) {
+        // Сдвигаем курсор сразу в памяти: следующая карточка появляется без задержки,
+        // а запись в DataStore и пересчёт хвоста идут следом.
+        val current = forYouFeed.value
+        if (current.deck.getOrNull(current.cursor) == movieId) {
+            _forYouFeed.value = current.copy(
+                cursor = current.cursor + 1,
+                history = current.history + ForYouDecision(movieId, liked),
+            )
+        }
         viewModelScope.launch {
             forYouMutex.withLock {
                 val saved = forYouStore.readFeed()
-                if (saved.deck.getOrNull(saved.cursor) != movieId) return@withLock
-                val updated = saved.copy(
-                    cursor = saved.cursor + 1,
-                    history = saved.history + ForYouDecision(movieId, liked),
-                )
-                forYouStore.saveFeed(updated)
-                if (liked) {
-                    if (movieId !in favoritesStore.ids.first()) {
-                        Analytics.favorite(movieId, true)
-                        favoritesStore.toggle(movieId)
-                        scheduleSync()
+                if (saved.deck.getOrNull(saved.cursor) == movieId) {
+                    val updated = saved.copy(
+                        cursor = saved.cursor + 1,
+                        history = saved.history + ForYouDecision(movieId, liked),
+                    )
+                    forYouStore.saveFeed(updated)
+                    _forYouFeed.value = updated
+                    signalsStore.record(if (liked) SignalKind.LIKE else SignalKind.SKIP, movieId)
+                    if (liked) {
+                        if (movieId !in favoritesStore.ids.first()) {
+                            Analytics.favorite(movieId, true)
+                            favoritesStore.toggle(movieId)
+                            scheduleSync()
+                        }
+                    } else {
+                        forYouStore.skip(movieId)
                     }
-                } else {
-                    forYouStore.skip(movieId)
+                    val catalog = repository.state.value
+                    if (catalog.movies.isNotEmpty() &&
+                        updated.cursor >= updated.deck.size - FOR_YOU_TAIL_MARGIN
+                    ) {
+                        val known = updated.deck.toSet()
+                        val fresh = buildForYouDeck(
+                            catalog,
+                            salt = 0,
+                            limit = updated.deck.size + FOR_YOU_DECK_LIMIT,
+                        ).filter { it !in known }
+                        if (fresh.isNotEmpty()) {
+                            val extended = updated.copy(deck = updated.deck + fresh)
+                            forYouStore.saveFeed(extended)
+                            _forYouFeed.value = extended
+                        }
+                    }
                 }
-                val catalog = repository.state.value
-                if (catalog.movies.isNotEmpty() &&
-                    updated.cursor >= updated.deck.size - FOR_YOU_TAIL_MARGIN
-                ) {
-                    val known = updated.deck.toSet()
-                    val fresh = buildForYouDeck(
-                        catalog,
-                        salt = 0,
-                        limit = updated.deck.size + FOR_YOU_DECK_LIMIT,
-                    ).filter { it !in known }
-                    if (fresh.isNotEmpty()) {
-                        forYouStore.saveFeed(updated.copy(deck = updated.deck + fresh))
-                    }
+            }
+        }
+    }
+
+    /** Пролистать карточку вниз без решения: просто идём дальше, в историю не пишем. */
+    fun advanceForYou() {
+        val current = forYouFeed.value
+        if (current.cursor < current.deck.size) {
+            _forYouFeed.value = current.copy(cursor = current.cursor + 1)
+        }
+        viewModelScope.launch {
+            forYouMutex.withLock {
+                val saved = forYouStore.readFeed()
+                if (saved.cursor < saved.deck.size) {
+                    val updated = saved.copy(cursor = saved.cursor + 1)
+                    forYouStore.saveFeed(updated)
+                    _forYouFeed.value = updated
                 }
             }
         }
@@ -258,18 +294,25 @@ class MainViewModel(
 
     /** «Вернуть»: откатывает последний свайп и возвращает карточку в центр. */
     fun undoForYou() {
+        val current = forYouFeed.value
+        val lastNow = current.history.lastOrNull()
+        if (lastNow != null) {
+            val index = current.deck.indexOf(lastNow.movieId)
+            _forYouFeed.value = if (index >= 0) {
+                current.copy(cursor = index, history = current.history.dropLast(1))
+            } else {
+                current.copy(cursor = (current.cursor - 1).coerceAtLeast(0), history = current.history.dropLast(1))
+            }
+        }
         viewModelScope.launch {
             forYouMutex.withLock {
                 val saved = forYouStore.readFeed()
                 val last = saved.history.lastOrNull() ?: return@withLock
                 val index = saved.deck.indexOf(last.movieId)
                 val cursor = if (index >= 0) index else (saved.cursor - 1).coerceAtLeast(0)
-                forYouStore.saveFeed(
-                    saved.copy(
-                        cursor = cursor,
-                        history = saved.history.dropLast(1),
-                    ),
-                )
+                val updated = saved.copy(cursor = cursor, history = saved.history.dropLast(1))
+                forYouStore.saveFeed(updated)
+                _forYouFeed.value = updated
                 if (last.liked) {
                     if (last.movieId in favoritesStore.ids.first()) {
                         favoritesStore.toggle(last.movieId)
@@ -292,15 +335,15 @@ class MainViewModel(
                 val sig = forYouTasteSignature()
                 val salt = (System.currentTimeMillis() and 0x7FFFFFFF).toInt()
                 val deck = buildForYouDeck(catalog, salt = salt, limit = FOR_YOU_DECK_LIMIT)
-                forYouStore.saveFeed(
-                    ForYouFeed(
-                        deck = deck,
-                        cursor = 0,
-                        history = emptyList(),
-                        day = today,
-                        tasteSig = sig,
-                    ),
+                val fresh = ForYouFeed(
+                    deck = deck,
+                    cursor = 0,
+                    history = emptyList(),
+                    day = today,
+                    tasteSig = sig,
                 )
+                forYouStore.saveFeed(fresh)
+                _forYouFeed.value = fresh
             }
         }
     }
@@ -601,6 +644,7 @@ class MainViewModel(
     fun addToCollection(collectionId: String, movieId: Long) {
         viewModelScope.launch {
             collectionsStore.addMovie(collectionId, movieId)
+            signalsStore.record(SignalKind.COLLECTION_ADD, movieId)
             republish(collectionId)
         }
     }
@@ -685,9 +729,11 @@ class MainViewModel(
     }
 
     fun toggleFavorite(id: Long) {
-        Analytics.favorite(id, id !in favorites.value)
+        val added = id !in favorites.value
+        Analytics.favorite(id, added)
         viewModelScope.launch {
             favoritesStore.toggle(id)
+            signalsStore.record(if (added) SignalKind.FAVORITE_ADD else SignalKind.FAVORITE_REMOVE, id)
             scheduleSync()
         }
     }
@@ -729,10 +775,32 @@ class MainViewModel(
     }
 
     fun toggleWatched(id: Long) {
+        val wasWatched = id in watched.value
         viewModelScope.launch {
             favoritesStore.toggleWatched(id)
+            signalsStore.record(
+                if (wasWatched) SignalKind.WATCHED_REMOVE else SignalKind.WATCHED_ADD,
+                id,
+            )
             scheduleSync()
         }
+    }
+
+    /** Открыл карточку фильма — сигнал интереса (и для ленты, и для уведомлений). */
+    fun recordMovieView(id: Long) {
+        viewModelScope.launch { signalsStore.record(SignalKind.VIEW, id) }
+    }
+
+    fun recordTrailerOpen(id: Long) {
+        viewModelScope.launch { signalsStore.record(SignalKind.TRAILER, id) }
+    }
+
+    fun recordShare(id: Long) {
+        viewModelScope.launch { signalsStore.record(SignalKind.SHARE, id) }
+    }
+
+    fun recordSimilarOpen(id: Long) {
+        viewModelScope.launch { signalsStore.record(SignalKind.SIMILAR, id) }
     }
 
     /** Подключение к паре по коду с сайта. Возвращает false, если код не подходит. */
@@ -888,6 +956,7 @@ class MainViewModel(
                     container.follows,
                     container.forYou,
                     container.feedCache,
+                    container.signals,
                 )
             }
         }

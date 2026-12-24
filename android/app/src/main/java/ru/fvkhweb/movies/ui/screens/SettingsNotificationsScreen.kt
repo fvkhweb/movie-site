@@ -40,48 +40,75 @@ import ru.fvkhweb.movies.ui.theme.AppText
 import ru.fvkhweb.movies.ui.theme.Bg
 import ru.fvkhweb.movies.ui.theme.White
 
-/** Отдельный экран уведомлений: напоминания о фильмах и подборки. */
+/** Отдельный экран уведомлений: о фильмах и о подборках. */
 @Composable
 fun SettingsNotificationsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val store = remember { ReminderSettingsStore(context) }
     val settings by store.settings.collectAsState(initial = ReminderSettings())
-    var pendingToggle by remember { mutableStateOf<String?>(null) }
-
-    val permission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        val toggle = pendingToggle
-        pendingToggle = null
-        scope.launch {
-            val current = store.settings.first()
-            if (granted) {
-                when (toggle) {
-                    "enabled" -> {
-                        val next = current.copy(enabled = true)
-                        store.update(next)
-                        Reminders.schedule(context, next)
-                    }
-                    "collections" -> {
-                        val next = current.copy(collections = true)
-                        store.update(next)
-                        Reminders.scheduleCollections(context, true)
-                        Reminders.scheduleDigest(context, true)
-                    }
-                }
-            } else if (toggle == "enabled") {
-                val next = current.copy(enabled = false)
-                store.update(next)
-                Reminders.schedule(context, next)
-            }
-        }
-    }
 
     fun needsPermission(): Boolean =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    fun applyAll(next: ReminderSettings) {
+        Reminders.schedule(context, next)
+        Reminders.scheduleEveningPick(context, next.enabled && next.eveningPick, next.hour)
+        Reminders.schedulePremiere(context, next.enabled && next.premieres)
+        Reminders.scheduleCollections(context, next.collections)
+        Reminders.cancelDigest(context)
+    }
+
+    fun save(next: ReminderSettings) {
+        scope.launch {
+            store.update(next)
+            applyAll(next)
+        }
+    }
+
+    // Разрешение спрашиваем один раз при включении; при отказе переключатель не включаем.
+    var pendingToggle by remember { mutableStateOf<String?>(null) }
+    val permission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            scope.launch {
+                val current = store.settings.first()
+                val next = when (pendingToggle) {
+                    "films" -> current.copy(
+                        enabled = true,
+                        eveningPick = true,
+                        premieres = true,
+                    )
+                    "collections" -> current.copy(collections = true)
+                    else -> current
+                }
+                store.update(next)
+                applyAll(next)
+            }
+        }
+        pendingToggle = null
+    }
+
+    fun toggle(key: String, checked: Boolean) {
+        val next = when (key) {
+            "films" -> settings.copy(
+                enabled = checked,
+                eveningPick = checked,
+                premieres = checked,
+            )
+            "collections" -> settings.copy(collections = checked)
+            else -> settings
+        }
+        if (checked && needsPermission()) {
+            pendingToggle = key
+            permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            save(next)
+        }
+    }
 
     Box(Modifier.fillMaxSize().background(Bg)) {
         Column(
@@ -93,71 +120,18 @@ fun SettingsNotificationsScreen(onBack: () -> Unit) {
         ) {
             Text("УВЕДОМЛЕНИЯ", style = AppText.h2, color = White)
 
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 22.dp)
-                    .background(Bg),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Напоминания", style = AppText.bodyBold, color = White)
-                    }
-                    Switch(
-                        checked = settings.enabled,
-                        onCheckedChange = { on ->
-                            when {
-                                !on -> scope.launch {
-                                    val next = settings.copy(enabled = false)
-                                    store.update(next)
-                                    Reminders.schedule(context, next)
-                                }
-                                needsPermission() -> {
-                                    pendingToggle = "enabled"
-                                    permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                }
-                                else -> scope.launch {
-                                    val next = settings.copy(enabled = true)
-                                    store.update(next)
-                                    Reminders.schedule(context, next)
-                                }
-                            }
-                        },
-                    )
-                }
-
-                Row(
-                    Modifier.padding(top = 18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Подборки", style = AppText.bodyBold, color = White)
-                    }
-                    Switch(
-                        checked = settings.collections,
-                        onCheckedChange = { on ->
-                            when {
-                                !on -> scope.launch {
-                                    val next = settings.copy(collections = false)
-                                    store.update(next)
-                                    Reminders.scheduleCollections(context, false)
-                                    Reminders.scheduleDigest(context, false)
-                                }
-                                needsPermission() -> {
-                                    pendingToggle = "collections"
-                                    permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                }
-                                else -> scope.launch {
-                                    val next = settings.copy(collections = true)
-                                    store.update(next)
-                                    Reminders.scheduleCollections(context, true)
-                                    Reminders.scheduleDigest(context, true)
-                                }
-                            }
-                        },
-                    )
-                }
-            }
+            ToggleRow(
+                title = "О фильмах",
+                checked = settings.enabled,
+                modifier = Modifier.padding(top = 28.dp),
+                onChange = { toggle("films", it) },
+            )
+            ToggleRow(
+                title = "О подборках",
+                checked = settings.collections,
+                modifier = Modifier.padding(top = 22.dp),
+                onChange = { toggle("collections", it) },
+            )
         }
 
         CircleButton(
@@ -165,6 +139,30 @@ fun SettingsNotificationsScreen(onBack: () -> Unit) {
             "Назад",
             onBack,
             modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(12.dp),
+        )
+    }
+}
+
+@Composable
+private fun ToggleRow(
+    title: String,
+    checked: Boolean,
+    modifier: Modifier = Modifier,
+    onChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            title,
+            style = AppText.bodyBold,
+            color = White,
+            modifier = Modifier.weight(1f).padding(end = 12.dp),
+        )
+        Switch(
+            checked = checked,
+            onCheckedChange = onChange,
         )
     }
 }

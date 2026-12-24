@@ -2,21 +2,36 @@ package ru.fvkhweb.movies.data
 
 import java.time.LocalDate
 import java.util.Random
+import kotlin.math.abs
+import kotlin.math.pow
 import ru.fvkhweb.movies.data.model.Movie
 
 /**
  * «Для вас»: умная лента рекомендаций.
  *
  * Профиль вкуса собирается из всего, что человек уже сделал в приложении:
- * выбранных жанров и десятилетий, избранного, просмотренного, собственных
- * подборок и понравившихся чужих подборок. Чем больше действий — тем точнее
- * подборка. Каждый фильм получает оценку по совпадению жанров, режиссёров,
- * стран и похожих фильмов; уже добавленное в избранное и просмотренное
- * исключается; соседние карточки не повторяют жанр и режиссёра. Небольшая
- * случайная добавка (зависит от дня и соли обновления) перемешивает близкие
- * по оценке фильмы, поэтому лента не «застывает».
+ * выбранных жанров и десятилетий, избранного, «просмотрено», собственных
+ * подборок, понравившихся чужих подборок и журнала действий [UserSignal] —
+ * открытий карточек, трейлеров, «поделиться», свайпов вправо/влево,
+ * добавлений в коллекции.
+ *
+ * Каждое действие имеет вес и время. Вес затухает с возрастом события
+ * (половина за 14 дней): свежие интересы важнее того, что было месяц назад,
+ * поэтому лента следует за текущими предпочтениями. Сумма сигналов
+ * нормируется, чтобы длинный журнал не «разгонял» оценки.
+ *
+ * По профилю каждый фильм получает оценку: совпадение жанров, режиссёров,
+ * актёров, стран, десятилетия и похожих фильмов. Уже добавленное в избранное,
+ * просмотренное и пропущенное исключается; соседние карточки не повторяют
+ * жанр и режиссёра. Небольшая случайная добавка (зависит от дня и соли
+ * обновления) перемешивает близкие по оценке фильмы, поэтому лента не
+ * «застывает».
  */
 object ForYouEngine {
+
+    /** За сколько дней вес действия падает вдвое. */
+    private const val HALF_LIFE_DAYS = 14.0
+    private const val DAY_MS = 86_400_000.0
 
     fun build(
         state: CatalogState,
@@ -29,6 +44,8 @@ object ForYouEngine {
         skipped: Set<Long> = emptySet(),
         salt: Int = 0,
         limit: Int = 80,
+        signals: List<UserSignal> = emptyList(),
+        now: Long = System.currentTimeMillis(),
     ): List<Movie> {
         val byId = state.moviesById
         val seedIds = LinkedHashSet<Long>()
@@ -41,21 +58,54 @@ object ForYouEngine {
         val genreWeight = HashMap<Int, Double>()
         val directorWeight = HashMap<String, Double>()
         val countryWeight = HashMap<String, Double>()
+        val actorWeight = HashMap<String, Double>()
+        val decadeWeight = HashMap<Int, Double>()
         val similarWeight = HashMap<Long, Double>()
+
         taste.genres.forEach { genre -> genreWeight[genre] = (genreWeight[genre] ?: 0.0) + 3.0 }
         seeds.forEach { movie ->
             val weight = if (movie.id in favorites) 2.2 else 1.2
-            movie.genres.forEach { genre ->
-                genreWeight[genre] = (genreWeight[genre] ?: 0.0) + weight
-            }
-            movie.directorParts.forEach { name ->
-                directorWeight[name] = (directorWeight[name] ?: 0.0) + weight
-            }
-            movie.countries.forEach { country ->
-                countryWeight[country] = (countryWeight[country] ?: 0.0) + weight * 0.4
-            }
+            addMovieFeatures(
+                movie = movie,
+                weight = weight,
+                genreWeight = genreWeight,
+                directorWeight = directorWeight,
+                countryWeight = countryWeight,
+                actorWeight = actorWeight,
+                decadeWeight = decadeWeight,
+            )
             movie.similar.forEach { id ->
                 similarWeight[id] = (similarWeight[id] ?: 0.0) + 1.5
+            }
+        }
+
+        // Журнал действий: свежие важнее старых, суммарный вес нормируется.
+        val freshSignals = signals.filter { now - it.at <= MAX_SIGNAL_AGE_MS }
+        val decayed = freshSignals.map { signal ->
+            val ageDays = ((now - signal.at).coerceAtLeast(0L)) / DAY_MS
+            val decay = 0.5.pow(ageDays / HALF_LIFE_DAYS).coerceAtLeast(MIN_DECAY)
+            signal to signal.kind.weight * decay
+        }
+        val totalWeight = decayed.sumOf { abs(it.second) }
+        val scale = 1.0 / (1.0 + totalWeight * 0.12)
+        decayed.forEach { (signal, rawWeight) ->
+            val movie = byId[signal.movieId] ?: return@forEach
+            val weight = rawWeight * scale
+            addMovieFeatures(
+                movie = movie,
+                weight = weight,
+                genreWeight = genreWeight,
+                directorWeight = directorWeight,
+                countryWeight = countryWeight,
+                actorWeight = actorWeight,
+                decadeWeight = decadeWeight,
+            )
+            if (weight > 0.0) {
+                // Понравившийся фильм тянет за собой похожие.
+                val pull = weight * 0.8
+                movie.similar.forEach { id ->
+                    similarWeight[id] = (similarWeight[id] ?: 0.0) + pull
+                }
             }
         }
 
@@ -73,7 +123,8 @@ object ForYouEngine {
             }
         }
 
-        val hasProfile = taste.hasAny || seeds.isNotEmpty()
+        val hasSignalProfile = decayed.any { it.second > 0.0 }
+        val hasProfile = taste.hasAny || seeds.isNotEmpty() || hasSignalProfile
         val random = Random(salt.toLong() * 7919L + LocalDate.now().toEpochDay())
 
         val candidates = ArrayList<Pair<Movie, Double>>()
@@ -88,8 +139,10 @@ object ForYouEngine {
             if (hasProfile) {
                 score += movie.genres.sumOf { genreWeight[it] ?: 0.0 }
                 score += movie.directorParts.sumOf { (directorWeight[it] ?: 0.0) } * 1.6
-                score += movie.countries.sumOf { (countryWeight[it] ?: 0.0) }
-                score += similarWeight[movie.id] ?: 0.0
+                score += movie.countries.sumOf { countryWeight[it] ?: 0.0 }
+                score += castNames(state, movie).sumOf { (actorWeight[it] ?: 0.0) } * 0.9
+                score += (similarWeight[movie.id] ?: 0.0)
+                score += (decadeWeight[decadeOf(movie)] ?: 0.0) * 0.8
                 score += (movie.popularity ?: 0.0).coerceAtMost(150.0) * 0.02
                 if (taste.decades.isNotEmpty()) {
                     val year = movie.year?.toIntOrNull()
@@ -135,10 +188,65 @@ object ForYouEngine {
         return deck
     }
 
+    /** Насколько профиль уже накоплен: нужен, чтобы выбрать текст уведомления. */
+    fun hasProfile(
+        taste: Taste,
+        favorites: Set<Long>,
+        watched: Set<Long>,
+        signals: List<UserSignal>,
+        now: Long = System.currentTimeMillis(),
+    ): Boolean = taste.hasAny || favorites.isNotEmpty() || watched.isNotEmpty() ||
+        signals.any { it.kind.weight > 0 && it.at > 0 && now - it.at <= MAX_SIGNAL_AGE_MS }
+
+    private fun addMovieFeatures(
+        movie: Movie,
+        weight: Double,
+        genreWeight: HashMap<Int, Double>,
+        directorWeight: HashMap<String, Double>,
+        countryWeight: HashMap<String, Double>,
+        actorWeight: HashMap<String, Double>,
+        decadeWeight: HashMap<Int, Double>,
+    ) {
+        movie.genres.forEach { genre ->
+            genreWeight[genre] = (genreWeight[genre] ?: 0.0) + weight
+        }
+        movie.directorParts.forEach { name ->
+            directorWeight[name] = (directorWeight[name] ?: 0.0) + weight * 1.1
+        }
+        movie.countries.forEach { country ->
+            countryWeight[country] = (countryWeight[country] ?: 0.0) + weight * 0.4
+        }
+        movie.cast.take(3).forEach { member ->
+            val name = member.name.trim().lowercase()
+            if (name.isNotEmpty()) {
+                actorWeight[name] = (actorWeight[name] ?: 0.0) + weight * 0.5
+            }
+        }
+        val decade = decadeOf(movie)
+        if (decade >= 0) {
+            decadeWeight[decade] = (decadeWeight[decade] ?: 0.0) + weight
+        }
+    }
+
+    private fun castNames(state: CatalogState, movie: Movie): List<String> {
+        val fromState = state.castOf(movie.id).take(3).map { it.name.trim().lowercase() }
+        if (fromState.isNotEmpty()) return fromState
+        return movie.cast.take(3).map { it.name.trim().lowercase() }.filter { it.isNotEmpty() }
+    }
+
+    private fun decadeOf(movie: Movie): Int {
+        val year = movie.year?.toIntOrNull() ?: return -1
+        return if (year < 1990) 0 else (year / 10) * 10
+    }
+
     private val Movie.directorParts: List<String>
         get() = director
             ?.split(',')
             ?.map { it.trim().lowercase() }
             ?.filter { it.isNotEmpty() }
             .orEmpty()
+
+    /** Действия старше 60 дней в профиль не попадают. */
+    private const val MAX_SIGNAL_AGE_MS = 60.0 * DAY_MS
+    private const val MIN_DECAY = 0.06
 }

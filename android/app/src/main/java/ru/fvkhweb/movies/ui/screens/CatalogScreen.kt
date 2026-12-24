@@ -67,6 +67,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
@@ -128,13 +129,9 @@ fun CatalogScreen(
 
     val keyboard = LocalSoftwareKeyboardController.current
     val searchFocusRequester = remember { FocusRequester() }
-    LaunchedEffect(focusSearch) {
-        if (focusSearch) {
-            searchFocusRequester.requestFocus()
-            keyboard?.show()
-            onSearchFocused()
-        }
-    }
+    // Фокус запрашивает само поле поиска, когда оно уже прикреплено к дереву
+    // (оно живёт внутри LazyVerticalGrid и создаётся не сразу) — иначе
+    // FocusRequester.requestFocus() падает с IllegalStateException.
 
     val compact = compactMode
 
@@ -288,6 +285,11 @@ fun CatalogScreen(
                 value = filters.query,
                 onValueChange = viewModel::setQuery,
                 focusRequester = searchFocusRequester,
+                autoFocus = focusSearch,
+                onAutoFocus = {
+                    keyboard?.show()
+                    onSearchFocused()
+                },
                 modifier = Modifier.padding(top = 14.dp),
             )
 
@@ -775,9 +777,12 @@ private fun SearchField(
     modifier: Modifier = Modifier,
     placeholder: String = "Фильм, актёр или режиссёр…",
     focusRequester: FocusRequester? = null,
+    autoFocus: Boolean = false,
+    onAutoFocus: () -> Unit = {},
 ) {
     val shape = RoundedCornerShape(9.dp)
     var focused by remember { mutableStateOf(false) }
+    var autoFocused by remember { mutableStateOf(false) }
     val stroke by animateColorAsState(
         targetValue = if (focused) Blue2.copy(alpha = 0.8f) else Line,
         animationSpec = tween(180),
@@ -793,6 +798,13 @@ private fun SearchField(
             .fillMaxWidth()
             .height(48.dp)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+            .onGloballyPositioned {
+                if (autoFocus && !autoFocused) {
+                    autoFocused = true
+                    runCatching { focusRequester?.requestFocus() }
+                    onAutoFocus()
+                }
+            }
             .onFocusChanged { focused = it.isFocused },
         decorationBox = { inner ->
             Row(

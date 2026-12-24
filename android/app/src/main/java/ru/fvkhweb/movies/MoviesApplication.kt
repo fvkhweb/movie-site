@@ -31,6 +31,7 @@ import ru.fvkhweb.movies.data.Media
 import ru.fvkhweb.movies.data.ReminderSettingsStore
 import ru.fvkhweb.movies.data.SyncApi
 import ru.fvkhweb.movies.data.UserCollectionsStore
+import ru.fvkhweb.movies.data.UserSignalsStore
 import ru.fvkhweb.movies.data.TasteStore
 import ru.fvkhweb.movies.data.ViewSettingsStore
 import ru.fvkhweb.movies.data.update.AppUpdater
@@ -60,6 +61,7 @@ class AppContainer(context: Context) {
     val taste = TasteStore(context)
     val follows = FollowStore(context)
     val forYou = ForYouStore(context)
+    val signals = UserSignalsStore(context)
     val sync = SyncApi(client)
     val feedCache = FeedCache(context)
 
@@ -89,7 +91,8 @@ class MoviesApplication : Application(), ImageLoaderFactory {
         container = AppContainer(this)
         Reminders.ensureChannel(this)
         Reminders.ensureCollectionsChannel(this)
-        Reminders.ensureDigestChannel(this)
+        Reminders.ensureEveningChannel(this)
+        Reminders.ensurePremiereChannel(this)
         // Планирование WorkManager и перерисовка виджета — в фоне: не задерживаем
         // холодный старт и первый кадр.
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
@@ -99,8 +102,18 @@ class MoviesApplication : Application(), ImageLoaderFactory {
             scheduleCatalogRefresh()
             val reminderSettings = container.reminders.settings.first()
             Reminders.schedule(this@MoviesApplication, reminderSettings)
+            Reminders.scheduleEveningPick(
+                this@MoviesApplication,
+                reminderSettings.enabled && reminderSettings.eveningPick,
+                reminderSettings.hour,
+            )
+            Reminders.schedulePremiere(
+                this@MoviesApplication,
+                reminderSettings.enabled && reminderSettings.premieres,
+            )
             Reminders.scheduleCollections(this@MoviesApplication, reminderSettings.collections)
-            Reminders.scheduleDigest(this@MoviesApplication, reminderSettings.collections)
+            // Старое «загляните в подборки» без конкретики больше не шлём.
+            Reminders.cancelDigest(this@MoviesApplication)
         }
     }
 

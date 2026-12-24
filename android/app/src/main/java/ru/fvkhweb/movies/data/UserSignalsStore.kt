@@ -1,0 +1,106 @@
+package ru.fvkhweb.movies.data
+
+import android.content.Context
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+private val Context.signalsDataStore by preferencesDataStore(name = "user_signals")
+
+/**
+ * Действия человека, из которых собирается профиль вкуса.
+ * Вес — насколько действие говорит о том, что фильм нравится (или нет).
+ */
+enum class SignalKind(val code: String, val weight: Double) {
+    VIEW("v", 1.0),
+    LIKE("l", 2.5),
+    SKIP("s", -1.5),
+    FAVORITE_ADD("fa", 2.5),
+    FAVORITE_REMOVE("fr", -2.0),
+    WATCHED_ADD("wa", 3.0),
+    WATCHED_REMOVE("wr", -2.0),
+    TRAILER("t", 1.2),
+    SHARE("sh", 1.2),
+    SIMILAR("si", 0.8),
+    COLLECTION_ADD("ca", 1.5),
+}
+
+data class UserSignal(
+    val kind: SignalKind,
+    val movieId: Long,
+    val at: Long,
+)
+
+/**
+ * Локальный журнал действий: открытия карточек, лайки и пропуски в ленте,
+ * избранное, «просмотрено», трейлеры, «поделиться», добавление в подборки.
+ *
+ * Рекомендации строятся по свежим действиям (см. ForYouEngine): старые события
+ * сохраняют вес, но со временем затухают, поэтому лента следует за текущими
+ * предпочтениями. Журнал ограничен последними 400 событиями.
+ *
+ * Здесь же хранится время последнего открытия приложения — по нему
+ * уведомления молчат, если человек уже заходил сегодня.
+ */
+class UserSignalsStore(private val context: Context) {
+
+    private val eventsKey = stringPreferencesKey("events")
+    private val lastOpenKey = longPreferencesKey("last_open")
+
+    val events: Flow<List<UserSignal>> = context.signalsDataStore.data.map { prefs ->
+        parse(prefs[eventsKey])
+    }
+
+    suspend fun read(): List<UserSignal> = events.first()
+
+    suspend fun record(kind: SignalKind, movieId: Long, at: Long = System.currentTimeMillis()) {
+        if (movieId <= 0L) return
+        context.signalsDataStore.edit { prefs ->
+            val current = parse(prefs[eventsKey])
+            val updated = (current + UserSignal(kind, movieId, at)).takeLast(MAX_EVENTS)
+            prefs[eventsKey] = updated.joinToString(";") { "${it.kind.code}:${it.movieId}:${it.at}" }
+        }
+    }
+
+    suspend fun markAppOpened(at: Long = System.currentTimeMillis()) {
+        context.signalsDataStore.edit { prefs -> prefs[lastOpenKey] = at }
+    }
+
+    suspend fun lastOpenedAt(): Long =
+        context.signalsDataStore.data.first()[lastOpenKey] ?: 0L
+
+    /**
+     * Открывал ли человек приложение сегодня (по местному времени телефона).
+     * Если да — напоминания не шлём: он и так заходил.
+     */
+    suspend fun openedToday(): Boolean {
+        val at = lastOpenedAt()
+        if (at <= 0L) return false
+        val zone = ZoneId.systemDefault()
+        return Instant.ofEpochMilli(at).atZone(zone).toLocalDate() == LocalDate.now(zone)
+    }
+
+    private fun parse(raw: String?): List<UserSignal> {
+        if (raw.isNullOrBlank()) return emptyList()
+        val byCode = SignalKind.entries.associateBy { it.code }
+        return raw.split(';').mapNotNull { entry ->
+            val parts = entry.split(':')
+            if (parts.size != 3) return@mapNotNull null
+            val kind = byCode[parts[0]] ?: return@mapNotNull null
+            val id = parts[1].toLongOrNull() ?: return@mapNotNull null
+            val at = parts[2].toLongOrNull() ?: return@mapNotNull null
+            UserSignal(kind, id, at)
+        }
+    }
+
+    private companion object {
+        const val MAX_EVENTS = 400
+    }
+}

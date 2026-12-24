@@ -13,14 +13,19 @@ import kotlinx.coroutines.flow.map
 
 private val Context.remindersDataStore by preferencesDataStore(name = "reminders")
 
-/** Настройки локальных напоминаний о фильмах из избранного. */
+/** Настройки локальных уведомлений о фильмах. */
 data class ReminderSettings(
-    /** Включены по умолчанию: человек сам выключит, если не нужны. */
+    /** Главный выключатель уведомлений о фильмах: избранное, вечерний выбор, премьеры. */
     val enabled: Boolean = true,
     val days: Int = 3,
-    val hour: Int = 15,
-    /** Уведомления о подборках: новые подборки авторов и напоминание раз в два дня. */
+    /** Час вечерних уведомлений (по времени телефона). */
+    val hour: Int = 19,
+    /** Уведомления о подборках: новые подборки авторов. */
     val collections: Boolean = true,
+    /** Ежедневный вечерний выбор одного фильма под вкусы (если днём не заходил). */
+    val eveningPick: Boolean = true,
+    /** Напоминание в день премьеры фильма. */
+    val premieres: Boolean = true,
 )
 
 class ReminderSettingsStore(private val context: Context) {
@@ -29,8 +34,10 @@ class ReminderSettingsStore(private val context: Context) {
         ReminderSettings(
             enabled = prefs[enabledKey] ?: true,
             days = prefs[daysKey] ?: 3,
-            hour = prefs[hourKey] ?: 15,
+            hour = prefs[hourKey] ?: 19,
             collections = prefs[collectionsKey] ?: true,
+            eveningPick = prefs[eveningPickKey] ?: true,
+            premieres = prefs[premieresKey] ?: true,
         )
     }
 
@@ -40,6 +47,50 @@ class ReminderSettingsStore(private val context: Context) {
             prefs[daysKey] = settings.days.coerceIn(1, 60)
             prefs[hourKey] = settings.hour.coerceIn(0, 23)
             prefs[collectionsKey] = settings.collections
+            prefs[eveningPickKey] = settings.eveningPick
+            prefs[premieresKey] = settings.premieres
+        }
+    }
+
+    /** Когда последний раз отправляли вечерний выбор; 0 — ещё не отправляли. */
+    suspend fun lastEveningAt(): Long =
+        context.remindersDataStore.data.first()[lastEveningKey] ?: 0L
+
+    suspend fun markEveningSent(at: Long) {
+        context.remindersDataStore.edit { prefs -> prefs[lastEveningKey] = at }
+    }
+
+    /** id фильма из прошлого вечернего выбора — не повторяем его дважды подряд. */
+    suspend fun lastEveningMovieId(): Long =
+        context.remindersDataStore.data.first()[lastEveningMovieKey] ?: 0L
+
+    suspend fun setLastEveningMovieId(id: Long) {
+        context.remindersDataStore.edit { prefs -> prefs[lastEveningMovieKey] = id }
+    }
+
+    /** Когда последний раз отправляли напоминание о премьере. */
+    suspend fun lastPremiereAt(): Long =
+        context.remindersDataStore.data.first()[lastPremiereKey] ?: 0L
+
+    suspend fun markPremiereSent(at: Long) {
+        context.remindersDataStore.edit { prefs -> prefs[lastPremiereKey] = at }
+    }
+
+    /** id премьер, о которых уже напоминали. */
+    suspend fun seenPremieres(): Set<Long> =
+        context.remindersDataStore.data.first()[seenPremieresKey]
+            ?.split(',')
+            ?.mapNotNull { it.toLongOrNull() }
+            ?.toSet()
+            ?: emptySet()
+
+    suspend fun markSeenPremiere(id: Long) {
+        context.remindersDataStore.edit { prefs ->
+            val current = prefs[seenPremieresKey]
+                ?.split(',')
+                ?.mapNotNull { it.toLongOrNull() }
+                .orEmpty()
+            prefs[seenPremieresKey] = (current + id).takeLast(200).joinToString(",")
         }
     }
 
@@ -112,5 +163,11 @@ class ReminderSettingsStore(private val context: Context) {
         val seenCollectionsKey = stringPreferencesKey("seen_collections")
         val lastDigestKey = longPreferencesKey("digest_last_sent")
         val digestVariantKey = intPreferencesKey("digest_variant")
+        val eveningPickKey = booleanPreferencesKey("evening_pick")
+        val premieresKey = booleanPreferencesKey("premieres")
+        val lastEveningKey = longPreferencesKey("evening_last_sent")
+        val lastEveningMovieKey = longPreferencesKey("evening_last_movie")
+        val lastPremiereKey = longPreferencesKey("premiere_last_sent")
+        val seenPremieresKey = stringPreferencesKey("seen_premieres")
     }
 }

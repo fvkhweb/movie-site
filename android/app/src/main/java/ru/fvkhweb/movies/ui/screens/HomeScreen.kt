@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowForward
@@ -59,6 +60,7 @@ import ru.fvkhweb.movies.ui.components.SectionHead
 import ru.fvkhweb.movies.ui.components.SyncStatus
 import ru.fvkhweb.movies.ui.components.clickScale
 import ru.fvkhweb.movies.ui.components.gridColumns
+import ru.fvkhweb.movies.ui.components.railFocus
 import ru.fvkhweb.movies.ui.components.staggerReveal
 import ru.fvkhweb.movies.ui.countryLabel
 import ru.fvkhweb.movies.ui.formatDateRu
@@ -141,15 +143,21 @@ fun HomeScreen(
             item(span = { GridItemSpan(maxLineSpan) }) {
                 SectionHead(
                     title = "ПОПУЛЯРНОЕ СЕЙЧАС",
+                    revealKey = "home-popular",
                 )
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                val railState = rememberLazyListState()
+                LazyRow(
+                    state = railState,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                ) {
                     itemsIndexed(popular, key = { _, movie -> movie.id }) { index, movie ->
                         RailCard(
                             movie = movie,
                             onClick = { onOpenMovie(movie.id) },
                             revealIndex = index % 8,
+                            modifier = Modifier.railFocus(railState, index),
                         )
                     }
                 }
@@ -171,16 +179,22 @@ fun HomeScreen(
                     title = "СКОРО В КИНО",
                     onClick = { onOpenRail("upcoming") },
                     trailingIcon = Icons.Filled.ArrowForward,
+                    revealKey = "home-upcoming",
                 )
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                val railState = rememberLazyListState()
+                LazyRow(
+                    state = railState,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                ) {
                     itemsIndexed(upcoming, key = { _, movie -> movie.id }) { index, movie ->
                         RailCard(
                             movie = movie,
                             onClick = { onOpenMovie(movie.id) },
                             subtitle = "В КИНО " + formatDateRu(movie.releaseDate).uppercase(),
                             revealIndex = index % 8,
+                            modifier = Modifier.railFocus(railState, index),
                         )
                     }
                 }
@@ -194,7 +208,7 @@ private fun HomeHeader(refreshing: Boolean, offline: Boolean) {
     Column(
         Modifier
             .fillMaxWidth()
-            .staggerReveal(index = 0, duration = 320),
+            .staggerReveal(index = 0, duration = 360, key = "home-header"),
     ) {
         Row(
             Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -235,6 +249,7 @@ private fun HomeSearchBar(onClick: () -> Unit) {
             .clip(shape)
             .background(Color(0xFF10141B))
             .border(1.dp, Line, shape)
+            .staggerReveal(index = 1, duration = 320, offsetY = 12f, key = "home-search")
             .clickScale(scaleDown = 0.98f, onClick = onClick)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -263,7 +278,7 @@ private fun FeatureCard(
     Column(
         Modifier
             .fillMaxWidth()
-            .staggerReveal(index = 1, duration = 520)
+            .staggerReveal(index = 2, duration = 520, offsetY = 18f, key = "home-feature-${movie.id}")
             .clip(shape)
             .background(Panel)
             .border(1.dp, Line, shape)

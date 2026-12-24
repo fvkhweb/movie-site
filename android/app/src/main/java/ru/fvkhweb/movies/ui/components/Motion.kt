@@ -1,5 +1,6 @@
 package ru.fvkhweb.movies.ui.components
 
+import android.provider.Settings
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -9,6 +10,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,8 +19,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
+import java.util.Collections
+import kotlin.math.abs
 
 /** Общие параметры движения: короткие, мягкие, без резких скачков. */
 object Motion {
@@ -36,6 +41,21 @@ object Motion {
         dampingRatio = 0.5f,
         stiffness = Spring.StiffnessMedium,
     )
+}
+
+/** Системная настройка «убрать анимации». */
+@Composable
+fun rememberReducedMotion(): Boolean {
+    val context = LocalContext.current
+    return remember(context) {
+        runCatching {
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            ) == 0f
+        }.getOrDefault(false)
+    }
 }
 
 /**
@@ -65,32 +85,77 @@ fun Modifier.clickScale(
         )
 }
 
-/**
- * Появление элемента с лёгким подъёмом и задержкой по индексу — даёт «каскад» списка.
- */
 /** Что уже показывали анимацией: повторно элементы не «всплывают». */
-private val revealedKeys = java.util.Collections.synchronizedSet(HashSet<String>())
+private val revealedKeys: MutableSet<String> = Collections.synchronizedSet(HashSet())
 
+private fun wasRevealed(key: String): Boolean = synchronized(revealedKeys) {
+    revealedKeys.contains(key)
+}
+
+private fun markRevealed(key: String) {
+    synchronized(revealedKeys) {
+        revealedKeys.add(key)
+    }
+}
+
+/**
+ * Появление элемента ленты: мягкий подъём, лёгкое увеличение и задержка
+ * по индексу — даёт каскад. С ключом элемент проявляется один раз: возврат
+ * к уже просмотренному месту и переиспользование ячеек не мигают.
+ */
 @Composable
 fun Modifier.staggerReveal(
     index: Int = 0,
-    duration: Int = 320,
-    offsetY: Float = 12f,
+    duration: Int = 340,
+    offsetY: Float = 16f,
     key: String? = null,
+    scaleFrom: Float = 0.965f,
 ): Modifier {
-    // Ключ видели — возвращаем элемент без анимации: прокрутка вверх и возврат
-    // к уже просмотренному не должны мигать.
-    // Как в релизе: каждый новый элемент проявляется один раз при появлении.
-    // Ключ оставлен для совместимости вызовов, но анимацию не блокирует.
-    var visible by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { visible = true }
+    val alreadyShown = remember(key) { key != null && wasRevealed(key) }
+    var visible by remember(key) { mutableStateOf(alreadyShown) }
+    LaunchedEffect(key) {
+        if (!alreadyShown) {
+            if (key != null) markRevealed(key)
+            visible = true
+        }
+    }
     val progress by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(durationMillis = duration, delayMillis = (index.coerceAtMost(8)) * 40),
+        animationSpec = tween(
+            durationMillis = duration,
+            delayMillis = index.coerceIn(0, 8) * 36,
+            easing = FastOutSlowInEasing,
+        ),
         label = "stagger-reveal",
     )
     return this.graphicsLayer {
         alpha = progress
         translationY = (1f - progress) * offsetY.dp.toPx()
+        val s = scaleFrom + (1f - scaleFrom) * progress
+        scaleX = s
+        scaleY = s
     }
+}
+
+/**
+ * Глубина горизонтальной ленты: карточка у левого края (ведущая позиция)
+ * полная, а удаляющиеся вправо плавно уменьшаются и тускнеют. При прокрутке
+ * следующая карточка растёт, въезжая в фокус.
+ */
+fun Modifier.railFocus(
+    state: LazyListState,
+    index: Int,
+    leadingPadding: Dp = 0.dp,
+    shrink: Float = 0.075f,
+    dim: Float = 0.22f,
+): Modifier = this.graphicsLayer {
+    val layout = state.layoutInfo
+    val info = layout.visibleItemsInfo.firstOrNull { it.index == index } ?: return@graphicsLayer
+    val anchor = layout.viewportStartOffset + leadingPadding.toPx() + info.size * 0.5f
+    val center = info.offset + info.size * 0.5f
+    val distance = (abs(center - anchor) / info.size.toFloat()).coerceIn(0f, 1f)
+    val s = 1f - shrink * distance
+    scaleX = s
+    scaleY = s
+    alpha = 1f - dim * distance
 }

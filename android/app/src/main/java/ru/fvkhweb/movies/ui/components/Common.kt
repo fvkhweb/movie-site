@@ -111,7 +111,7 @@ fun RemoteImage(
             AsyncImage(
                 model = ImageRequest.Builder(LocalContext.current)
                     .data(urls[index.coerceIn(0, urls.lastIndex)])
-                    .crossfade(false)
+                    .crossfade(160)
                     .build(),
                 contentDescription = contentDescription,
                 contentScale = contentScale,
@@ -259,12 +259,13 @@ fun SectionHead(
     metaStyle: TextStyle = AppText.meta,
     onClick: (() -> Unit)? = null,
     trailingIcon: ImageVector? = null,
+    revealKey: String? = null,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .staggerReveal(index = 0, duration = 220, offsetY = 10f)
+            .staggerReveal(index = 0, duration = 260, offsetY = 12f, key = revealKey)
             .padding(top = 26.dp, bottom = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Bottom,

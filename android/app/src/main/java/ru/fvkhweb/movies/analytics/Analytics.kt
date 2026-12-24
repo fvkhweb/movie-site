@@ -95,6 +95,24 @@ object Analytics {
         event("share_movie", mapOf("movie_id" to movieId))
     }
 
+    /** Запуск приложения: иконка, уведомление, виджет или ссылка. */
+    fun appOpen(source: String) {
+        event("app_open", mapOf("source" to source))
+    }
+
+    /** Тап по уведомлению: какой канал открыли. */
+    fun notificationOpen(kind: String, movieId: Long?) {
+        event(
+            "notification_open",
+            mapOf("kind" to kind, "movie_id" to (movieId ?: 0L)),
+        )
+    }
+
+    /** Уведомление отправлено: видно, какие из них реально доходят. */
+    fun notificationSent(kind: String, movieId: Long) {
+        event("notification_sent", mapOf("kind" to kind, "movie_id" to movieId))
+    }
+
     private fun event(name: String, params: Map<String, Any>) {
         if (!enabled) return
         AppMetrica.reportEvent(name, params)

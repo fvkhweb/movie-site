@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -80,8 +81,10 @@ import ru.fvkhweb.movies.ui.components.LoadingState
 import ru.fvkhweb.movies.ui.components.PrimaryButton
 import ru.fvkhweb.movies.ui.components.RailCard
 import ru.fvkhweb.movies.ui.components.RemoteImage
+import ru.fvkhweb.movies.ui.components.RotatingPoster
 import ru.fvkhweb.movies.ui.components.SecondaryButton
 import ru.fvkhweb.movies.ui.components.SectionHead
+import ru.fvkhweb.movies.ui.components.railFocus
 import ru.fvkhweb.movies.ui.components.staggerReveal
 import ru.fvkhweb.movies.ui.countryLabel
 import ru.fvkhweb.movies.ui.filmsWord
@@ -159,11 +162,13 @@ fun MovieDetailScreen(
 
     LaunchedEffect(movie.id) {
         Analytics.movieOpen(movie)
+        viewModel.recordMovieView(movie.id)
         viewModel.ensureCast()
     }
 
     val share: () -> Unit = {
         Analytics.share(movie.id)
+        viewModel.recordShare(movie.id)
         val text = buildString {
             append(movie.title)
             movie.year?.takeIf { it.isNotBlank() }?.let { append(" ($it)") }
@@ -227,23 +232,22 @@ fun MovieDetailScreen(
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .staggerReveal(index = 1, duration = 480),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    .staggerReveal(
+                        index = 1,
+                        duration = 480,
+                        offsetY = 18f,
+                        key = "detail-${movie.id}-head",
+                    ),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Box(
-                    Modifier
-                        .width(100.dp)
-                        .aspectRatio(2f / 3f)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Panel)
-                        .border(1.dp, Line, RoundedCornerShape(10.dp)),
-                ) {
-                    RemoteImage(
-                        urls = Media.posterUrls(movie),
-                        contentDescription = movie.title,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
+                RotatingPoster(
+                    urls = Media.posterUrls(movie),
+                    fallbackUrls = Media.heroUrls(movie),
+                    contentDescription = movie.title,
+                    modifier = Modifier
+                        .width(150.dp)
+                        .aspectRatio(2f / 3f),
+                )
 
                 Column(Modifier.weight(1f)) {
                     if (isUnreleased(movie.releaseDate)) {
@@ -338,6 +342,7 @@ fun MovieDetailScreen(
                 movie.trailer?.takeIf { it.isNotBlank() }?.let { trailer ->
                     PrimaryButton("Трейлер", icon = Icons.Filled.PlayArrow, onClick = {
                         Analytics.trailer(movie.id)
+                        viewModel.recordTrailerOpen(movie.id)
                         val intent = Intent(
                             Intent.ACTION_VIEW,
                             Uri.parse("https://www.youtube.com/watch?v=$trailer"),
@@ -403,7 +408,9 @@ fun MovieDetailScreen(
                 )
             }
             item {
+                val railState = rememberLazyListState()
                 LazyRow(
+                    state = railState,
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(9.dp),
                 ) {
@@ -416,6 +423,11 @@ fun MovieDetailScreen(
                                 Analytics.seriesOpen(part.id, movie.series?.id ?: 0)
                                 onOpenMovie(part.id)
                             },
+                            modifier = Modifier.railFocus(
+                                state = railState,
+                                index = index,
+                                leadingPadding = 16.dp,
+                            ),
                         )
                     }
                 }
@@ -430,17 +442,25 @@ fun MovieDetailScreen(
                 )
             }
             item {
+                val railState = rememberLazyListState()
                 LazyRow(
+                    state = railState,
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(9.dp),
                 ) {
-                    items(similar, key = { it.id }) { item ->
+                    itemsIndexed(similar, key = { _, item -> item.id }) { index, item ->
                         RailCard(
                             movie = item,
                             onClick = {
                                 Analytics.similarOpen(item.id, movie.id)
+                                viewModel.recordSimilarOpen(item.id)
                                 onOpenMovie(item.id)
                             },
+                            modifier = Modifier.railFocus(
+                                state = railState,
+                                index = index,
+                                leadingPadding = 16.dp,
+                            ),
                         )
                     }
                 }
@@ -728,9 +748,10 @@ private fun SeriesCard(
     number: Int,
     current: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(
-        Modifier
+        modifier
             .width(112.dp)
             .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick),

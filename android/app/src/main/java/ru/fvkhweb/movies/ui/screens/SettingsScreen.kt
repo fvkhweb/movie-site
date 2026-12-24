@@ -111,6 +111,8 @@ fun SettingsScreen(
             val next = settings.copy(enabled = granted)
             store.update(next)
             Reminders.schedule(context, next)
+            Reminders.scheduleEveningPick(context, next.enabled && next.eveningPick, next.hour)
+            Reminders.schedulePremiere(context, next.enabled && next.premieres)
             note = if (granted) null else "Без разрешения уведомления не придут"
         }
     }

@@ -17,9 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import ru.fvkhweb.movies.analytics.Analytics
 import ru.fvkhweb.movies.data.ReminderSettingsStore
 import ru.fvkhweb.movies.notifications.Reminders
 import ru.fvkhweb.movies.ui.MainViewModel
@@ -62,12 +64,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val container = (application as MoviesApplication).container
+        markOpened(container)
         intent?.movieIdOrNull()?.let { movieEvents.tryEmit(it) }
         intent?.linkedMovieIdOrNull()?.let { movieEvents.tryEmit(it) }
         intent?.takeIf { it.opensCollections() }?.let {
             openCollectionsEvents.tryEmit(Unit)
             it.removeExtra("openCollections")
         }
+        intent?.let { trackOpen(it) }
         askNotificationsOnce()
 
         setContent {
@@ -113,11 +117,30 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        markOpened((application as MoviesApplication).container)
         intent.movieIdOrNull()?.let { movieEvents.tryEmit(it) }
         intent.linkedMovieIdOrNull()?.let { movieEvents.tryEmit(it) }
         if (intent.opensCollections()) {
             openCollectionsEvents.tryEmit(Unit)
             intent.removeExtra("openCollections")
+        }
+        trackOpen(intent)
+    }
+
+    /** Запоминаем, что приложение сегодня открывали: уведомления после этого молчат. */
+    private fun markOpened(container: AppContainer) {
+        lifecycleScope.launch(Dispatchers.IO) { container.signals.markAppOpened() }
+    }
+
+    private fun trackOpen(intent: Intent) {
+        val movieId = intent.movieIdOrNull()
+        val kind = intent.getStringExtra("notif")
+        when {
+            kind != null -> Analytics.notificationOpen(kind, movieId)
+            movieId != null -> Analytics.appOpen("notification")
+            intent.opensCollections() -> Analytics.appOpen("notification")
+            intent.action == Intent.ACTION_VIEW -> Analytics.appOpen("link")
+            else -> Analytics.appOpen("launcher")
         }
     }
 
