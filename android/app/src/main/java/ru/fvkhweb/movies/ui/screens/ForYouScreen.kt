@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -57,7 +56,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -65,12 +63,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import ru.fvkhweb.movies.data.CatalogState
 import ru.fvkhweb.movies.data.FeedCollection
@@ -398,10 +394,6 @@ private fun ForYouDeck(
             releaseVertical(vy)
         })
 
-        val likeProgress = (offsetX / threshold).coerceIn(0f, 1f)
-        val skipProgress = (-offsetX / threshold).coerceIn(0f, 1f)
-        val verticalProgress = (-offsetY / verticalThreshold).coerceIn(0f, 1f)
-
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             // Место под фиксированные вкладки: карточка не заходит за верхний островок.
             Spacer(Modifier.height(HEADER_SPACE))
@@ -425,8 +417,6 @@ private fun ForYouDeck(
                 // key по id фильма — когда верхняя улетает, следующая становится
                 // верхней тем же самым элементом: картинка не перезагружается,
                 // задние карточки не исчезают и не мигают.
-                val sideProgress = (abs(offsetX) / threshold).coerceIn(0f, 1f)
-                val topProgress = maxOf(sideProgress, verticalProgress)
                 val peekPx = with(density) { 10.dp.toPx() }
 
                 val stack = buildList {
@@ -465,59 +455,40 @@ private fun ForYouDeck(
                             ),
                             label = "card-depth-alpha-$id",
                         )
-                        // Раскрытие: пока верхнюю тянут, задние выравниваются к её позе.
-                        // Став верхней, карточка уже в ней — без прыжка и без мигания.
-                        val reveal by animateFloatAsState(
-                            targetValue = if (isTop) 1f else topProgress,
-                            animationSpec = spring(
-                                dampingRatio = 0.75f,
-                                stiffness = Spring.StiffnessMediumLow,
-                            ),
-                            label = "card-reveal-$id",
-                        )
                         Box(
                             Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = CARD_INSET)
                                 .aspectRatio(CARD_ASPECT)
-                                .offset {
-                                    if (isTop) {
-                                        IntOffset(offsetX.roundToInt(), offsetY.roundToInt())
-                                    } else {
-                                        IntOffset.Zero
-                                    }
-                                }
                                 .graphicsLayer {
                                     // Качание вокруг нижней точки: при сдвиге вправо
                                     // верх уходит вправо (по часовой), влево — наоборот.
+                                    // Смещение идёт через слой, без пересчёта layout и
+                                    // без рекомпозиции всей колоды на каждом движении пальца.
                                     transformOrigin = TransformOrigin(0.5f, 1f)
-                                    scaleX = depthScale + (1f - depthScale) * reveal
-                                    scaleY = scaleX
-                                    rotationZ = depthTilt * (1f - reveal) +
-                                        if (isTop) {
-                                            (offsetX * SWIPE_ROTATION).coerceIn(-20f, 20f)
-                                        } else {
-                                            0f
-                                        }
-                                    translationY = peekPx * pos * (1f - reveal)
-                                    alpha = depthAlpha + (1f - depthAlpha) * reveal
+                                    scaleX = depthScale
+                                    scaleY = depthScale
+                                    translationX = if (isTop) offsetX else 0f
+                                    translationY = if (isTop) offsetY else peekPx * pos
+                                    rotationZ = if (isTop) {
+                                        (offsetX * SWIPE_ROTATION).coerceIn(-20f, 20f)
+                                    } else {
+                                        depthTilt
+                                    }
+                                    alpha = depthAlpha
                                 }
                                 .then(
                                     if (isTop) {
                                         Modifier.pointerInput(Unit) {
-                                            // Один детектор на всё: горизонтальный свайп (решение)
-                                            // и вертикальный (листание). Направление выбираем по
-                                            // доминирующей оси после первых пикселей движения,
-                                            // скорость считаем VelocityTracker'ом — быстрый флик
-                                            // долетает, даже если не протащил половину экрана.
-                                            var mode = 0 // 0 — ещё не выбрано, 1 — по X, 2 — по Y
-                                            var lastX = 0f
-                                            var lastY = 0f
+                                            // Горизонтальный свайп (решение) и вертикальный
+                                            // (листание). Сначала ждём touch slop, чтобы обычный
+                                            // тап или лёгкое дрожание пальца не дёргали карточку.
+                                            val touchSlop = viewConfiguration.touchSlop
                                             awaitEachGesture {
                                                 val down = awaitFirstDown(requireUnconsumed = false)
-                                                lastX = down.position.x
-                                                lastY = down.position.y
-                                                mode = 0
+                                                var mode = 0 // 0 — ещё не выбрано, 1 — по X, 2 — по Y
+                                                var lastX = down.position.x
+                                                var lastY = down.position.y
                                                 var totalX = 0f
                                                 var totalY = 0f
                                                 val tracker = VelocityTracker()
@@ -526,12 +497,12 @@ private fun ForYouDeck(
                                                     val event = awaitPointerEvent()
                                                     val change = event.changes.firstOrNull { it.id == down.id }
                                                         ?: break
-                                                    if (!change.pressed) break
-                                                    tracker.addPosition(change.uptimeMillis, change.position)
                                                     val dx = change.position.x - lastX
                                                     val dy = change.position.y - lastY
                                                     lastX = change.position.x
                                                     lastY = change.position.y
+                                                    tracker.addPosition(change.uptimeMillis, change.position)
+                                                    if (!change.pressed) break
                                                     if (busy) {
                                                         change.consume()
                                                         continue
@@ -541,7 +512,7 @@ private fun ForYouDeck(
                                                     if (mode == 0) {
                                                         val absX = abs(totalX)
                                                         val absY = abs(totalY)
-                                                        if (absX > 10f || absY > 10f) {
+                                                        if (absX > touchSlop || absY > touchSlop) {
                                                             mode = if (absX >= absY) 1 else 2
                                                         }
                                                     }
@@ -579,8 +550,12 @@ private fun ForYouDeck(
                             MovieCard(
                                 movie = cardMovie,
                                 state = state,
-                                likeProgress = if (isTop) likeProgress else 0f,
-                                skipProgress = if (isTop) skipProgress else 0f,
+                                likeProgress = {
+                                    if (isTop) (offsetX / threshold).coerceIn(0f, 1f) else 0f
+                                },
+                                skipProgress = {
+                                    if (isTop) (-offsetX / threshold).coerceIn(0f, 1f) else 0f
+                                },
                                 isFavorite = id in favorites,
                             )
                         }
@@ -603,7 +578,7 @@ private fun ForYouDeck(
                     label = "Не интересно",
                     tint = SKIP_COLOR,
                     enabled = !busy,
-                    highlight = skipProgress,
+                    highlight = { (-offsetX / threshold).coerceIn(0f, 1f) },
                     onClick = { launchDislike() },
                 )
                 DeckActionButton(
@@ -618,7 +593,7 @@ private fun ForYouDeck(
                     label = "Буду смотреть",
                     tint = LIKE_COLOR,
                     enabled = !busy,
-                    highlight = likeProgress,
+                    highlight = { (offsetX / threshold).coerceIn(0f, 1f) },
                     onClick = { launchSwipe(liked = true) },
                 )
             }
@@ -632,10 +607,9 @@ private fun DeckActionButton(
     label: String,
     tint: Color,
     enabled: Boolean = true,
-    highlight: Float = 0f,
+    highlight: () -> Float = { 0f },
     onClick: () -> Unit,
 ) {
-    val h = if (enabled) highlight.coerceIn(0f, 1f) else 0f
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -647,16 +621,16 @@ private fun DeckActionButton(
             Modifier
                 .size(44.dp)
                 .graphicsLayer {
+                    val h = if (enabled) highlight().coerceIn(0f, 1f) else 0f
                     val s = 1f + 0.16f * h
                     scaleX = s
                     scaleY = s
                 }
                 .clip(CircleShape)
                 .background(Color(0xFF10141B))
-                .background(tint.copy(alpha = 0.24f * h))
                 .border(
-                    (1f + h).dp,
-                    if (enabled) tint.copy(alpha = 0.45f + 0.55f * h) else Line,
+                    1.dp,
+                    if (enabled) tint.copy(alpha = 0.55f) else Line,
                     CircleShape,
                 ),
             contentAlignment = Alignment.Center,
@@ -664,18 +638,14 @@ private fun DeckActionButton(
             Icon(
                 icon,
                 contentDescription = label,
-                tint = if (enabled) {
-                    lerp(tint.copy(alpha = 0.85f + 0.15f * h), Color.White, h * 0.3f)
-                } else {
-                    tint.copy(alpha = 0.35f)
-                },
+                tint = if (enabled) tint else tint.copy(alpha = 0.35f),
                 modifier = Modifier.size(20.dp),
             )
         }
         Text(
             label,
             style = AppText.meta.copy(fontSize = 9.sp),
-            color = if (enabled) lerp(Muted, tint, h) else Muted.copy(alpha = 0.5f),
+            color = if (enabled) Muted else Muted.copy(alpha = 0.5f),
             modifier = Modifier.padding(top = 3.dp),
         )
     }
@@ -691,8 +661,8 @@ private fun DeckActionButton(
 private fun MovieCard(
     movie: Movie,
     state: CatalogState,
-    likeProgress: Float = 0f,
-    skipProgress: Float = 0f,
+    likeProgress: () -> Float = { 0f },
+    skipProgress: () -> Float = { 0f },
     isFavorite: Boolean = false,
 ) {
     // Карточка во всю ширину экрана: скруглённые углы и минимальная обводка.
@@ -724,29 +694,26 @@ private fun MovieCard(
                 ),
         )
 
-        // Оверлеи-штампы свайпа.
-        if (likeProgress > 0f) {
-            Stamp(
-                text = "БУДУ СМОТРЕТЬ",
-                color = LIKE_COLOR,
-                alpha = likeProgress,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = 14.dp, top = 18.dp)
-                    .graphicsLayer { rotationZ = -12f },
-            )
-        }
-        if (skipProgress > 0f) {
-            Stamp(
-                text = "НЕ ИНТЕРЕСНО",
-                color = SKIP_COLOR,
-                alpha = skipProgress,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(end = 14.dp, top = 18.dp)
-                    .graphicsLayer { rotationZ = 12f },
-            )
-        }
+        // Оверлеи-штампы свайпа. Прозрачность считается в слое отрисовки,
+        // поэтому перетаскивание не вызывает рекомпозицию карточки.
+        Stamp(
+            text = "БУДУ СМОТРЕТЬ",
+            color = LIKE_COLOR,
+            progress = likeProgress,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(start = 14.dp, top = 18.dp)
+                .graphicsLayer { rotationZ = -12f },
+        )
+        Stamp(
+            text = "НЕ ИНТЕРЕСНО",
+            color = SKIP_COLOR,
+            progress = skipProgress,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(end = 14.dp, top = 18.dp)
+                .graphicsLayer { rotationZ = 12f },
+        )
 
         Column(
             Modifier
@@ -837,12 +804,12 @@ private fun MovieCard(
 private fun Stamp(
     text: String,
     color: Color,
-    alpha: Float,
+    progress: () -> Float,
     modifier: Modifier = Modifier,
 ) {
     Box(
         modifier
-            .graphicsLayer { this.alpha = alpha }
+            .graphicsLayer { alpha = progress().coerceIn(0f, 1f) }
             .clip(RoundedCornerShape(8.dp))
             .border(2.dp, color, RoundedCornerShape(8.dp))
             .background(color.copy(alpha = 0.14f))

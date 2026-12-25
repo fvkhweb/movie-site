@@ -1,13 +1,12 @@
 {
-    "versionCode":  19,
-    "versionName":  "1.9.3",
-    "apkUrl":  "https://xn----7sbmqbckshk.xn--p1ai/app/WhatToWatch-1.9.3.apk",
-    "sha256":  "fd069d370bcb952ca52fde532ef7aee5998a0586ea7e1892a2d5ecef4d810109",
-    "size":  4127386,
+    "versionCode":  20,
+    "versionName":  "1.9.4",
+    "apkUrl":  "https://xn----7sbmqbckshk.xn--p1ai/app/WhatToWatch-1.9.4.apk",
+    "sha256":  "ef6d6e7ad903df8c13e4956ada1cb7613a478bcdf2a98debb2459acc6bf10dba",
+    "size":  4127390,
     "notes":  [
-                  "Умные рекомендации в «Для вас» стали точнее",
-                  "Исправлена страница режиссёра с несколькими авторами",
-                  "Названия фильмов больше не разрываются посреди слова"
+                  "Лента «Для вас» теперь работает плавнее",
+                  "Карточки больше не переключаются случайно от касания"
               ],
-    "publishedAt":  "2026-12-25T18:32:41Z"
+    "publishedAt":  "2026-12-25T19:32:43Z"
 }
