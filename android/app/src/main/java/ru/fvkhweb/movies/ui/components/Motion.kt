@@ -10,7 +10,6 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,10 +19,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.util.Collections
-import kotlin.math.abs
 
 /** Общие параметры движения: короткие, мягкие, без резких скачков. */
 object Motion {
@@ -135,27 +132,4 @@ fun Modifier.staggerReveal(
         scaleX = s
         scaleY = s
     }
-}
-
-/**
- * Глубина горизонтальной ленты: карточка у левого края (ведущая позиция)
- * полная, а удаляющиеся вправо плавно уменьшаются и тускнеют. При прокрутке
- * следующая карточка растёт, въезжая в фокус.
- */
-fun Modifier.railFocus(
-    state: LazyListState,
-    index: Int,
-    leadingPadding: Dp = 0.dp,
-    shrink: Float = 0.075f,
-    dim: Float = 0.22f,
-): Modifier = this.graphicsLayer {
-    val layout = state.layoutInfo
-    val info = layout.visibleItemsInfo.firstOrNull { it.index == index } ?: return@graphicsLayer
-    val anchor = layout.viewportStartOffset + leadingPadding.toPx() + info.size * 0.5f
-    val center = info.offset + info.size * 0.5f
-    val distance = (abs(center - anchor) / info.size.toFloat()).coerceIn(0f, 1f)
-    val s = 1f - shrink * distance
-    scaleX = s
-    scaleY = s
-    alpha = 1f - dim * distance
 }

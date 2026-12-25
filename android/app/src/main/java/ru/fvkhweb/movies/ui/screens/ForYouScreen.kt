@@ -100,8 +100,8 @@ private val LIKE_COLOR = Color(0xFF43C97F)
 /** Высота верхнего «островка» с вкладками: карточки начинаются ниже него. */
 private val HEADER_SPACE = 58.dp
 
-/** Портретная карточка во всю ширину экрана: чуть шире, чем было, чтобы кадр резался меньше. */
-private const val CARD_ASPECT = 3f / 4f
+/** Портретная карточка во всю ширину: пропорции постера 2:3, без обрезки. */
+private const val CARD_ASPECT = 2f / 3f
 
 /**
  * Раздел «Для вас»: колода карточек как в приложениях знакомств.
@@ -607,8 +607,9 @@ private fun DeckActionButton(
 }
 
 /**
- * Карточка фильма: кадр из фильма на всю площадь с закруглёнными углами,
- * тёмный градиент в нижней трети, поверх — жанры, название, год и рейтинг.
+ * Карточка фильма: постер на всю площадь с закруглёнными углами,
+ * тёмный градиент в нижней части, поверх — жанры, название, год, рейтинг
+ * и начало описания с многоточием.
  * При свайпе проявляются штампы «БУДУ СМОТРЕТЬ» (зелёный) и «ПРОПУСТИТЬ» (красный).
  */
 @Composable
@@ -629,21 +630,21 @@ private fun MovieCard(
             .border(1.dp, Line, shape),
     ) {
         RemoteImage(
-            urls = Media.heroUrls(movie),
+            urls = Media.posterUrls(movie).ifEmpty { Media.heroUrls(movie) },
             contentDescription = movie.title,
             modifier = Modifier.fillMaxSize(),
         )
-        // Тёмный линейный градиент в нижней трети — текст читается на любом кадре.
+        // Тёмный линейный градиент в нижней части — текст читается на любом постере.
         Box(
             Modifier
                 .matchParentSize()
                 .background(
                     Brush.verticalGradient(
                         0f to Color.Transparent,
-                        0.48f to Color.Transparent,
-                        0.66f to Color.Black.copy(alpha = 0.42f),
-                        0.84f to Color.Black.copy(alpha = 0.82f),
-                        1f to Color.Black.copy(alpha = 0.96f),
+                        0.42f to Color.Transparent,
+                        0.58f to Color.Black.copy(alpha = 0.45f),
+                        0.76f to Color.Black.copy(alpha = 0.84f),
+                        1f to Color.Black.copy(alpha = 0.97f),
                     ),
                 ),
         )
@@ -741,6 +742,17 @@ private fun MovieCard(
                 if (isFavorite) {
                     Text("В избранном", style = AppText.monoMedium, color = Good)
                 }
+            }
+            val description = movie.descriptionText.trim()
+            if (description.isNotEmpty()) {
+                Text(
+                    description,
+                    style = AppText.bodySmall,
+                    color = Color(0xFFC3CAD4),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
             }
         }
     }

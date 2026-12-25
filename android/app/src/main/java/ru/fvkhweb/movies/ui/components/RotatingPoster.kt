@@ -207,11 +207,11 @@ fun RotatingPoster(
             contentScale = ContentScale.Crop,
         )
         Canvas(Modifier.fillMaxSize()) {
-            // Мягкий статичный блик из верхнего левого угла.
+            // Лёгкий статичный блик из верхнего левого угла.
             drawRect(
                 brush = Brush.linearGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = 0.18f),
+                        Color.White.copy(alpha = 0.06f),
                         Color.Transparent,
                         Color.Transparent,
                     ),
@@ -219,19 +219,19 @@ fun RotatingPoster(
                     end = Offset(size.width * 0.95f, size.height * 0.8f),
                 ),
             )
-            // Диагональный блик, гуляющий по поверхности при наклоне.
+            // Неброский диагональный блик, гуляющий по поверхности при наклоне.
             val horizontal = (tiltX * 0.5f + 0.5f).coerceIn(0f, 1f)
             val vertical = (tiltY * 0.5f + 0.5f).coerceIn(0f, 1f)
             val position = horizontal * 0.65f + vertical * 0.35f
             val bandCenter = size.width * (0.10f + 0.80f * position)
-            val bandWidth = size.width * 0.46f
+            val bandWidth = size.width * 0.34f
             rotate(degrees = -20f) {
                 drawRect(
                     brush = Brush.linearGradient(
                         colors = listOf(
                             Color.Transparent,
-                            Color.White.copy(alpha = 0.34f),
-                            Color.White.copy(alpha = 0.06f),
+                            Color.White.copy(alpha = 0.14f),
+                            Color.White.copy(alpha = 0.03f),
                             Color.Transparent,
                         ),
                         start = Offset(bandCenter - bandWidth, 0f),
@@ -244,8 +244,8 @@ fun RotatingPoster(
             // Нижняя тень для объёма.
             drawRect(
                 brush = Brush.verticalGradient(
-                    colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.22f)),
-                    startY = size.height * 0.62f,
+                    colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.16f)),
+                    startY = size.height * 0.64f,
                     endY = size.height,
                 ),
             )

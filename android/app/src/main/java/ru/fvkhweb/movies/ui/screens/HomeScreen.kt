@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowForward
@@ -60,7 +59,6 @@ import ru.fvkhweb.movies.ui.components.SectionHead
 import ru.fvkhweb.movies.ui.components.SyncStatus
 import ru.fvkhweb.movies.ui.components.clickScale
 import ru.fvkhweb.movies.ui.components.gridColumns
-import ru.fvkhweb.movies.ui.components.railFocus
 import ru.fvkhweb.movies.ui.components.staggerReveal
 import ru.fvkhweb.movies.ui.countryLabel
 import ru.fvkhweb.movies.ui.formatDateRu
@@ -147,17 +145,12 @@ fun HomeScreen(
                 )
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
-                val railState = rememberLazyListState()
-                LazyRow(
-                    state = railState,
-                    horizontalArrangement = Arrangement.spacedBy(9.dp),
-                ) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     itemsIndexed(popular, key = { _, movie -> movie.id }) { index, movie ->
                         RailCard(
                             movie = movie,
                             onClick = { onOpenMovie(movie.id) },
                             revealIndex = index % 8,
-                            modifier = Modifier.railFocus(railState, index),
                         )
                     }
                 }
@@ -183,18 +176,13 @@ fun HomeScreen(
                 )
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
-                val railState = rememberLazyListState()
-                LazyRow(
-                    state = railState,
-                    horizontalArrangement = Arrangement.spacedBy(9.dp),
-                ) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     itemsIndexed(upcoming, key = { _, movie -> movie.id }) { index, movie ->
                         RailCard(
                             movie = movie,
                             onClick = { onOpenMovie(movie.id) },
                             subtitle = "В КИНО " + formatDateRu(movie.releaseDate).uppercase(),
                             revealIndex = index % 8,
-                            modifier = Modifier.railFocus(railState, index),
                         )
                     }
                 }
@@ -228,9 +216,9 @@ private fun HomeHeader(refreshing: Boolean, offline: Boolean) {
         )
         Text(
             buildAnnotatedString {
-                append("ИЩИ СВОЁ\n")
+                append("НАЙДИ СВОЁ\n")
                 withStyle(SpanStyle(color = Blue)) { append("СЛЕДУЮЩЕЕ") }
-                append(" КИНО.")
+                append(" КИНО")
             },
             style = AppText.display,
             color = White,

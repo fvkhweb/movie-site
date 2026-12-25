@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -64,6 +63,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -84,7 +84,6 @@ import ru.fvkhweb.movies.ui.components.RemoteImage
 import ru.fvkhweb.movies.ui.components.RotatingPoster
 import ru.fvkhweb.movies.ui.components.SecondaryButton
 import ru.fvkhweb.movies.ui.components.SectionHead
-import ru.fvkhweb.movies.ui.components.railFocus
 import ru.fvkhweb.movies.ui.components.staggerReveal
 import ru.fvkhweb.movies.ui.countryLabel
 import ru.fvkhweb.movies.ui.filmsWord
@@ -238,14 +237,16 @@ fun MovieDetailScreen(
                         offsetY = 18f,
                         key = "detail-${movie.id}-head",
                     ),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                // Компактный постер: справа остаётся место для названия
+                // и режиссёра любой длины.
                 RotatingPoster(
                     urls = Media.posterUrls(movie),
                     fallbackUrls = Media.heroUrls(movie),
                     contentDescription = movie.title,
                     modifier = Modifier
-                        .width(150.dp)
+                        .width(120.dp)
                         .aspectRatio(2f / 3f),
                 )
 
@@ -259,8 +260,14 @@ fun MovieDetailScreen(
                     }
                     Text(
                         movie.title.ifBlank { "Без названия" },
-                        style = AppText.h1.copy(fontSize = 20.sp, lineHeight = 24.sp),
+                        style = AppText.h1.copy(
+                            fontSize = 20.sp,
+                            lineHeight = 24.sp,
+                            lineBreak = LineBreak.Heading,
+                        ),
                         color = White,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 4.dp),
                     )
                     movie.year?.takeIf { it.isNotBlank() }?.let {
@@ -269,22 +276,29 @@ fun MovieDetailScreen(
                     movie.originalTitle?.takeIf { it.isNotBlank() }?.let {
                         Text(
                             it,
-                            style = AppText.bodySmall,
+                            style = AppText.bodySmall.copy(lineBreak = LineBreak.Paragraph),
                             color = Muted,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(top = 2.dp),
                         )
                     }
-                    movie.director?.takeIf { it.isNotBlank() }?.let {
+                    movie.director?.takeIf { it.isNotBlank() }?.let { director ->
                         Row(
                             Modifier
                                 .padding(top = 6.dp)
-                                .clip(RoundedCornerShape(100.dp))
-                                .clickable { onOpenDirector(it) },
+                                .clickable { onOpenDirector(director) },
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Text("Режиссёр: ", style = AppText.bodySmall, color = Muted)
-                            Text(it, style = AppText.bodySmall, color = Blue2)
+                            Text("Режиссёр:", style = AppText.bodySmall, color = Muted)
+                            Text(
+                                director,
+                                style = AppText.bodySmall.copy(lineBreak = LineBreak.Paragraph),
+                                color = Blue2,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
                         }
                     }
                     if (hasInfo) {
@@ -408,9 +422,7 @@ fun MovieDetailScreen(
                 )
             }
             item {
-                val railState = rememberLazyListState()
                 LazyRow(
-                    state = railState,
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(9.dp),
                 ) {
@@ -423,11 +435,6 @@ fun MovieDetailScreen(
                                 Analytics.seriesOpen(part.id, movie.series?.id ?: 0)
                                 onOpenMovie(part.id)
                             },
-                            modifier = Modifier.railFocus(
-                                state = railState,
-                                index = index,
-                                leadingPadding = 16.dp,
-                            ),
                         )
                     }
                 }
@@ -442,9 +449,7 @@ fun MovieDetailScreen(
                 )
             }
             item {
-                val railState = rememberLazyListState()
                 LazyRow(
-                    state = railState,
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(9.dp),
                 ) {
@@ -456,11 +461,6 @@ fun MovieDetailScreen(
                                 viewModel.recordSimilarOpen(item.id)
                                 onOpenMovie(item.id)
                             },
-                            modifier = Modifier.railFocus(
-                                state = railState,
-                                index = index,
-                                leadingPadding = 16.dp,
-                            ),
                         )
                     }
                 }
@@ -803,14 +803,6 @@ private fun SeriesCard(
                     it,
                     style = AppText.meta.copy(fontSize = 9.sp, lineHeight = 12.sp),
                     color = Muted,
-                    modifier = Modifier.padding(top = 1.dp),
-                )
-            }
-            if (current) {
-                Text(
-                    "ВЫ ЗДЕСЬ",
-                    style = AppText.meta.copy(fontSize = 8.sp, lineHeight = 11.sp),
-                    color = Blue2,
                     modifier = Modifier.padding(top = 1.dp),
                 )
             }
