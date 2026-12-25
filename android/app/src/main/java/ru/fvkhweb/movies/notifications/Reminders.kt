@@ -253,7 +253,9 @@ object Reminders {
         val favoritesStore = FavoritesStore(context)
         val favorites = favoritesStore.ids.first()
         val watched = favoritesStore.watched.first()
-        val skipped = ForYouStore(context).readSkipped()
+        val forYouStore = ForYouStore(context)
+        val skipped = forYouStore.readSkipped()
+        val disliked = forYouStore.readDisliked()
         val signals = UserSignalsStore(context).read()
         val collections = runCatching { UserCollectionsStore(context).items.first() }
             .getOrDefault(emptyList())
@@ -269,6 +271,7 @@ object Reminders {
                 likedIds = emptySet(),
                 collections = collections,
                 skipped = skipped,
+                disliked = disliked,
                 salt = (System.currentTimeMillis() / DAY_MS).toInt(),
                 limit = 8,
                 signals = signals,

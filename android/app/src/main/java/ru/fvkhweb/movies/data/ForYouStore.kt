@@ -13,7 +13,11 @@ import kotlinx.coroutines.flow.map
 
 private val Context.forYouDataStore by preferencesDataStore(name = "for_you")
 
-data class ForYouDecision(val movieId: Long, val liked: Boolean)
+data class ForYouDecision(
+    val movieId: Long,
+    val liked: Boolean,
+    val disliked: Boolean = false,
+)
 
 /**
  * Лента «Для вас»: колода карточек, позиция в ней и история свайпов.
@@ -33,10 +37,18 @@ data class ForYouFeed(
  * Пропуск действует 14 дней: после этого фильм снова может попасть в
  * подборку. Пока пропуск активен, фильм исключён из ленты, а его жанры и
  * режиссёры немного теряют в весе — лента подстраивается под вкус.
+ *
+ * «Не интересно» действует полгода и сильнее влияет на профиль: это
+ * осознанное «не моё», а не «не сейчас».
+ *
+ * Показы запоминаются на 30 дней, чтобы уже виденные карточки не
+ * возвращались наверх при ежедневной пересборке колоды.
  */
 class ForYouStore(private val context: Context) {
 
     private val skippedKey = stringPreferencesKey("skipped_until")
+    private val dislikedKey = stringPreferencesKey("disliked_until")
+    private val shownKey = stringPreferencesKey("shown_days")
     private val deckKey = stringPreferencesKey("deck_ids")
     private val cursorKey = intPreferencesKey("cursor")
     private val historyKey = stringPreferencesKey("history")
@@ -47,13 +59,28 @@ class ForYouStore(private val context: Context) {
 
     /** Все пропуски: id фильма → день (epochDay), до которого он скрыт. */
     val skippedUntil: Flow<Map<Long, Long>> = data.map { prefs ->
-        parseSkipped(prefs[skippedKey])
+        parseMap(prefs[skippedKey])
     }
 
     /** Активные пропуски на сегодня. */
     val skipped: Flow<Set<Long>> = skippedUntil.map { map ->
         val today = LocalDate.now().toEpochDay()
         map.filterValues { it > today }.keys
+    }
+
+    /** Скрытые по «Не интересно»: id фильма → день, до которого скрыт. */
+    val dislikedUntil: Flow<Map<Long, Long>> = data.map { prefs ->
+        parseMap(prefs[dislikedKey])
+    }
+
+    val disliked: Flow<Set<Long>> = dislikedUntil.map { map ->
+        val today = LocalDate.now().toEpochDay()
+        map.filterValues { it > today }.keys
+    }
+
+    /** Когда карточка последний раз показывалась: id → день (epochDay). */
+    val shown: Flow<Map<Long, Long>> = data.map { prefs ->
+        parseMap(prefs[shownKey])
     }
 
     val feed: Flow<ForYouFeed> = data.map { prefs ->
@@ -68,14 +95,29 @@ class ForYouStore(private val context: Context) {
 
     suspend fun readFeed(): ForYouFeed = feed.first()
 
-    suspend fun readSkipped(): Set<Long> = skipped.first()
+    suspend fun readSkipped(): Set<Long> {
+        val today = LocalDate.now().toEpochDay()
+        return parseMap(data.first()[skippedKey]).filterValues { it > today }.keys
+    }
+
+    suspend fun readDisliked(): Set<Long> {
+        val today = LocalDate.now().toEpochDay()
+        return parseMap(data.first()[dislikedKey]).filterValues { it > today }.keys
+    }
+
+    suspend fun readShown(): Map<Long, Long> = parseMap(data.first()[shownKey])
 
     suspend fun saveFeed(feed: ForYouFeed) {
         context.forYouDataStore.edit { prefs ->
             prefs[deckKey] = feed.deck.joinToString(",")
             prefs[cursorKey] = feed.cursor
             prefs[historyKey] = feed.history.joinToString(";") {
-                "${it.movieId}:${if (it.liked) 1 else 0}"
+                val code = when {
+                    it.liked -> "1"
+                    it.disliked -> "2"
+                    else -> "0"
+                }
+                "${it.movieId}:$code"
             }
             prefs[dayKey] = feed.day
             prefs[tasteKey] = feed.tasteSig
@@ -85,31 +127,74 @@ class ForYouStore(private val context: Context) {
     suspend fun skip(movieId: Long) {
         val until = LocalDate.now().toEpochDay() + SKIP_DAYS
         context.forYouDataStore.edit { prefs ->
-            val map = parseSkipped(prefs[skippedKey]).toMutableMap()
+            val map = parseMap(prefs[skippedKey]).toMutableMap()
             map[movieId] = until
-            prefs[skippedKey] = serializeSkipped(map)
+            prefs[skippedKey] = serializeMap(map)
         }
     }
 
     suspend fun unskip(movieId: Long) {
         context.forYouDataStore.edit { prefs ->
-            val map = parseSkipped(prefs[skippedKey]).toMutableMap()
-            if (map.remove(movieId) != null) prefs[skippedKey] = serializeSkipped(map)
+            val map = parseMap(prefs[skippedKey]).toMutableMap()
+            if (map.remove(movieId) != null) prefs[skippedKey] = serializeMap(map)
         }
     }
 
-    /** Убирает просроченные пропуски: после 14 дней фильм снова доступен ленте. */
+    /** «Не интересно»: фильм не показывается 180 дней. */
+    suspend fun dislike(movieId: Long) {
+        val until = LocalDate.now().toEpochDay() + DISLIKE_DAYS
+        context.forYouDataStore.edit { prefs ->
+            val map = parseMap(prefs[dislikedKey]).toMutableMap()
+            map[movieId] = until
+            prefs[dislikedKey] = serializeMap(map)
+        }
+    }
+
+    suspend fun undislike(movieId: Long) {
+        context.forYouDataStore.edit { prefs ->
+            val map = parseMap(prefs[dislikedKey]).toMutableMap()
+            if (map.remove(movieId) != null) prefs[dislikedKey] = serializeMap(map)
+        }
+    }
+
+    /** Запоминает показ карточки, чтобы она не возвращалась наверх каждый день. */
+    suspend fun markShown(movieId: Long) {
+        if (movieId <= 0L) return
+        val today = LocalDate.now().toEpochDay()
+        context.forYouDataStore.edit { prefs ->
+            val map = parseMap(prefs[shownKey]).toMutableMap()
+            map[movieId] = today
+            val fresh = map.filterValues { today - it <= SHOWN_KEEP_DAYS }
+            val trimmed = if (fresh.size > MAX_SHOWN) {
+                fresh.entries
+                    .sortedByDescending { it.value }
+                    .take(MAX_SHOWN)
+                    .associate { it.key to it.value }
+            } else {
+                fresh
+            }
+            prefs[shownKey] = serializeMap(trimmed)
+        }
+    }
+
+    /** Убирает просроченные пропуски и «не интересно»: после срока фильм снова доступен. */
     suspend fun pruneExpiredSkips() {
         val today = LocalDate.now().toEpochDay()
-        val map = parseSkipped(data.first()[skippedKey])
-        if (map.values.none { it <= today }) return
         context.forYouDataStore.edit { prefs ->
-            val fresh = parseSkipped(prefs[skippedKey]).filterValues { it > today }
-            prefs[skippedKey] = serializeSkipped(fresh)
+            val skipped = parseMap(prefs[skippedKey])
+            val freshSkipped = skipped.filterValues { it > today }
+            if (freshSkipped.size != skipped.size) {
+                prefs[skippedKey] = serializeMap(freshSkipped)
+            }
+            val disliked = parseMap(prefs[dislikedKey])
+            val freshDisliked = disliked.filterValues { it > today }
+            if (freshDisliked.size != disliked.size) {
+                prefs[dislikedKey] = serializeMap(freshDisliked)
+            }
         }
     }
 
-    private fun parseSkipped(raw: String?): Map<Long, Long> {
+    private fun parseMap(raw: String?): Map<Long, Long> {
         if (raw.isNullOrBlank()) return emptyMap()
         val result = LinkedHashMap<Long, Long>()
         raw.split(';').forEach { entry ->
@@ -123,7 +208,7 @@ class ForYouStore(private val context: Context) {
         return result
     }
 
-    private fun serializeSkipped(map: Map<Long, Long>): String =
+    private fun serializeMap(map: Map<Long, Long>): String =
         map.entries.joinToString(";") { "${it.key}:${it.value}" }
 
     private fun parseHistory(raw: String?): List<ForYouDecision> {
@@ -132,12 +217,22 @@ class ForYouStore(private val context: Context) {
             val parts = entry.split(':')
             if (parts.size != 2) return@mapNotNull null
             val id = parts[0].toLongOrNull() ?: return@mapNotNull null
-            ForYouDecision(id, parts[1] == "1")
+            val code = parts[1]
+            ForYouDecision(
+                movieId = id,
+                liked = code == "1",
+                disliked = code == "2",
+            )
         }
     }
 
     companion object {
         /** Сколько дней пропущенный фильм не показывается в ленте. */
         const val SKIP_DAYS = 14L
+        /** Сколько дней фильм скрыт после «Не интересно». */
+        const val DISLIKE_DAYS = 180L
+        /** Сколько дней помним показ карточки. */
+        const val SHOWN_KEEP_DAYS = 60L
+        const val MAX_SHOWN = 500
     }
 }

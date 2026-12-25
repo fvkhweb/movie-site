@@ -113,6 +113,22 @@ object Analytics {
         event("notification_sent", mapOf("kind" to kind, "movie_id" to movieId))
     }
 
+    /** События ленты «Для вас»: решение, пролистывание, отмена. */
+    fun forYou(action: String, movieId: Long, position: Int) {
+        event(
+            "for_you_$action",
+            mapOf(
+                "movie_id" to movieId,
+                "position" to position,
+            ),
+        )
+    }
+
+    /** Нажатие «Обновить» в ленте «Для вас». */
+    fun forYouRefresh() {
+        event("for_you_refresh", emptyMap())
+    }
+
     private fun event(name: String, params: Map<String, Any>) {
         if (!enabled) return
         AppMetrica.reportEvent(name, params)

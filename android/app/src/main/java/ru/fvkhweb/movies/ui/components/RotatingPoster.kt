@@ -5,8 +5,8 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -20,9 +20,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,15 +38,18 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import ru.fvkhweb.movies.ui.theme.Blue
 import ru.fvkhweb.movies.ui.theme.Panel
 import kotlin.math.abs
+import kotlin.math.exp
 
 /**
- * Гироскоп для «живого» постера: импульсы угловой скорости подкручивают
- * наклон, который затем плавно затухает к нулю.
+ * Гироскоп для «живого» постера: угловая скорость поворота телефона
+ * интегрируется в наклон карточки, который затем плавно затухает к нулю.
+ * Возвращает пару (вокруг оси X — вперёд/назад, вокруг оси Y — влево/вправо) —
+ * те же оси, что и у поворота самой карточки.
  */
 @Composable
 private fun rememberGyroTilt(enabled: Boolean): Pair<Float, Float> {
@@ -56,41 +59,38 @@ private fun rememberGyroTilt(enabled: Boolean): Pair<Float, Float> {
     DisposableEffect(context, enabled) {
         val manager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
         val sensor = if (enabled) manager?.getDefaultSensor(Sensor.TYPE_GYROSCOPE) else null
+        if (manager == null || sensor == null) {
+            tilt = 0f to 0f
+            return@DisposableEffect onDispose { }
+        }
         val listener = object : SensorEventListener {
+            private var lastTs = 0L
             override fun onSensorChanged(event: SensorEvent) {
+                // Время считаем по метке датчика: частота событий у разных
+                // устройств разная, а затухание должно от неё не зависеть.
+                val dt = if (lastTs == 0L) {
+                    0.016f
+                } else {
+                    ((event.timestamp - lastTs) / 1_000_000_000f).coerceIn(0.001f, 0.08f)
+                }
+                lastTs = event.timestamp
                 val rx = event.values.getOrNull(0) ?: 0f
                 val ry = event.values.getOrNull(1) ?: 0f
+                val decay = exp(-dt / 0.30f).toFloat()
                 val cur = tilt
-                tilt = (cur.first + rx * 0.05f).coerceIn(-1f, 1f) to
-                    (cur.second + ry * 0.05f).coerceIn(-1f, 1f)
+                var nx = (cur.first * decay + rx * dt * 1.2f).coerceIn(-1f, 1f)
+                var ny = (cur.second * decay + ry * dt * 1.2f).coerceIn(-1f, 1f)
+                if (abs(nx) < 0.003f) nx = 0f
+                if (abs(ny) < 0.003f) ny = 0f
+                if (nx != cur.first || ny != cur.second) tilt = nx to ny
             }
 
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
         }
-        if (manager != null && sensor != null) {
-            manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_GAME)
-        }
+        manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_GAME)
         onDispose {
-            if (manager != null && sensor != null) {
-                manager.unregisterListener(listener)
-            }
-        }
-    }
-
-    LaunchedEffect(enabled) {
-        if (!enabled) {
+            manager.unregisterListener(listener)
             tilt = 0f to 0f
-            return@LaunchedEffect
-        }
-        while (true) {
-            delay(16)
-            val cur = tilt
-            if (cur.first != 0f || cur.second != 0f) {
-                val nx = cur.first * 0.90f
-                val ny = cur.second * 0.90f
-                tilt = (if (abs(nx) < 0.004f) 0f else nx) to
-                    (if (abs(ny) < 0.004f) 0f else ny)
-            }
         }
     }
     return tilt
@@ -110,26 +110,50 @@ fun RotatingPoster(
 ) {
     val reducedMotion = rememberReducedMotion()
     val gyro = rememberGyroTilt(enabled = !reducedMotion)
-    val scope = rememberCoroutineScope()
-    val dragX = remember { Animatable(0f) }
-    val dragY = remember { Animatable(0f) }
     var dragging by remember { mutableStateOf(false) }
+    // Наклон от перетаскивания в тех же единицах, что и наклон от гироскопа.
+    var dragBack by remember { mutableFloatStateOf(0f) } // вверх/вниз
+    var dragSide by remember { mutableFloatStateOf(0f) } // влево/вправо
+    val releaseSpring = remember {
+        spring<Float>(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow)
+    }
+
+    // Отпустили — мягко возвращаем постер в исходное положение.
+    // Повторное касание отменяет возврат: эффект перезапускается на dragging = true.
+    LaunchedEffect(dragging, reducedMotion) {
+        if (!dragging && !reducedMotion && (dragBack != 0f || dragSide != 0f)) {
+            coroutineScope {
+                launch {
+                    animate(dragBack, 0f, animationSpec = releaseSpring) { value, _ ->
+                        dragBack = value
+                    }
+                }
+                launch {
+                    animate(dragSide, 0f, animationSpec = releaseSpring) { value, _ ->
+                        dragSide = value
+                    }
+                }
+            }
+        }
+    }
 
     val lift by animateFloatAsState(
-        targetValue = if (dragging && !reducedMotion) 1.045f else 1f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow),
+        targetValue = if (dragging && !reducedMotion) 1.035f else 1f,
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
         label = "poster-lift",
     )
 
-    val tiltX = if (reducedMotion) 0f else (gyro.first + dragX.value).coerceIn(-1f, 1f)
-    val tiltY = if (reducedMotion) 0f else (gyro.second + dragY.value).coerceIn(-1f, 1f)
+    // Вокруг Y (влево/вправо): гироскоп по Y + горизонтальный свайп.
+    // Вокруг X (вверх/вниз): гироскоп по X + вертикальный свайп.
+    val rotSide = if (reducedMotion) 0f else (gyro.second + dragSide).coerceIn(-1f, 1f)
+    val rotBack = if (reducedMotion) 0f else (gyro.first + dragBack).coerceIn(-1f, 1f)
     val shape = RoundedCornerShape(16.dp)
 
     Box(
         modifier
             .graphicsLayer {
-                rotationY = tiltX * 24f
-                rotationX = -tiltY * 18f
+                rotationY = rotSide * 22f
+                rotationX = -rotBack * 16f
                 cameraDistance = 14f * density
                 scaleX = lift
                 scaleY = lift
@@ -152,48 +176,16 @@ fun RotatingPoster(
                     Modifier.pointerInput(Unit) {
                         detectDragGestures(
                             onDragStart = { dragging = true },
-                            onDragEnd = {
-                                dragging = false
-                                scope.launch {
-                                    dragX.animateTo(
-                                        0f,
-                                        spring(
-                                            dampingRatio = 0.58f,
-                                            stiffness = Spring.StiffnessMediumLow,
-                                        ),
-                                    )
-                                }
-                                scope.launch {
-                                    dragY.animateTo(
-                                        0f,
-                                        spring(
-                                            dampingRatio = 0.58f,
-                                            stiffness = Spring.StiffnessMediumLow,
-                                        ),
-                                    )
-                                }
-                            },
-                            onDragCancel = {
-                                dragging = false
-                                scope.launch { dragX.animateTo(0f, spring()) }
-                                scope.launch { dragY.animateTo(0f, spring()) }
-                            },
+                            onDragEnd = { dragging = false },
+                            onDragCancel = { dragging = false },
                             onDrag = { change, drag ->
                                 change.consume()
                                 val widthPx = size.width.coerceAtLeast(1).toFloat()
                                 val heightPx = size.height.coerceAtLeast(1).toFloat()
-                                scope.launch {
-                                    dragX.snapTo(
-                                        (dragX.value + drag.x / (widthPx * 0.85f))
-                                            .coerceIn(-0.72f, 0.72f),
-                                    )
-                                }
-                                scope.launch {
-                                    dragY.snapTo(
-                                        (dragY.value + drag.y / (heightPx * 0.95f))
-                                            .coerceIn(-0.5f, 0.5f),
-                                    )
-                                }
+                                dragSide = (dragSide + drag.x / (widthPx * 0.85f))
+                                    .coerceIn(-0.72f, 0.72f)
+                                dragBack = (dragBack + drag.y / (heightPx * 0.95f))
+                                    .coerceIn(-0.5f, 0.5f)
                             },
                         )
                     }
@@ -220,8 +212,8 @@ fun RotatingPoster(
                 ),
             )
             // Неброский диагональный блик, гуляющий по поверхности при наклоне.
-            val horizontal = (tiltX * 0.5f + 0.5f).coerceIn(0f, 1f)
-            val vertical = (tiltY * 0.5f + 0.5f).coerceIn(0f, 1f)
+            val horizontal = (rotSide * 0.5f + 0.5f).coerceIn(0f, 1f)
+            val vertical = (rotBack * 0.5f + 0.5f).coerceIn(0f, 1f)
             val position = horizontal * 0.65f + vertical * 0.35f
             val bandCenter = size.width * (0.10f + 0.80f * position)
             val bandWidth = size.width * 0.34f

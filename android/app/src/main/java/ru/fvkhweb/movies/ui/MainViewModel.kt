@@ -153,8 +153,11 @@ class MainViewModel(
         val collections = collectionsStore.items.first()
         val liked = accountStore.liked.first()
         val skippedIds = forYouStore.readSkipped()
+        val dislikedIds = forYouStore.readDisliked()
+        val shown = forYouStore.readShown()
         val signals = signalsStore.read()
         val feedNow = _feed.value
+        val today = LocalDate.now().toEpochDay()
         val picked = withContext(Dispatchers.Default) {
             ForYouEngine.build(
                 state = catalog,
@@ -165,12 +168,34 @@ class MainViewModel(
                 likedIds = liked,
                 collections = collections,
                 skipped = skippedIds,
+                disliked = dislikedIds,
+                shown = shown,
+                today = today,
                 salt = salt,
                 limit = limit,
                 signals = signals,
             )
         }
-        return picked.map { it.id }.filter { it !in favorites && it !in skippedIds }
+        return picked.map { it.id }
+            .filter { it !in favorites && it !in skippedIds && it !in dislikedIds }
+    }
+
+    /** Докидывает хвост колоды, когда карточки подходят к концу. */
+    private suspend fun extendForYouTail(feed: ForYouFeed) {
+        val catalog = repository.state.value
+        if (catalog.movies.isEmpty()) return
+        if (feed.cursor < feed.deck.size - FOR_YOU_TAIL_MARGIN) return
+        val known = feed.deck.toSet()
+        val fresh = buildForYouDeck(
+            catalog,
+            salt = 0,
+            limit = feed.deck.size + FOR_YOU_DECK_LIMIT,
+        ).filter { it !in known }
+        if (fresh.isNotEmpty()) {
+            val extended = feed.copy(deck = feed.deck + fresh)
+            forYouStore.saveFeed(extended)
+            _forYouFeed.value = extended
+        }
     }
 
     /**
@@ -206,18 +231,7 @@ class MainViewModel(
                     _forYouFeed.value = initial
                     return@withLock
                 }
-                val nearEnd = saved.cursor >= saved.deck.size - FOR_YOU_TAIL_MARGIN
-                if (nearEnd) {
-                    val known = saved.deck.toSet()
-                    val fresh = buildForYouDeck(
-                        catalog,
-                        salt = 0,
-                        limit = saved.deck.size + FOR_YOU_DECK_LIMIT,
-                    ).filter { it !in known }
-                    val extended = saved.copy(deck = saved.deck + fresh, tasteSig = sig)
-                    forYouStore.saveFeed(extended)
-                    _forYouFeed.value = extended
-                }
+                extendForYouTail(saved.copy(tasteSig = sig))
             }
         }
     }
@@ -227,6 +241,7 @@ class MainViewModel(
         // Сдвигаем курсор сразу в памяти: следующая карточка появляется без задержки,
         // а запись в DataStore и пересчёт хвоста идут следом.
         val current = forYouFeed.value
+        val position = current.cursor + 1
         if (current.deck.getOrNull(current.cursor) == movieId) {
             _forYouFeed.value = current.copy(
                 cursor = current.cursor + 1,
@@ -244,6 +259,7 @@ class MainViewModel(
                     forYouStore.saveFeed(updated)
                     _forYouFeed.value = updated
                     signalsStore.record(if (liked) SignalKind.LIKE else SignalKind.SKIP, movieId)
+                    Analytics.forYou(if (liked) "like" else "skip", movieId, position)
                     if (liked) {
                         if (movieId !in favoritesStore.ids.first()) {
                             Analytics.favorite(movieId, true)
@@ -253,28 +269,42 @@ class MainViewModel(
                     } else {
                         forYouStore.skip(movieId)
                     }
-                    val catalog = repository.state.value
-                    if (catalog.movies.isNotEmpty() &&
-                        updated.cursor >= updated.deck.size - FOR_YOU_TAIL_MARGIN
-                    ) {
-                        val known = updated.deck.toSet()
-                        val fresh = buildForYouDeck(
-                            catalog,
-                            salt = 0,
-                            limit = updated.deck.size + FOR_YOU_DECK_LIMIT,
-                        ).filter { it !in known }
-                        if (fresh.isNotEmpty()) {
-                            val extended = updated.copy(deck = updated.deck + fresh)
-                            forYouStore.saveFeed(extended)
-                            _forYouFeed.value = extended
-                        }
-                    }
+                    extendForYouTail(updated)
                 }
             }
         }
     }
 
-    /** Пролистать карточку вниз без решения: просто идём дальше, в историю не пишем. */
+    /** «Не интересно»: сильный минус и скрытие фильма на 180 дней. */
+    fun dislikeForYou(movieId: Long) {
+        val current = forYouFeed.value
+        val position = current.cursor + 1
+        if (current.deck.getOrNull(current.cursor) == movieId) {
+            _forYouFeed.value = current.copy(
+                cursor = current.cursor + 1,
+                history = current.history + ForYouDecision(movieId, liked = false, disliked = true),
+            )
+        }
+        viewModelScope.launch {
+            forYouMutex.withLock {
+                val saved = forYouStore.readFeed()
+                if (saved.deck.getOrNull(saved.cursor) == movieId) {
+                    val updated = saved.copy(
+                        cursor = saved.cursor + 1,
+                        history = saved.history + ForYouDecision(movieId, liked = false, disliked = true),
+                    )
+                    forYouStore.saveFeed(updated)
+                    _forYouFeed.value = updated
+                    signalsStore.record(SignalKind.DISLIKE, movieId)
+                    Analytics.forYou("dislike", movieId, position)
+                    forYouStore.dislike(movieId)
+                    extendForYouTail(updated)
+                }
+            }
+        }
+    }
+
+    /** Пролистать карточку вниз без решения: идём дальше, но пишем слабый минус. */
     fun advanceForYou() {
         val current = forYouFeed.value
         if (current.cursor < current.deck.size) {
@@ -284,15 +314,25 @@ class MainViewModel(
             forYouMutex.withLock {
                 val saved = forYouStore.readFeed()
                 if (saved.cursor < saved.deck.size) {
+                    val skippedId = saved.deck.getOrNull(saved.cursor)
                     val updated = saved.copy(cursor = saved.cursor + 1)
                     forYouStore.saveFeed(updated)
                     _forYouFeed.value = updated
+                    if (skippedId != null) {
+                        signalsStore.record(SignalKind.ADVANCE, skippedId)
+                        Analytics.forYou("advance", skippedId, saved.cursor + 1)
+                    }
                 }
             }
         }
     }
 
-    /** «Вернуть»: откатывает последний свайп и возвращает карточку в центр. */
+    /** Запоминает показ карточки: она не вернётся наверх при следующей сборке. */
+    fun markForYouShown(movieId: Long) {
+        viewModelScope.launch { forYouStore.markShown(movieId) }
+    }
+
+    /** «Вернуть»: откатывает последний свайп, скрытие и сигнал профиля. */
     fun undoForYou() {
         val current = forYouFeed.value
         val lastNow = current.history.lastOrNull()
@@ -313,14 +353,24 @@ class MainViewModel(
                 val updated = saved.copy(cursor = cursor, history = saved.history.dropLast(1))
                 forYouStore.saveFeed(updated)
                 _forYouFeed.value = updated
-                if (last.liked) {
-                    if (last.movieId in favoritesStore.ids.first()) {
-                        favoritesStore.toggle(last.movieId)
-                        scheduleSync()
+                when {
+                    last.liked -> {
+                        if (last.movieId in favoritesStore.ids.first()) {
+                            favoritesStore.toggle(last.movieId)
+                            scheduleSync()
+                        }
+                        signalsStore.removeLast(SignalKind.LIKE, last.movieId)
                     }
-                } else {
-                    forYouStore.unskip(last.movieId)
+                    last.disliked -> {
+                        forYouStore.undislike(last.movieId)
+                        signalsStore.removeLast(SignalKind.DISLIKE, last.movieId)
+                    }
+                    else -> {
+                        forYouStore.unskip(last.movieId)
+                        signalsStore.removeLast(SignalKind.SKIP, last.movieId)
+                    }
                 }
+                Analytics.forYou("undo", last.movieId, cursor + 1)
             }
         }
     }
@@ -344,6 +394,7 @@ class MainViewModel(
                 )
                 forYouStore.saveFeed(fresh)
                 _forYouFeed.value = fresh
+                Analytics.forYouRefresh()
             }
         }
     }

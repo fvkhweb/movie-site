@@ -8,6 +8,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.math.abs
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -22,6 +23,10 @@ enum class SignalKind(val code: String, val weight: Double) {
     VIEW("v", 1.0),
     LIKE("l", 2.5),
     SKIP("s", -1.5),
+    /** «Не интересно»: сильный минус, фильм скрывается надолго. */
+    DISLIKE("d", -3.0),
+    /** Пролистал карточку вниз без решения — слабый минус. */
+    ADVANCE("ad", -0.35),
     FAVORITE_ADD("fa", 2.5),
     FAVORITE_REMOVE("fr", -2.0),
     WATCHED_ADD("wa", 3.0),
@@ -46,6 +51,9 @@ data class UserSignal(
  * сохраняют вес, но со временем затухают, поэтому лента следует за текущими
  * предпочтениями. Журнал ограничен последними 400 событиями.
  *
+ * Повторные открытия одного фильма в течение дня не копят вес: запись VIEW
+ * обновляет время последнего открытия, а не добавляет новую строку.
+ *
  * Здесь же хранится время последнего открытия приложения — по нему
  * уведомления молчат, если человек уже заходил сегодня.
  */
@@ -64,8 +72,31 @@ class UserSignalsStore(private val context: Context) {
         if (movieId <= 0L) return
         context.signalsDataStore.edit { prefs ->
             val current = parse(prefs[eventsKey])
-            val updated = (current + UserSignal(kind, movieId, at)).takeLast(MAX_EVENTS)
-            prefs[eventsKey] = updated.joinToString(";") { "${it.kind.code}:${it.movieId}:${it.at}" }
+            // Открытие карточки в тот же день обновляет метку, а не добавляет
+            // ещё один сигнал: иначе одно и то же кино перевешивает выбор.
+            val base = if (kind == SignalKind.VIEW) {
+                current.filterNot {
+                    it.kind == SignalKind.VIEW &&
+                        it.movieId == movieId &&
+                        abs(at - it.at) <= VIEW_MERGE_MS
+                }
+            } else {
+                current
+            }
+            val updated = (base + UserSignal(kind, movieId, at)).takeLast(MAX_EVENTS)
+            prefs[eventsKey] = serialize(updated)
+        }
+    }
+
+    /** Убирает последний сигнал этого типа для фильма — например, при «Вернуть». */
+    suspend fun removeLast(kind: SignalKind, movieId: Long) {
+        if (movieId <= 0L) return
+        context.signalsDataStore.edit { prefs ->
+            val current = parse(prefs[eventsKey])
+            val index = current.indexOfLast { it.kind == kind && it.movieId == movieId }
+            if (index < 0) return@edit
+            val updated = current.toMutableList().apply { removeAt(index) }
+            prefs[eventsKey] = serialize(updated)
         }
     }
 
@@ -100,7 +131,12 @@ class UserSignalsStore(private val context: Context) {
         }
     }
 
+    private fun serialize(events: List<UserSignal>): String =
+        events.joinToString(";") { "${it.kind.code}:${it.movieId}:${it.at}" }
+
     private companion object {
         const val MAX_EVENTS = 400
+        /** Сколько времени повторное открытие того же фильма считается тем же действием. */
+        const val VIEW_MERGE_MS = 12L * 60 * 60 * 1000
     }
 }

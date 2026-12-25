@@ -171,7 +171,6 @@ fun HomeScreen(
                 SectionHead(
                     title = "СКОРО В КИНО",
                     onClick = { onOpenRail("upcoming") },
-                    trailingIcon = Icons.Filled.ArrowForward,
                     revealKey = "home-upcoming",
                 )
             }

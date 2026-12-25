@@ -97,6 +97,11 @@ import ru.fvkhweb.movies.ui.theme.Panel
 import ru.fvkhweb.movies.ui.theme.Panel2
 import ru.fvkhweb.movies.ui.theme.White
 
+/**
+ * skipVertical — для широких контейнеров (шапка-кадр): вертикальную картинку
+ * (например, вертикальный «кадр» из Кинопоиска) пропускаем и берём следующий
+ * адрес, иначе Crop вырезает из неё только середину.
+ */
 @Composable
 fun RemoteImage(
     urls: List<String>,
@@ -104,6 +109,7 @@ fun RemoteImage(
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
     alignment: Alignment = Alignment.Center,
+    skipVertical: Boolean = false,
 ) {
     var index by remember(urls) { mutableIntStateOf(0) }
     Box(modifier.background(Panel2)) {
@@ -117,6 +123,15 @@ fun RemoteImage(
                 contentScale = contentScale,
                 alignment = alignment,
                 modifier = Modifier.fillMaxSize(),
+                onSuccess = { state ->
+                    val drawable = state.result.drawable
+                    if (skipVertical &&
+                        drawable.intrinsicHeight > drawable.intrinsicWidth &&
+                        index < urls.lastIndex
+                    ) {
+                        index += 1
+                    }
+                },
                 onError = {
                     if (index < urls.lastIndex) index += 1
                 },

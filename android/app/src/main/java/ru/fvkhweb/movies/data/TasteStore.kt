@@ -19,7 +19,7 @@ data class Taste(
     val decades: Set<Int> = emptySet(),
     val done: Boolean = false,
 ) {
-    val hasAny: Boolean get() = genres.isNotEmpty()
+    val hasAny: Boolean get() = genres.isNotEmpty() || decades.isNotEmpty()
 }
 
 class TasteStore(private val context: Context) {

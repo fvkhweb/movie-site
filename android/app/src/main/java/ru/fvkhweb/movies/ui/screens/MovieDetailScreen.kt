@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -54,15 +55,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -206,11 +214,34 @@ fun MovieDetailScreen(
         contentPadding = PaddingValues(bottom = 30.dp),
     ) {
         item {
-            Box(Modifier.fillMaxWidth().height(232.dp)) {
+            // Кадр 16:9 целиком, без обрезки сверху: высота шапки идёт от ширины.
+            Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
                 RemoteImage(
                     urls = Media.heroUrls(movie),
                     contentDescription = movie.title,
                     modifier = Modifier.fillMaxSize(),
+                    skipVertical = true,
+                )
+                // Размытая копия кадра: проявляется к низу и растворяется в фоне.
+                RemoteImage(
+                    urls = Media.heroUrls(movie),
+                    contentDescription = null,
+                    skipVertical = true,
+                    modifier = Modifier
+                        .matchParentSize()
+                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        .blur(24.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    0.45f to Color.Transparent,
+                                    0.85f to Color.Black.copy(alpha = 0.75f),
+                                    1f to Color.Black,
+                                ),
+                                blendMode = BlendMode.DstIn,
+                            )
+                        },
                 )
                 Box(
                     Modifier
@@ -218,7 +249,8 @@ fun MovieDetailScreen(
                         .background(
                             Brush.verticalGradient(
                                 0f to Bg.copy(alpha = 0.15f),
-                                0.55f to Bg.copy(alpha = 0.35f),
+                                0.5f to Bg.copy(alpha = 0.25f),
+                                0.8f to Bg.copy(alpha = 0.7f),
                                 1f to Bg,
                             ),
                         ),
@@ -258,18 +290,51 @@ fun MovieDetailScreen(
                             color = Blue2,
                         )
                     }
-                    Text(
-                        movie.title.ifBlank { "Без названия" },
-                        style = AppText.h1.copy(
-                            fontSize = 20.sp,
-                            lineHeight = 24.sp,
-                            lineBreak = LineBreak.Heading,
-                        ),
-                        color = White,
-                        maxLines = 4,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
+                    // Заголовок не рвём внутри слов: если самое длинное слово
+                    // не помещается в колонку, слегка уменьшаем кегль.
+                    val titleText = movie.title.ifBlank { "Без названия" }
+                    BoxWithConstraints(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                    ) {
+                        val measurer = rememberTextMeasurer()
+                        val baseStyle = AppText.h1
+                        val availableWidthPx = constraints.maxWidth
+                        val fittedSize = remember(titleText, availableWidthPx) {
+                            val longestWord = titleText
+                                .split(Regex("\\s+"))
+                                .maxByOrNull { it.length }
+                                .orEmpty()
+                            var size = 20f
+                            while (size > 12f) {
+                                val measured = measurer.measure(
+                                    text = AnnotatedString(longestWord),
+                                    style = baseStyle.copy(
+                                        fontSize = size.sp,
+                                        lineHeight = (size * 1.2f).sp,
+                                        lineBreak = LineBreak.Simple,
+                                    ),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                                if (measured.size.width <= availableWidthPx) break
+                                size -= 0.5f
+                            }
+                            size.sp
+                        }
+                        Text(
+                            titleText,
+                            style = baseStyle.copy(
+                                fontSize = fittedSize,
+                                lineHeight = (fittedSize.value * 1.2f).sp,
+                                lineBreak = LineBreak.Simple,
+                            ),
+                            color = White,
+                            maxLines = 4,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     movie.year?.takeIf { it.isNotBlank() }?.let {
                         Text(it, style = AppText.monoMedium, color = Muted, modifier = Modifier.padding(top = 4.dp))
                     }

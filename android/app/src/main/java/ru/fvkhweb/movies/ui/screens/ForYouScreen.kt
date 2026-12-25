@@ -33,7 +33,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Refresh
@@ -48,6 +47,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -100,15 +101,23 @@ private val LIKE_COLOR = Color(0xFF43C97F)
 /** Высота верхнего «островка» с вкладками: карточки начинаются ниже него. */
 private val HEADER_SPACE = 58.dp
 
-/** Портретная карточка во всю ширину: пропорции постера 2:3, без обрезки. */
+/** Портретная карточка: пропорции постера 2:3, без обрезки. */
 private const val CARD_ASPECT = 2f / 3f
+
+/** Боковые поля колоды: карточка уже экрана, чтобы не выглядела во весь экран. */
+private val CARD_INSET = 24.dp
+
+/** Наклон карточек в стопке (градусы) и поворот верхней при свайпе. */
+private const val STACK_TILT = 2.4f
+private const val STACK_TILT_BACK = 3.6f
+private const val SWIPE_ROTATION = 0.05f
 
 /**
  * Раздел «Для вас»: колода карточек как в приложениях знакомств.
  *
  * Сверху — переключатель «Для вас» / «Подписки». В центре — стопка карточек:
  * верхняя активна, следующая лежит под ней чуть меньше (scale 0.95). Карточку
- * можно смахнуть влево (пропустить на 14 дней) или вправо (буду смотреть —
+ * можно смахнуть влево («Не интересно») или вправо (буду смотреть —
  * в избранное). Кнопки снизу делают то же самое, «Вернуть» откатывает
  * последнее действие. Тап по карточке открывает страницу фильма.
  */
@@ -219,7 +228,7 @@ private fun ForYouDeck(
             )
             Row(Modifier.padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DeckActionButton(
-                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    icon = Icons.Filled.Refresh,
                     label = "Вернуть",
                     tint = White,
                     enabled = history.isNotEmpty(),
@@ -234,6 +243,11 @@ private fun ForYouDeck(
             }
         }
         return
+    }
+
+    // Показ карточки запоминаем, чтобы она не возвращалась наверх завтра.
+    LaunchedEffect(currentId) {
+        currentId?.let { viewModel.markForYouShown(it) }
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Bg)) {
@@ -306,6 +320,24 @@ private fun ForYouDeck(
             }
         }
 
+        /** «Не интересно»: убираем карточку влево и надолго скрываем её и похожие. */
+        fun launchDislike() {
+            val id = currentId
+            if (busy) return
+            busy = true
+            scope.launch {
+                val anim = Animatable(offsetX)
+                anim.animateTo(
+                    targetValue = -(flyDistance + abs(offsetX) + screenWidthPx),
+                    animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+                ) { offsetX = value }
+                viewModel.dislikeForYou(id)
+                offsetX = 0f
+                offsetY = 0f
+                busy = false
+            }
+        }
+
         /** Пролистать вниз без решения: карточка уходит вверх, следующая поднимается снизу. */
         fun advance() {
             if (busy) return
@@ -348,7 +380,7 @@ private fun ForYouDeck(
             if (x > threshold || flingRight) {
                 launchSwipe(liked = true)
             } else if (x < -threshold || flingLeft) {
-                launchSwipe(liked = false)
+                launchDislike()
             } else {
                 scope.launch {
                     val anim = Animatable(x)
@@ -356,6 +388,15 @@ private fun ForYouDeck(
                 }
             }
         }
+
+        // Детектор жестов живёт долго (пока карточка наверху), поэтому
+        // обработчики отпускания всегда берём свежие, с актуальным currentId.
+        val onReleaseHorizontal by rememberUpdatedState(newValue = { vx: Float ->
+            releaseHorizontal(vx)
+        })
+        val onReleaseVertical by rememberUpdatedState(newValue = { vy: Float ->
+            releaseVertical(vy)
+        })
 
         val likeProgress = (offsetX / threshold).coerceIn(0f, 1f)
         val skipProgress = (-offsetX / threshold).coerceIn(0f, 1f)
@@ -380,133 +421,167 @@ private fun ForYouDeck(
                     .fillMaxWidth(),
                 contentAlignment = Alignment.Center,
             ) {
-                // Следующая карточка под верхней: чуть меньше и темнее.
-                // При вертикальном листании она поднимается снизу и растёт до 1.0,
-                // при свайпе в сторону — проявляется из-под верхней.
+                // Колода: верхняя карточка и до двух под ней. У каждой постоянный
+                // key по id фильма — когда верхняя улетает, следующая становится
+                // верхней тем же самым элементом: картинка не перезагружается,
+                // задние карточки не исчезают и не мигают.
                 val sideProgress = (abs(offsetX) / threshold).coerceIn(0f, 1f)
-                val nextTop = deck.getOrNull(cursor + 1)
-                if (nextTop != null) {
-                    val nextMovie = state.moviesById[nextTop]
-                    if (nextMovie != null) {
-                        key("next-$nextTop") {
-                            val topProgress = maxOf(sideProgress, verticalProgress)
-                            val backScale by animateFloatAsState(
-                                targetValue = 0.95f + 0.05f * topProgress,
-                                animationSpec = spring(
-                                    dampingRatio = 0.75f,
-                                    stiffness = Spring.StiffnessMediumLow,
-                                ),
-                                label = "next-card-scale",
-                            )
-                            val peekPx = with(density) { 14.dp.toPx() }
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(CARD_ASPECT)
-                                    .graphicsLayer {
-                                        scaleX = backScale
-                                        scaleY = backScale
-                                        translationY = peekPx * (1f - topProgress) -
-                                            screenHeightPx * 0.18f * verticalProgress
-                                        alpha = 0.82f + 0.18f * topProgress
-                                    },
-                            ) {
-                                MovieCard(movie = nextMovie, state = state)
-                            }
-                        }
+                val topProgress = maxOf(sideProgress, verticalProgress)
+                val peekPx = with(density) { 10.dp.toPx() }
+
+                val stack = buildList {
+                    for (pos in 0..2) {
+                        val id = deck.getOrNull(cursor + pos) ?: break
+                        if (state.moviesById[id] != null) add(id to pos)
                     }
                 }
-
-                // Верхняя активная карточка. key — по id, чтобы смена карточки
-                // не перезапускала gesture-детектор (иначе первые движения пальца терялись).
-                val movie = state.moviesById[currentId]
-                if (movie != null) {
-                    key("top") {
+                for ((id, pos) in stack.asReversed()) {
+                    val cardMovie = state.moviesById[id] ?: continue
+                    key("card-$id") {
+                        val isTop = pos == 0
+                        // Глубина: верхняя впереди, задние меньше, темнее и с наклоном
+                        // вокруг нижней точки, как колода в руке.
+                        val depthScale by animateFloatAsState(
+                            targetValue = when (pos) { 0 -> 1f; 1 -> 0.95f; else -> 0.9f },
+                            animationSpec = spring(
+                                dampingRatio = 0.75f,
+                                stiffness = Spring.StiffnessMediumLow,
+                            ),
+                            label = "card-depth-scale-$id",
+                        )
+                        val depthTilt by animateFloatAsState(
+                            targetValue = when (pos) { 0 -> 0f; 1 -> -STACK_TILT; else -> STACK_TILT_BACK },
+                            animationSpec = spring(
+                                dampingRatio = 0.75f,
+                                stiffness = Spring.StiffnessMediumLow,
+                            ),
+                            label = "card-depth-tilt-$id",
+                        )
+                        val depthAlpha by animateFloatAsState(
+                            targetValue = when (pos) { 0 -> 1f; 1 -> 0.86f; else -> 0.6f },
+                            animationSpec = spring(
+                                dampingRatio = 0.75f,
+                                stiffness = Spring.StiffnessMediumLow,
+                            ),
+                            label = "card-depth-alpha-$id",
+                        )
+                        // Раскрытие: пока верхнюю тянут, задние выравниваются к её позе.
+                        // Став верхней, карточка уже в ней — без прыжка и без мигания.
+                        val reveal by animateFloatAsState(
+                            targetValue = if (isTop) 1f else topProgress,
+                            animationSpec = spring(
+                                dampingRatio = 0.75f,
+                                stiffness = Spring.StiffnessMediumLow,
+                            ),
+                            label = "card-reveal-$id",
+                        )
                         Box(
                             Modifier
                                 .fillMaxWidth()
+                                .padding(horizontal = CARD_INSET)
                                 .aspectRatio(CARD_ASPECT)
                                 .offset {
-                                    IntOffset(offsetX.roundToInt(), offsetY.roundToInt())
-                                }
-                                .graphicsLayer {
-                                    // Наклон растёт вместе со сдвигом: вправо — по часовой.
-                                    rotationZ = (offsetX * 0.05f).coerceIn(-20f, 20f)
-                                }
-                                .pointerInput(Unit) {
-                                    // Один детектор на всё: горизонтальный свайп (решение)
-                                    // и вертикальный (листание). Направление выбираем по
-                                    // доминирующей оси после первых пикселей движения,
-                                    // скорость считаем VelocityTracker'ом — быстрый флик
-                                    // долетает, даже если не протащил половину экрана.
-                                    var mode = 0 // 0 — ещё не выбрано, 1 — по X, 2 — по Y
-                                    var lastX = 0f
-                                    var lastY = 0f
-                                    awaitEachGesture {
-                                        val down = awaitFirstDown(requireUnconsumed = false)
-                                        lastX = down.position.x
-                                        lastY = down.position.y
-                                        mode = 0
-                                        var totalX = 0f
-                                        var totalY = 0f
-                                        val tracker = VelocityTracker()
-                                        tracker.addPosition(down.uptimeMillis, down.position)
-                                        while (true) {
-                                            val event = awaitPointerEvent()
-                                            val change = event.changes.firstOrNull { it.id == down.id }
-                                                ?: break
-                                            if (!change.pressed) break
-                                            tracker.addPosition(change.uptimeMillis, change.position)
-                                            val dx = change.position.x - lastX
-                                            val dy = change.position.y - lastY
-                                            lastX = change.position.x
-                                            lastY = change.position.y
-                                            if (busy) {
-                                                change.consume()
-                                                continue
-                                            }
-                                            totalX += dx
-                                            totalY += dy
-                                            if (mode == 0) {
-                                                val absX = abs(totalX)
-                                                val absY = abs(totalY)
-                                                if (absX > 10f || absY > 10f) {
-                                                    mode = if (absX >= absY) 1 else 2
-                                                }
-                                            }
-                                            when (mode) {
-                                                1 -> {
-                                                    change.consume()
-                                                    offsetX += dx
-                                                    // Вертикаль слегка подыгрывает, чтобы
-                                                    // движение было живым, но не мешало.
-                                                    offsetY = (offsetY + dy * 0.15f)
-                                                        .coerceIn(-verticalLimit, verticalLimit)
-                                                }
-                                                2 -> {
-                                                    change.consume()
-                                                    offsetY = (offsetY + dy)
-                                                        .coerceIn(-verticalLimit, verticalLimit)
-                                                }
-                                                else -> Unit
-                                            }
-                                        }
-                                        val velocity = tracker.calculateVelocity()
-                                        if (mode == 1) {
-                                            releaseHorizontal(velocity.x)
-                                        } else if (mode == 2) {
-                                            releaseVertical(velocity.y)
-                                        }
+                                    if (isTop) {
+                                        IntOffset(offsetX.roundToInt(), offsetY.roundToInt())
+                                    } else {
+                                        IntOffset.Zero
                                     }
                                 }
-                                .clickable(enabled = !busy) { onOpenMovie(currentId) },
+                                .graphicsLayer {
+                                    // Качание вокруг нижней точки: при сдвиге вправо
+                                    // верх уходит вправо (по часовой), влево — наоборот.
+                                    transformOrigin = TransformOrigin(0.5f, 1f)
+                                    scaleX = depthScale + (1f - depthScale) * reveal
+                                    scaleY = scaleX
+                                    rotationZ = depthTilt * (1f - reveal) +
+                                        if (isTop) {
+                                            (offsetX * SWIPE_ROTATION).coerceIn(-20f, 20f)
+                                        } else {
+                                            0f
+                                        }
+                                    translationY = peekPx * pos * (1f - reveal)
+                                    alpha = depthAlpha + (1f - depthAlpha) * reveal
+                                }
+                                .then(
+                                    if (isTop) {
+                                        Modifier.pointerInput(Unit) {
+                                            // Один детектор на всё: горизонтальный свайп (решение)
+                                            // и вертикальный (листание). Направление выбираем по
+                                            // доминирующей оси после первых пикселей движения,
+                                            // скорость считаем VelocityTracker'ом — быстрый флик
+                                            // долетает, даже если не протащил половину экрана.
+                                            var mode = 0 // 0 — ещё не выбрано, 1 — по X, 2 — по Y
+                                            var lastX = 0f
+                                            var lastY = 0f
+                                            awaitEachGesture {
+                                                val down = awaitFirstDown(requireUnconsumed = false)
+                                                lastX = down.position.x
+                                                lastY = down.position.y
+                                                mode = 0
+                                                var totalX = 0f
+                                                var totalY = 0f
+                                                val tracker = VelocityTracker()
+                                                tracker.addPosition(down.uptimeMillis, down.position)
+                                                while (true) {
+                                                    val event = awaitPointerEvent()
+                                                    val change = event.changes.firstOrNull { it.id == down.id }
+                                                        ?: break
+                                                    if (!change.pressed) break
+                                                    tracker.addPosition(change.uptimeMillis, change.position)
+                                                    val dx = change.position.x - lastX
+                                                    val dy = change.position.y - lastY
+                                                    lastX = change.position.x
+                                                    lastY = change.position.y
+                                                    if (busy) {
+                                                        change.consume()
+                                                        continue
+                                                    }
+                                                    totalX += dx
+                                                    totalY += dy
+                                                    if (mode == 0) {
+                                                        val absX = abs(totalX)
+                                                        val absY = abs(totalY)
+                                                        if (absX > 10f || absY > 10f) {
+                                                            mode = if (absX >= absY) 1 else 2
+                                                        }
+                                                    }
+                                                    when (mode) {
+                                                        1 -> {
+                                                            change.consume()
+                                                            offsetX += dx
+                                                            // Вертикаль слегка подыгрывает, чтобы
+                                                            // движение было живым, но не мешало.
+                                                            offsetY = (offsetY + dy * 0.15f)
+                                                                .coerceIn(-verticalLimit, verticalLimit)
+                                                        }
+                                                        2 -> {
+                                                            change.consume()
+                                                            offsetY = (offsetY + dy)
+                                                                .coerceIn(-verticalLimit, verticalLimit)
+                                                        }
+                                                        else -> Unit
+                                                    }
+                                                }
+                                                val velocity = tracker.calculateVelocity()
+                                                if (mode == 1) {
+                                                    onReleaseHorizontal(velocity.x)
+                                                } else if (mode == 2) {
+                                                    onReleaseVertical(velocity.y)
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .clickable(enabled = isTop && !busy) { onOpenMovie(id) },
                         ) {
                             MovieCard(
-                                movie = movie,
+                                movie = cardMovie,
                                 state = state,
-                                likeProgress = likeProgress,
-                                skipProgress = skipProgress,
-                                isFavorite = currentId in favorites,
+                                likeProgress = if (isTop) likeProgress else 0f,
+                                skipProgress = if (isTop) skipProgress else 0f,
+                                isFavorite = id in favorites,
                             )
                         }
                     }
@@ -514,25 +589,25 @@ private fun ForYouDeck(
             }
 
             // Нижняя панель действий под карточкой. Кнопки подсвечиваются
-            // по мере свайпа: влево — «Пропустить», вправо — «Буду смотреть».
+            // по мере свайпа: влево — «Не интересно», вправо — «Буду смотреть».
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .height(112.dp)
+                    .height(88.dp)
                     .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 DeckActionButton(
                     icon = Icons.Filled.Close,
-                    label = "Пропустить",
+                    label = "Не интересно",
                     tint = SKIP_COLOR,
                     enabled = !busy,
                     highlight = skipProgress,
-                    onClick = { launchSwipe(liked = false) },
+                    onClick = { launchDislike() },
                 )
                 DeckActionButton(
-                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    icon = Icons.Filled.Refresh,
                     label = "Вернуть",
                     tint = White,
                     enabled = history.isNotEmpty() && !busy,
@@ -564,13 +639,13 @@ private fun DeckActionButton(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(14.dp))
             .clickScale(scaleDown = 0.9f) { if (enabled) onClick() }
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = 6.dp, vertical = 4.dp),
     ) {
         Box(
             Modifier
-                .size(56.dp)
+                .size(44.dp)
                 .graphicsLayer {
                     val s = 1f + 0.16f * h
                     scaleX = s
@@ -594,14 +669,14 @@ private fun DeckActionButton(
                 } else {
                     tint.copy(alpha = 0.35f)
                 },
-                modifier = Modifier.size(25.dp),
+                modifier = Modifier.size(20.dp),
             )
         }
         Text(
             label,
-            style = AppText.meta.copy(fontSize = 10.sp),
+            style = AppText.meta.copy(fontSize = 9.sp),
             color = if (enabled) lerp(Muted, tint, h) else Muted.copy(alpha = 0.5f),
-            modifier = Modifier.padding(top = 5.dp),
+            modifier = Modifier.padding(top = 3.dp),
         )
     }
 }
@@ -610,7 +685,7 @@ private fun DeckActionButton(
  * Карточка фильма: постер на всю площадь с закруглёнными углами,
  * тёмный градиент в нижней части, поверх — жанры, название, год, рейтинг
  * и начало описания с многоточием.
- * При свайпе проявляются штампы «БУДУ СМОТРЕТЬ» (зелёный) и «ПРОПУСТИТЬ» (красный).
+ * При свайпе проявляются штампы «БУДУ СМОТРЕТЬ» (зелёный) и «НЕ ИНТЕРЕСНО» (красный).
  */
 @Composable
 private fun MovieCard(
@@ -663,7 +738,7 @@ private fun MovieCard(
         }
         if (skipProgress > 0f) {
             Stamp(
-                text = "ПРОПУСТИТЬ",
+                text = "НЕ ИНТЕРЕСНО",
                 color = SKIP_COLOR,
                 alpha = skipProgress,
                 modifier = Modifier

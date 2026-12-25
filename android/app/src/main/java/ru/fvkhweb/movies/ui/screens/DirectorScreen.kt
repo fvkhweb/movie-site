@@ -53,11 +53,19 @@ fun DirectorScreen(
     val compact by viewModel.compactGrid.collectAsState()
 
     val movies: List<Movie> = remember(state.movies, directorName) {
+        // В карточке фильма режиссёры могут быть строкой через запятую:
+        // «Джо Руссо, Энтони Руссо». Сравниваем каждое имя по отдельности,
+        // иначе страница режиссёра не находит ни одного фильма.
+        val names = directorName
+            .split(',')
+            .map { it.trim().lowercase() }
+            .filter { it.isNotEmpty() }
+            .toSet()
         state.movies
             .filter { movie ->
-                movie.director
+                names.isNotEmpty() && movie.director
                     ?.split(',')
-                    ?.any { it.trim().equals(directorName.trim(), ignoreCase = true) } == true
+                    ?.any { it.trim().lowercase() in names } == true
             }
             .sortedWith(
                 compareByDescending<Movie> { it.year?.toIntOrNull() ?: 0 }
