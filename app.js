@@ -2443,6 +2443,413 @@ function toggleWatched(id) {
   renderFeature();
 }
 
+/* ── Новогодний «Кино-архетип» ────────────────────────
+   Четыре вопроса + избранное и просмотренное дают один
+   из 12 архетипов, пару цифр и фильм на вечер.
+   Категория «что смотришь» считается по жанрам фильмов
+   из списка (просмотренное весит вдвое больше избранного),
+   тип «как смотришь» — по ответам на первые три вопроса,
+   настроение на вечер — по четвёртому. */
+
+const KA_QUESTIONS = [
+  {
+    q: "Как обычно выбираешь фильм?",
+    options: [
+      { text: "Ищу что-нибудь совершенно новое", type: "pioneer" },
+      { text: "Иду к знакомым именам", type: "keeper" },
+      { text: "Что первым зацепит", type: "spontaneous" },
+      { text: "Решаю прямо перед просмотром", type: "spontaneous" },
+    ],
+  },
+  {
+    q: "Что для тебя важнее всего в кино?",
+    options: [
+      { text: "Неожиданно удивить меня", type: "pioneer" },
+      { text: "Подарить знакомые эмоции", type: "keeper" },
+      { text: "Попасть точно в настроение", type: "spontaneous" },
+      { text: "Унести меня куда-то подальше", type: "pioneer" },
+    ],
+  },
+  {
+    q: "Как часто возвращаешься к любимым фильмам?",
+    options: [
+      { text: "Почти никогда, впереди столько нового", type: "pioneer" },
+      { text: "Регулярно, любимое не надоедает", type: "keeper" },
+      { text: "Когда случайно захочется", type: "spontaneous" },
+      { text: "Под настроение, могу устроить марафон", type: "spontaneous" },
+    ],
+  },
+  {
+    q: "Какой вечерний кинорежим включаем?",
+    options: [
+      { text: "Удиви меня чем-нибудь неожиданным", mood: "open" },
+      { text: "Хочу чего-то уютного и знакомого", mood: "cozy" },
+      { text: "Дай эмоций на полную", mood: "strong" },
+      { text: "Пусть будет легко и весело", mood: "light" },
+    ],
+  },
+];
+
+const KA_TYPES = {
+  pioneer: "Первопроходец",
+  keeper: "Хранитель",
+  spontaneous: "Стихийный",
+};
+
+const KA_CATEGORIES = {
+  life: "Про жизнь",
+  nerve: "На нерве",
+  worlds: "Иные миры",
+  warm: "Смех и тепло",
+};
+
+const KA_ARCHETYPES = {
+  life: {
+    pioneer: { name: "Летописец судеб", caption: "Открывает новые истории, эпохи и человеческие судьбы." },
+    keeper: { name: "Страж воспоминаний", caption: "Возвращается к историям, которые давно стали родными." },
+    spontaneous: { name: "Знаток душевных бурь", caption: "Выбирает между надрывом и тишиной по настроению." },
+  },
+  nerve: {
+    pioneer: { name: "Следопыт неизвестного", caption: "Ищет новые загадки и любит непредсказуемые развязки." },
+    keeper: { name: "Мастер второго взгляда", caption: "Знает развязку, но всё равно замечает новые детали." },
+    spontaneous: { name: "Повелитель случайностей", caption: "Никогда не знает, чем обернётся сегодняшний выбор." },
+  },
+  worlds: {
+    pioneer: { name: "Картограф невозможного", caption: "Прокладывает маршруты туда, где ещё не бывал." },
+    keeper: { name: "Хранитель порталов", caption: "У любимых миров всегда найдётся дорога обратно." },
+    spontaneous: { name: "Странник между мирами", caption: "Сегодня магия, завтра космос. Всё решает настроение." },
+  },
+  warm: {
+    pioneer: { name: "Охотник за улыбками", caption: "Проверяет новые комедии в поисках хорошего настроения." },
+    keeper: { name: "Архивариус улыбок", caption: "У любимых комедий нет срока годности." },
+    spontaneous: { name: "Укротитель хандры", caption: "Знает, какое кино поможет сделать вечер теплее." },
+  },
+};
+
+// Жанры из data/genres.json → четыре категории «что смотришь».
+const KA_GENRE_CATEGORY = {
+  18: "life", 36: "life", 10752: "life", 99: "life",
+  53: "nerve", 9648: "nerve", 80: "nerve", 27: "nerve", 28: "nerve", 37: "nerve",
+  878: "worlds", 14: "worlds", 12: "worlds", 16: "worlds",
+  35: "warm", 10749: "warm", 10751: "warm", 10402: "warm",
+};
+
+// Настроение с четвёртого вопроса → порядок предпочтения категорий для фильма на вечер.
+const KA_MOODS = {
+  open: { label: "Удиви меня", order: ["worlds", "nerve", "life", "warm"] },
+  cozy: { label: "Уютный вечер", order: ["warm", "life", "worlds", "nerve"] },
+  strong: { label: "Сильные эмоции", order: ["life", "nerve", "worlds", "warm"] },
+  light: { label: "Легко и весело", order: ["warm", "worlds", "life", "nerve"] },
+};
+
+const KA_CATEGORY_ORDER = ["life", "nerve", "worlds", "warm"];
+
+let kaStep = 0;
+let kaAnswers = [];
+let kaOverlay = null;
+
+function kaSavedMovies() {
+  const seen = new Set();
+  const list = [];
+  const ids = [...state.favorites, ...state.watched];
+  for (const id of ids) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const movie = movieById(id);
+    if (movie) list.push(movie);
+  }
+  return list;
+}
+
+function kaCategoryScores(movies) {
+  const scores = { life: 0, nerve: 0, worlds: 0, warm: 0 };
+  for (const movie of movies) {
+    const weight = state.watched.has(movie.id) ? 2 : 1;
+    const cats = new Set();
+    for (const gid of movie.genres || []) {
+      const cat = KA_GENRE_CATEGORY[gid];
+      if (cat) cats.add(cat);
+    }
+    for (const cat of cats) scores[cat] += weight;
+  }
+  return scores;
+}
+
+function kaCategory(movies) {
+  const scores = kaCategoryScores(movies);
+  let best = "life";
+  let bestScore = 0;
+  for (const cat of KA_CATEGORY_ORDER) {
+    if (scores[cat] > bestScore) {
+      best = cat;
+      bestScore = scores[cat];
+    }
+  }
+  return best;
+}
+
+// Любимый жанр для карточки: чаще всего встречается в списке.
+function kaTopGenre(movies) {
+  const counts = new Map();
+  for (const movie of movies) {
+    const seen = new Set();
+    for (const gid of movie.genres || []) {
+      if (!KA_GENRE_CATEGORY[gid] || seen.has(gid)) continue;
+      seen.add(gid);
+      counts.set(gid, (counts.get(gid) || 0) + 1);
+    }
+  }
+  let bestId = null;
+  let bestCount = 0;
+  for (const [gid, count] of counts) {
+    if (count > bestCount) {
+      bestId = gid;
+      bestCount = count;
+    }
+  }
+  if (bestId == null) return "";
+  const genre = state.genres.find((g) => Number(g.id) === Number(bestId));
+  return genre ? genre.name : "";
+}
+
+// Тип «как смотришь»: по баллам за первые три вопроса; при равенстве —
+// тип из ответа на вопрос №1, затем из ответа на №3.
+function kaTypeFromAnswers(answers) {
+  const points = { pioneer: 0, keeper: 0, spontaneous: 0 };
+  for (let i = 0; i < 3; i++) {
+    const t = answers[i] && answers[i].type;
+    if (t) points[t]++;
+  }
+  let max = -1;
+  for (const t of Object.keys(points)) max = Math.max(max, points[t]);
+  const leaders = Object.keys(points).filter((t) => points[t] === max);
+  if (leaders.length === 1) return leaders[0];
+  for (const idx of [0, 2]) {
+    const t = answers[idx] && answers[idx].type;
+    if (t && leaders.includes(t)) return t;
+  }
+  return leaders[0];
+}
+
+function kaMovieInCategory(movie, cat) {
+  return (movie.genres || []).some((gid) => KA_GENRE_CATEGORY[gid] === cat);
+}
+
+// Фильм на вечер: из «Хочу посмотреть»; если там пусто — из просмотренного
+// («самое время пересмотреть»). Невышедшие фильмы пропускаем, если есть выбор.
+function kaPickEveningFilm(moodKey) {
+  const mood = KA_MOODS[moodKey] || KA_MOODS.open;
+  const all = kaSavedMovies();
+  const rank = new Map(all.map((m, i) => [m.id, i]));
+  const want = all.filter((m) => !state.watched.has(m.id));
+  const watched = all.filter((m) => state.watched.has(m.id));
+
+  const pick = (pool) => {
+    if (!pool.length) return null;
+    const ready = pool.filter((m) => !isUpcoming(m));
+    const list = (ready.length ? ready : pool).slice().sort((a, b) => {
+      const ra = Number(a.rating) || 0;
+      const rb = Number(b.rating) || 0;
+      if (rb !== ra) return rb - ra;
+      return (rank.get(a.id) || 0) - (rank.get(b.id) || 0);
+    });
+    for (const cat of mood.order) {
+      const hit = list.find((m) => kaMovieInCategory(m, cat));
+      if (hit) return hit;
+    }
+    return list[0];
+  };
+
+  const fromWant = pick(want);
+  if (fromWant) return { film: fromWant, rewatch: false };
+  const fromWatched = pick(watched);
+  if (fromWatched) return { film: fromWatched, rewatch: true };
+  return null;
+}
+
+function kaEnsureModal() {
+  if (kaOverlay && document.body.contains(kaOverlay)) return kaOverlay;
+  kaOverlay = document.createElement("div");
+  kaOverlay.className = "ka-overlay";
+  kaOverlay.id = "kaModal";
+  kaOverlay.hidden = true;
+  kaOverlay.innerHTML = '<div class="ka-dialog" role="dialog" aria-modal="true" aria-labelledby="kaTitle"></div>';
+  kaOverlay.addEventListener("click", kaOnClick);
+  document.body.appendChild(kaOverlay);
+  return kaOverlay;
+}
+
+function kaOpen() {
+  const movies = kaSavedMovies();
+  const overlay = kaEnsureModal();
+  kaStep = 0;
+  kaAnswers = [];
+  overlay.hidden = false;
+  document.body.classList.add("ka-open");
+  if (!movies.length) kaRenderEmpty(overlay);
+  else kaRenderQuestion(overlay, 0);
+}
+
+function kaClose() {
+  if (kaOverlay) kaOverlay.hidden = true;
+  document.body.classList.remove("ka-open");
+}
+
+function kaRenderEmpty(overlay) {
+  const dialog = overlay.querySelector(".ka-dialog");
+  dialog.innerHTML =
+    '<button class="ka-close" type="button" data-ka="close" aria-label="Закрыть">✕</button>' +
+    '<div class="ka-empty">' +
+      '<div class="ka-result-kicker">Твой кино-архетип</div>' +
+      '<h2 class="ka-q" id="kaTitle">Пока не с чем работать</h2>' +
+      '<p class="ka-empty-text">Добавь в избранное пару фильмов или отметь что-нибудь просмотренным — и мы соберём твой кино-архетип.</p>' +
+      '<button class="ka-btn primary" type="button" data-ka="catalog">В каталог</button>' +
+    '</div>';
+}
+
+function kaRenderQuestion(overlay, step) {
+  const q = KA_QUESTIONS[step];
+  const total = KA_QUESTIONS.length;
+  const dialog = overlay.querySelector(".ka-dialog");
+  dialog.innerHTML =
+    '<button class="ka-close" type="button" data-ka="close" aria-label="Закрыть">✕</button>' +
+    '<div class="ka-progress" aria-hidden="true"><span style="width:' + Math.round(((step + 1) / total) * 100) + '%"></span></div>' +
+    '<div class="ka-kicker">Вопрос ' + (step + 1) + ' из ' + total + '</div>' +
+    '<h2 class="ka-q" id="kaTitle">' + escapeHtml(q.q) + '</h2>' +
+    '<div class="ka-options">' +
+      q.options.map((o, i) =>
+        '<button class="ka-opt" type="button" data-ka="answer" data-i="' + i + '">' + escapeHtml(o.text) + '</button>'
+      ).join("") +
+    '</div>' +
+    (step > 0 ? '<button class="ka-back" type="button" data-ka="back">← Назад</button>' : "");
+  const first = dialog.querySelector(".ka-opt");
+  if (first) first.focus({ preventScroll: true });
+}
+
+function kaRenderResult(overlay) {
+  const movies = kaSavedMovies();
+  const category = kaCategory(movies);
+  const type = kaTypeFromAnswers(kaAnswers);
+  const arch = KA_ARCHETYPES[category][type];
+  const watchedCount = movies.filter((m) => state.watched.has(m.id)).length;
+  const totalCount = movies.length;
+  const topGenre = kaTopGenre(movies);
+  const moodKey = (kaAnswers[3] && kaAnswers[3].mood) || "open";
+  const mood = KA_MOODS[moodKey] || KA_MOODS.open;
+  const evening = kaPickEveningFilm(moodKey);
+
+  const filmsWordLower = (n) => filmsWord(n).toLowerCase();
+  const watchedOne = watchedCount % 10 === 1 && watchedCount % 100 !== 11;
+  const statOne = watchedCount > 0
+    ? '<div class="ka-stat"><b>' + watchedCount + '</b><span>' + filmsWordLower(watchedCount) + (watchedOne ? ' отмечен просмотренным' : ' отмечено просмотренными') + '</span></div>'
+    : '<div class="ka-stat"><b>' + totalCount + '</b><span>' + filmsWordLower(totalCount) + ' в избранном</span></div>';
+  const statTwo = topGenre
+    ? '<div class="ka-stat"><b>' + escapeHtml(topGenre.charAt(0).toUpperCase() + topGenre.slice(1)) + '</b><span>чаще всего в твоём списке</span></div>'
+    : '';
+
+  let filmHtml = "";
+  if (evening && evening.film) {
+    const film = evening.film;
+    const poster = posterSources(film);
+    const genreName = (state.genres.find((g) => g.id === (film.genres || [])[0]) || {}).name || "";
+    const sub = [film.year || "", genreName].filter(Boolean).map(escapeHtml).join(" · ");
+    filmHtml =
+      '<div class="ka-tonight">' +
+        '<div class="ka-tonight-head">' +
+          '<span class="ka-tonight-kicker">' + (evening.rewatch ? "Самое время пересмотреть" : "На вечер") + '</span>' +
+          '<span class="ka-tonight-mood">' + escapeHtml(mood.label) + '</span>' +
+        '</div>' +
+        '<a class="ka-tonight-movie" href="' + escapeAttr(filmHref(film.id)) + '" data-film-link="' + film.id + '">' +
+          '<img class="ka-tonight-poster" alt="' + escapeAttr(film.title || "") + '" loading="lazy" decoding="async" src="' + escapeAttr(poster.local) + '">' +
+          '<span class="ka-tonight-info">' +
+            '<span class="ka-tonight-title">' + escapeHtml(film.title || "Без названия") + '</span>' +
+            '<span class="ka-tonight-sub">' + sub + '</span>' +
+          '</span>' +
+        '</a>' +
+      '</div>';
+  }
+
+  const dialog = overlay.querySelector(".ka-dialog");
+  dialog.innerHTML =
+    '<button class="ka-close" type="button" data-ka="close" aria-label="Закрыть">✕</button>' +
+    '<div class="ka-result">' +
+      '<div class="ka-result-kicker">Твой кино-архетип</div>' +
+      '<h2 class="ka-result-name" id="kaTitle">' + escapeHtml(arch.name) + '</h2>' +
+      '<p class="ka-result-caption">' + escapeHtml(arch.caption) + '</p>' +
+      '<div class="ka-tags">' +
+        '<span class="ka-tag">' + escapeHtml(KA_CATEGORIES[category]) + '</span>' +
+        '<span class="ka-tag">' + escapeHtml(KA_TYPES[type]) + '</span>' +
+      '</div>' +
+      '<div class="ka-stats">' + statOne + statTwo + '</div>' +
+      filmHtml +
+      '<div class="ka-actions">' +
+        '<button class="ka-btn ghost" type="button" data-ka="again">Пройти ещё раз</button>' +
+        '<button class="ka-btn primary" type="button" data-ka="close">Закрыть</button>' +
+      '</div>' +
+    '</div>';
+}
+
+function kaOnClick(e) {
+  const overlay = e.currentTarget;
+  if (e.target === overlay) {
+    kaClose();
+    return;
+  }
+  if (e.target.closest("a[data-film-link]")) {
+    kaClose();
+    return;
+  }
+  const btn = e.target.closest("[data-ka]");
+  if (!btn) return;
+  const action = btn.dataset.ka;
+  if (action === "close") {
+    kaClose();
+  } else if (action === "catalog") {
+    kaClose();
+    goPath(PATHS.catalog);
+  } else if (action === "answer") {
+    const opt = KA_QUESTIONS[kaStep] && KA_QUESTIONS[kaStep].options[Number(btn.dataset.i)];
+    if (!opt) return;
+    kaAnswers[kaStep] = { type: opt.type || null, mood: opt.mood || null };
+    if (kaStep + 1 < KA_QUESTIONS.length) {
+      kaStep++;
+      kaRenderQuestion(overlay, kaStep);
+    } else {
+      kaRenderResult(overlay);
+    }
+  } else if (action === "back") {
+    if (kaStep > 0) {
+      kaStep--;
+      kaRenderQuestion(overlay, kaStep);
+    }
+  } else if (action === "again") {
+    kaStep = 0;
+    kaAnswers = [];
+    kaRenderQuestion(overlay, 0);
+  }
+}
+
+function initArchetypeEntry() {
+  const page = el("savedPage");
+  const sync = el("syncPanel");
+  if (!page || !sync || el("kaEntry")) return;
+  const entry = document.createElement("div");
+  entry.className = "ka-entry";
+  entry.id = "kaEntry";
+  entry.innerHTML =
+    '<div class="ka-entry-text">' +
+      '<div class="ka-entry-kicker">Новогодний экспресс</div>' +
+      '<div class="ka-entry-title">Какой у тебя кино-архетип?</div>' +
+      '<div class="ka-entry-note">Четыре коротких вопроса — и узнаешь, кто ты в кино, а заодно что посмотреть сегодня вечером.</div>' +
+    '</div>' +
+    '<button class="ka-entry-btn" type="button" data-ka-open>Узнать свой архетип</button>';
+  sync.insertAdjacentElement("afterend", entry);
+  entry.querySelector("[data-ka-open]").addEventListener("click", kaOpen);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && kaOverlay && !kaOverlay.hidden) kaClose();
+  });
+}
+
 function renderMore() {
   const list = filteredList();
   if (state.limit >= list.length) {
@@ -4133,6 +4540,7 @@ document.addEventListener("DOMContentLoaded", () => {
   ensureWatchedTimestamps();
   pruneWatched();
   bindEvents();
+  initArchetypeEntry();
   // «Назад»/«Вперёд» браузера помечаем: роутеру нужно вернуть позицию экрана,
   // а не открыть его сверху. Слушатель должен стоять до обработки очереди.
   window.addEventListener("popstate", () => {
